@@ -38,7 +38,7 @@ An alternative approach when you already have journey details in your system:
 
 ## Support
 
-For support with API integration, please contact api-support@journeyalerts.com.
+For support with API integration, please contact api-support@journey-alerts.com.
 
 ## Version Information
 
