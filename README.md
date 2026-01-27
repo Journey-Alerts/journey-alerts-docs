@@ -44,4 +44,4 @@ For support with API integration, please contact api-support@journey-alerts.com.
 
 This documentation describes API version `1.0.0`.
 
-Last updated: July 2023 
+Last updated: January 2026 
