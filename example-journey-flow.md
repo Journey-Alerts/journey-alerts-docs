@@ -1,366 +1,300 @@
-# Journey Alerts Platform Example Journey Flow
+# Example Journey Flow
 
-This document provides practical examples of using the Journey Alerts Platform APIs to plan, register, and receive updates about journeys. Two integration approaches are illustrated: the Standard Flow and the Direct Registration Flow.
+A worked example in the test environment: plan a journey from Coventry to Birmingham
+New Street, register it for a user, read its live status, receive its events, and
+remove it.
 
-## Standard Flow Example
+```bash
+export API_KEY=ja_test_…            # your key
+export GRAPHQL=https://staging-client-api.journey-alerts.com/graphql
+export PLANNER=https://planner.staging-client-api.journey-alerts.com/otp/gb/gtfs/v1
+```
 
-The Standard Flow leverages the Journey Alerts Platform's journey planning capabilities.
+The examples assume your key has the channel `webchat` / `my-web-chat`. Use the
+platform and channel your key was issued for (`apiClient` lists them).
 
-### Step 1: Plan a Journey
+## Step 1: Find the stops
 
-Send a GraphQL query to get journey options between two locations:
+Either look up codes you already hold:
 
-```graphql
-# TBC - Format not finalized
-query {
-  plan(
-    from: {
-      name: "Manchester Piccadilly"
-    },
-    to: {
-      name: "London Euston"
-    },
-    departureTime: "2023-12-15T08:00:00Z"
-  ) {
-    planReference
-    itineraries {
-      itineraryReference
-      duration
-      legs {
-        legReference
-        tripId
-        from {
-          name
-        }
-        to {
-          name
-        }
-        scheduledDeparture
-        scheduledArrival
-        operator
-      }
-    }
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "query ($input: LocationInput!) { locations(input: $input) { code name gtfsId } }",
+  "variables": { "input": { "codes": ["COV", "BHM"], "codeType": "CRS", "codeOnly": "true", "region": "GB" } }
+}'
+```
+
+```json
+{
+  "data": {
+    "locations": [
+      { "code": "COV", "name": "Coventry", "gtfsId": "rail:COVNTRY" },
+      { "code": "BHM", "name": "Birmingham New Street", "gtfsId": "rail:BHAMNWS" }
+    ]
   }
 }
 ```
 
-Example response:
+or search the planner by name:
+
+```bash
+curl -s $PLANNER -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "query ($name: String) { stops(name: $name) { gtfsId code name vehicleMode } }",
+  "variables": { "name": "Coventry" }
+}'
+```
+
+## Step 2: Plan the journey
+
+```bash
+curl -s $PLANNER -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "query ($from: String!, $to: String!) { planConnection(origin: {location: {stopLocation: {stopLocationId: $from}}}, destination: {location: {stopLocation: {stopLocationId: $to}}}, first: 3, modes: {transitOnly: true}) { edges { node { start end legs { id mode transitLeg start { scheduledTime estimated { time delay } } end { scheduledTime } from { stop { gtfsId code name } } to { stop { gtfsId code name } } trip { gtfsId } route { gtfsId shortName } } } } } }",
+  "variables": { "from": "rail:COVNTRY", "to": "rail:BHAMNWS" }
+}'
+```
+
+One itinerary from the answer, with a single leg:
 
 ```json
-# TBC - Format not finalized
 {
-  "data": {
-    "plan": {
-      "planReference": "plan-123456",
-      "itineraries": [
+  "start": "2026-12-02T09:06:00Z",
+  "end": "2026-12-02T09:27:00Z",
+  "legs": [
+    {
+      "id": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6…",
+      "mode": "RAIL",
+      "transitLeg": true,
+      "start": { "scheduledTime": "2026-12-02T09:06:00Z", "estimated": null },
+      "end": { "scheduledTime": "2026-12-02T09:27:00Z" },
+      "from": { "stop": { "gtfsId": "rail:COVNTRY", "code": "COV", "name": "Coventry" } },
+      "to": { "stop": { "gtfsId": "rail:BHAMNWS", "code": "BHM", "name": "Birmingham New Street" } },
+      "trip": { "gtfsId": "rail:W33938_P_2026-05-18_2026-12-11" },
+      "route": { "gtfsId": "rail:451961", "shortName": "W33938" }
+    }
+  ]
+}
+```
+
+## Step 3: Register the journey
+
+Build one `service` entry per leg from the planner's answer (see the
+[mapping table](api-integration-guide.md#registering-a-journey)). This is rail in Great
+Britain, so the stops are given by station code with the code type `CRS`.
+
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($journey: JourneyServiceObjectInput!) { createJourney(platform: \"webchat\", channelId: \"my-web-chat\", userChannelId: \"visitor-42\", journey: $journey) }",
+  "variables": {
+    "journey": {
+      "version": "2.1",
+      "region": "GB",
+      "customData": "{\"bookingRef\":\"ABC123\"}",
+      "service": [
         {
-          "itineraryReference": "itinerary-789012",
-          "duration": 135,
-          "legs": [
+          "mode": "RAIL",
+          "originCode": "COV", "originName": "Coventry", "originCodeType": "CRS",
+          "destinationCode": "BHM", "destinationName": "Birmingham New Street", "destinationCodeType": "CRS",
+          "isdeparture": true,
+          "isoutbound": true,
+          "schedule": [
             {
-              "legReference": "leg-345678",
-              "tripId": "trip-901234",
-              "from": {
-                "name": "Manchester Piccadilly"
-              },
-              "to": {
-                "name": "London Euston"
-              },
-              "scheduledDeparture": "2023-12-15T08:10:00Z",
-              "scheduledArrival": "2023-12-15T10:25:00Z",
-              "operator": "Avanti West Coast"
+              "time": "2026-12-02T09:06:00Z",
+              "originCode": "COV", "originCodeType": "CRS",
+              "destinationCode": "BHM", "destinationCodeType": "CRS",
+              "customData": "{\"legId\":\"rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\"}"
             }
           ]
-        },
-        // Additional itineraries...
+        }
       ]
     }
   }
-}
+}'
 ```
-
-### Step 2: Register the Journey
-
-Once a user selects an itinerary, register it as a journey:
-
-```graphql
-mutation {
-  registerJourney(
-    input: {
-      planReference: "plan-123456",
-      itineraryReference: "itinerary-789012",
-      customerDetails: {
-        identifier: "customer-123",
-        phoneNumber: "+441234567890"
-      }
-    }
-  ) {
-    journeyId
-    status
-    registeredAt
-  }
-}
-```
-
-Example response:
 
 ```json
-{
-  "data": {
-    "registerJourney": {
-      "journeyId": "journey-567890",
-      "status": "ACTIVE",
-      "registeredAt": "2023-12-10T15:30:00Z"
-    }
-  }
-}
+{ "data": { "createJourney": ["11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000"] } }
 ```
 
-### Step 3: Connect to the Events API
+Keep the id. From now on Journey Alerts monitors the journey and messages the user on
+the channel.
 
-Connect to the Events API WebSocket endpoint to receive real-time updates:
+## Step 4: Read the journey and its live status
 
-```javascript
-const socket = new WebSocket('wss://events.graphql.zpbt.uk/v1/ws');
-
-socket.onopen = () => {
-  // Subscribe to journey events
-  socket.send(JSON.stringify({
-    type: 'subscribe',
-    journeyId: 'journey-567890',
-    token: 'YOUR_API_KEY'
-  }));
-};
-
-socket.onmessage = (event) => {
-  const data = JSON.parse(event.data);
-  
-  if (data.type === 'event') {
-    // Process journey event
-    console.log('Journey update:', data);
-    
-    // Notify the customer based on the event type
-    if (data.eventType === 'DEPARTURE_IMMINENT') {
-      notifyCustomer('Your train is departing soon!');
-    } else if (data.eventType === 'PLATFORM_CHANGE') {
-      notifyCustomer(`Platform changed to ${data.leg.platform}`);
-    }
-    // Handle other event types...
-  }
-};
-
-socket.onerror = (error) => {
-  console.error('WebSocket error:', error);
-};
-
-socket.onclose = () => {
-  console.log('WebSocket connection closed');
-};
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "query ($id: ID!) { journey(journeyId: $id) { userId active notification originKey destinationKey customData } journeyStatus(journeyId: $id) { journeyId tripId originDepartureTime originEstimatedDepartureTime originDepartureVariation originCancelled destinationCancelled liveLegData { additionalData { origin destination } } } }",
+  "variables": { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
+}'
 ```
-
-### Step 4: Example Events
-
-The specific format of events is not yet finalized, but here's an example of what you might receive:
-
-```json
-# TBC - Format not finalized
-{
-  "type": "event",
-  "journeyId": "journey-567890",
-  "eventType": "DEPARTURE_IMMINENT",
-  "timestamp": "2023-12-15T08:00:00Z",
-  "leg": {
-    "legReference": "leg-345678",
-    "tripId": "trip-901234",
-    "from": {
-      "name": "Manchester Piccadilly"
-    },
-    "to": {
-      "name": "London Euston"
-    },
-    "scheduledDeparture": "2023-12-15T08:10:00Z",
-    "expectedDeparture": "2023-12-15T08:15:00Z",
-    "platform": "6"
-  }
-}
-```
-
-### Step 5: Query Journey Status
-
-You can also check the current status of a journey:
-
-```graphql
-query {
-  journey(journeyId: "journey-567890") {
-    journeyId
-    status
-    legs {
-      legReference
-      tripId
-      from {
-        name
-      }
-      to {
-        name
-      }
-      scheduledDeparture
-      expectedDeparture
-      scheduledArrival
-      expectedArrival
-      platform
-      status
-    }
-  }
-}
-```
-
-Example response:
 
 ```json
 {
   "data": {
     "journey": {
-      "journeyId": "journey-567890",
-      "status": "ACTIVE",
+      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "active": true,
+      "notification": true,
+      "originKey": "GB|CRS|COV",
+      "destinationKey": "GB|CRS|BHM",
+      "customData": "{\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdx…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"apiKeyId\":\"AbCdEfGhIjKl\"}"
+    },
+    "journeyStatus": [
+      {
+        "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "tripId": "GB|rail:W33938_P_2026-05-18_2026-12-11",
+        "originDepartureTime": "2026-12-02T09:06:00+00:00",
+        "originEstimatedDepartureTime": "2026-12-02T09:18:00+00:00",
+        "originDepartureVariation": 12,
+        "originCancelled": false,
+        "destinationCancelled": false,
+        "liveLegData": {
+          "additionalData": {
+            "origin": "{\"departure_delayed\":\"COVNTRY:false\",\"platform\":\"COVNTRY:3\"}",
+            "destination": "{\"platform\":\"BHAMNWS:6\",\"carriages\":\"BHAMNWS:9\"}"
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+Here the train is expected twelve minutes late, from platform 3, arriving at platform 6.
+
+## Step 5: Receive events
+
+A minimal Node.js client (Node 22 or later, no dependencies):
+
+```javascript
+const HOST = "staging-client-api.journey-alerts.com";
+const auth = { host: HOST, Authorization: `Bearer ${process.env.API_KEY}` };
+const header = encodeURIComponent(Buffer.from(JSON.stringify(auth)).toString("base64"));
+
+const query = `subscription ($platform: String!, $channelId: String!) {
+  journeyEvents(platform: $platform, channelId: $channelId) {
+    id detailType time userId journeyId
+    journeyStatus {
+      originEstimatedDepartureTime originDepartureVariation originCancelled destinationCancelled
+      liveLegData { additionalData { origin destination trip } }
+      _createTriggerEvent
+    }
+  }
+}`;
+const variables = { platform: "webchat", channelId: "my-web-chat" };
+
+const seen = new Set();
+const ws = new WebSocket(`wss://${HOST}/graphql/realtime?header=${header}&payload=e30=`, "graphql-ws");
+
+ws.onopen = () => ws.send(JSON.stringify({ type: "connection_init" }));
+
+ws.onmessage = ({ data }) => {
+  const message = JSON.parse(data);
+  switch (message.type) {
+    case "connection_ack":
+      ws.send(JSON.stringify({
+        id: "1",
+        type: "start",
+        payload: { data: JSON.stringify({ query, variables }), extensions: { authorization: auth } },
+      }));
+      break;
+    case "start_ack":
+      console.log("subscribed");
+      break;
+    case "data": {
+      const event = message.payload.data.journeyEvents;
+      if (seen.has(event.id)) break;          // delivery is at least once
+      seen.add(event.id);
+      const status = event.journeyStatus;
+      console.log(event.time, event.detailType, event.journeyId);
+      if (status?.originCancelled || status?.destinationCancelled) console.log("  cancelled");
+      else if (status?.originDepartureVariation > 0) console.log(`  ${status.originDepartureVariation} minutes late`);
+      break;
+    }
+    case "error":
+      console.error("refused:", JSON.stringify(message.payload));
+      break;
+  }
+};
+
+ws.onclose = () => console.log("closed: reconnect and subscribe again");
+```
+
+A real client should also reconnect when the connection drops or the keep-alive
+messages stop. See [Event Types](event-types.md) for what each `detailType` means.
+
+## Step 6: Manage the journey
+
+Stop notifications for the journey, and start them again:
+
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($id: ID!) { updateJourneyNotification(journeyId: $id, notification: false) }",
+  "variables": { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
+}'
+```
+
+Stop monitoring it:
+
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($id: ID!) { deleteJourney(journeyId: $id) }",
+  "variables": { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
+}'
+```
+
+Opt the user out of notifications for all of their journeys:
+
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($user: ID!) { updateUserOptOut(userId: $user, optOut: true) }",
+  "variables": { "user": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }
+}'
+```
+
+## A regular journey
+
+The same user travels from Coventry to Birmingham New Street at 08:05 on weekdays:
+
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($journey: RegularJourneyRequestInput!) { createRegularJourney(platform: \"webchat\", channelId: \"my-web-chat\", userChannelId: \"visitor-42\", journey: $journey) }",
+  "variables": {
+    "journey": {
+      "origin": { "name": "Coventry", "stopCode": "COV", "stopCodeType": "CRS" },
+      "destination": { "name": "Birmingham New Street", "stopCode": "BHM", "stopCodeType": "CRS" },
+      "region": "GB",
+      "regularity": [true, true, true, true, true, false, false],
+      "startTime": 1764662700,
+      "isReturn": false,
       "legs": [
         {
-          "legReference": "leg-345678",
-          "tripId": "trip-901234",
-          "from": {
-            "name": "Manchester Piccadilly"
-          },
-          "to": {
-            "name": "London Euston"
-          },
-          "scheduledDeparture": "2023-12-15T08:10:00Z",
-          "expectedDeparture": "2023-12-15T08:15:00Z",
-          "scheduledArrival": "2023-12-15T10:25:00Z",
-          "expectedArrival": "2023-12-15T10:30:00Z",
-          "platform": "6",
-          "status": "SCHEDULED"
-        }
-      ]
-    }
-  }
-}
-```
-
-## Direct Registration Flow Example
-
-The Direct Registration Flow is useful when you already have journey details in your system.
-
-### Step 1: Validate Legs
-
-For each leg in your journey, validate it with the Journey Alerts Platform to get the necessary leg and trip IDs:
-
-```graphql
-# TBC - Format not finalized
-query {
-  validateLeg(
-    origin: "Manchester Piccadilly",
-    destination: "London Euston",
-    departureTime: "2023-12-15T08:10:00Z",
-    operator: "Avanti West Coast"
-    # Additional parameters as needed
-  ) {
-    legReference
-    tripId
-    from {
-      name
-    }
-    to {
-      name
-    }
-    scheduledDeparture
-    scheduledArrival
-  }
-}
-```
-
-Example response:
-
-```json
-# TBC - Format not finalized
-{
-  "data": {
-    "validateLeg": {
-      "legReference": "leg-345678",
-      "tripId": "trip-901234",
-      "from": {
-        "name": "Manchester Piccadilly"
-      },
-      "to": {
-        "name": "London Euston"
-      },
-      "scheduledDeparture": "2023-12-15T08:10:00Z",
-      "scheduledArrival": "2023-12-15T10:25:00Z"
-    }
-  }
-}
-```
-
-For a multi-leg journey, repeat this process for each leg.
-
-### Step 2: Register the Journey with Validated Legs
-
-Once all legs are validated, register the journey:
-
-```graphql
-# TBC - Format not finalized
-mutation {
-  registerJourneyWithLegs(
-    input: {
-      legs: [
-        {
-          legReference: "leg-345678",
-          tripId: "trip-901234"
-        },
-        {
-          legReference: "leg-567890",
-          tripId: "trip-123456"
+          "name": "Coventry", "destinationName": "Birmingham New Street",
+          "stopCodeOrigin": "COV", "stopCodeType": "CRS",
+          "stopCodeDestination": "BHM", "stopCodeTypeDestination": "CRS",
+          "legIndex": 0, "isOutbound": true, "travelMode": "RAIL", "startTime": 1764662700
         }
       ],
-      customerDetails: {
-        identifier: "customer-123",
-        phoneNumber: "+441234567890"
-      }
-    }
-  ) {
-    journeyId
-    status
-    registeredAt
-  }
-}
-```
-
-Example response:
-
-```json
-{
-  "data": {
-    "registerJourneyWithLegs": {
-      "journeyId": "journey-567890",
-      "status": "ACTIVE",
-      "registeredAt": "2023-12-10T15:30:00Z"
+      "outboundJourney": { "departAtTime": true, "time": "08:05", "date": 1764662700 }
     }
   }
-}
+}'
 ```
 
-### Step 3-5: Event Handling and Status Queries
+Pause it for a week (for a holiday, say), with `muteUntil` in seconds since 1 January
+1970 UTC:
 
-The remaining steps for connecting to the Events API, receiving updates, and querying journey status are identical to the Standard Flow approach. Once a journey is registered, the event subscription and handling process is the same regardless of which registration method was used.
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($id: ID!, $until: AWSTimestamp) { updateJourneyNotification(journeyId: $id, notification: false, muteUntil: $until) }",
+  "variables": { "id": "<the regular journey leg id>", "until": 1765267200 }
+}'
+```
 
-## Practical Implementation Tips
+Change it to weekends:
 
-1. **Error Handling**: Always implement robust error handling for both API requests and WebSocket connections.
-
-2. **Reconnection Logic**: For the Events API, implement reconnection logic in case of connection failures.
-
-3. **Event Processing**: Process events in order of their timestamp to ensure consistency.
-
-4. **Caching**: Consider caching journey plans to improve performance and reduce API calls.
-
-5. **Testing**: Test your integration against various scenarios, including edge cases like connection failures, delayed trains, and cancellations.
-
-**Note**: The specific formats of queries, mutations, and events are not yet finalized and are subject to change. This example is provided as a guideline for integration planning. 
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($id: ID!, $days: [Boolean!]!, $start: AWSTimestamp!) { updateRegularJourney(journeyId: $id, regularity: $days, startTime: $start) }",
+  "variables": { "id": "<the regular journey leg id>", "days": [false, false, false, false, false, true, true], "start": 1765008300 }
+}'
+```

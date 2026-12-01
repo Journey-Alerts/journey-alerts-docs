@@ -1,69 +1,172 @@
-# Journey Alerts Platform Events API: Event Types
+# Event Types
 
-This document provides a high-level overview of the event types available through the Journey Alerts Platform Events API. The specific event schemas are still being finalized and will be added to this document in future updates.
+Journey Alerts produces an event whenever something worth knowing happens to a
+monitored journey: at set points before and during the journey, and when realtime
+information changes. The `journeyEvents` subscription delivers them to you as they
+happen.
 
-## Connecting to the Events API
+## Subscribing
 
-To receive events, connect to the Events API WebSocket endpoint:
-
+```graphql
+subscription ($platform: String!, $channelId: String!) {
+  journeyEvents(platform: $platform, channelId: $channelId) {
+    id
+    source
+    detailType
+    time
+    platform
+    channelId
+    userId
+    journeyId
+    journeyStatus {
+      journeyId
+      tripId
+      originDepartureTime
+      originEstimatedDepartureTime
+      originDepartureVariation
+      originCancelled
+      destinationEstimatedArrivalTime
+      destinationArrivalVariation
+      destinationCancelled
+      liveLegData { additionalData { origin destination trip } }
+      trigger { customData }
+      _createTriggerEvent
+    }
+  }
+}
 ```
-wss://events.graphql.zpbt.uk/v1/ws
-```
 
-## Event Categories
+- `platform` and `channelId` are required and must be one of your key's channels. You
+  receive the events for journeys on that channel.
+- Add `journeyId` to receive one journey's events (the part of the id before the `|`
+  selects all its legs), or `userId` for one user's.
+- Select the fields you want, as in any GraphQL operation. You only receive the fields
+  you select.
 
-The Events API provides real-time updates about registered journeys through several categories of events:
+### Connecting
 
-### Connection Events
+The subscription runs over a WebSocket at the events address in the
+[README](README.md#endpoints). It uses the AWS AppSync real-time protocol, so any
+client library that supports AppSync subscriptions will work. The protocol is described
+in full in
+[AWS's documentation](https://docs.aws.amazon.com/appsync/latest/devguide/real-time-websocket-client.html);
+in outline:
 
-These events relate to the WebSocket connection itself and subscription status:
-- Connection established
-- Connection closed
+1. Open the WebSocket with the subprotocol `graphql-ws`, passing your key in the query
+   string:
 
-### Journey Planning Events
+   ```
+   wss://staging-client-api.journey-alerts.com/graphql/realtime?header={HEADER}&payload=e30=
+   ```
 
-These events relate to the overall journey status:
-- Journey registered
-- Journey started
-- Journey completed
+   `{HEADER}` is the base64 encoding of this JSON, URL-encoded:
 
-### Pre-Journey Events
+   ```json
+   { "host": "staging-client-api.journey-alerts.com", "Authorization": "Bearer YOUR_API_KEY" }
+   ```
 
-These events provide notifications before a journey or leg begins:
-- Departure reminders at various intervals
-- Important information before departure
+2. Send `{"type":"connection_init"}` and wait for `{"type":"connection_ack"}`.
 
-### Service Status Events
+3. Start the subscription. `data` is a string containing the query and its variables:
 
-These events provide updates about changes to service status:
-- Platform changes
-- Delays
-- Cancellations
-- Service disruptions
+   ```json
+   {
+     "id": "1",
+     "type": "start",
+     "payload": {
+       "data": "{\"query\":\"subscription ($platform: String!, $channelId: String!) { journeyEvents(platform: $platform, channelId: $channelId) { id detailType time journeyId } }\",\"variables\":{\"platform\":\"whatsapp\",\"channelId\":\"YOUR_CHANNEL_ID\"}}",
+       "extensions": {
+         "authorization": { "host": "staging-client-api.journey-alerts.com", "Authorization": "Bearer YOUR_API_KEY" }
+       }
+     }
+   }
+   ```
 
-### In-Journey Events
+   You receive `{"type":"start_ack","id":"1"}`, or `{"type":"error",…}` if the
+   subscription is refused (for example, for a channel your key may not use).
 
-These events provide updates during the journey:
-- Leg departure
-- Leg arrival
-- Connection information
+4. Each event then arrives as:
 
-## Event Format
+   ```json
+   { "type": "data", "id": "1", "payload": { "data": { "journeyEvents": { "id": "…", "detailType": "legdepart", "…": "…" } } } }
+   ```
 
-Events are delivered in a standardized JSON format, with the specific schema for each event type to be finalized. Generally, events will include:
+5. `{"type":"ka"}` messages are keep-alives. If none arrives within the time given in
+   `connection_ack`, reconnect and subscribe again.
 
-- Event type identifier
-- Journey ID
-- Timestamp
-- Relevant leg information
-- Event-specific details
+6. To stop, send `{"type":"stop","id":"1"}`.
 
-## Event Delivery Guarantees
+A working example is in [Example Journey Flow](example-journey-flow.md#step-5-receive-events).
 
-The Events API provides at-least-once delivery guarantees for all event types. This means that in rare cases, you might receive duplicate events. Your application should be designed to handle duplicate events gracefully.
+## The event
 
-## Typical Event Sequence
+| Field | Description |
+|-------|-------------|
+| `id` | Unique to the event. Delivery is at least once: use it to discard duplicates |
+| `detailType` | What happened. See the tables below |
+| `source` | Which part of the platform produced the event. Informational |
+| `time` | When the event was produced |
+| `platform`, `channelId` | The journey's channel |
+| `userId` | The user |
+| `journeyId` | The leg (`{journey}|{leg}`), or the journey for events about a whole journey |
+| `journeyStatus` | For an event about one leg: its [live status](data-models.md#journeystatus) at that moment |
+| `journeyLegs` | For `journeycreate` and `journeyupdate`: the status of each leg of the journey |
+| `journey`, `regularityDateTime`, `journeyStatuses`, `triggerReasons` | For a regular journey's checks. See below |
 
-For a typical journey, events will be delivered in a logical sequence tracking the progress of the journey through its lifecycle - from registration through pre-journey notifications, departure, in-journey updates, arrival, and completion.
+## Events at set points in a journey
 
-The specific events, their triggers, and payload formats will be detailed in a future version of this documentation. 
+Each carries the leg's status in `journeyStatus`. Times are approximate.
+
+| `detailType` | When |
+|--------------|------|
+| `journeysummary` | Two hours before the journey's first departure |
+| `journeydepart` | Thirty minutes before the journey's first departure |
+| `legdepart` | Five minutes before a leg's expected departure |
+| `legdeparted` | A few minutes after a leg departed |
+| `journeydeparted_5` | Five minutes after the journey's first leg departed |
+| `legupdate` | Every thirty minutes while a leg is under way |
+| `legarriving` | Fifteen minutes before a leg's expected arrival |
+| `legarrive` | Three minutes before a leg's expected arrival |
+| `journeyarrive` | Just after a leg arrived |
+| `journeyarrived_2` | Two minutes after the journey's last leg arrived |
+| `journeyarrived_10` | Ten minutes after the journey's last leg arrived |
+
+## Events when realtime information changes
+
+Each carries the leg's updated status in `journeyStatus`.
+
+| `detailType` | When |
+|--------------|------|
+| `legdepart_realtime` | Before departure: a delay, a platform, or another change to a leg that is next |
+| `legdepart_realtime_cancellation` | Before departure: the leg's service is cancelled |
+| `legupdate_realtime` | A change to the leg that is under way |
+| `legupdate_realtime_cancellation` | The service is cancelled part-way |
+| `realtime_update` | Any other realtime change |
+
+To find what changed, compare with the previous status, or read the last entry of
+`_updatedDiff`.
+
+## Events about a whole journey
+
+| `detailType` | When | Carries |
+|--------------|------|---------|
+| `journeycreate` | A journey has been registered | `journeyLegs` |
+| `journeyupdate` | A journey's details or notification settings changed | `journeyLegs` |
+
+## Events for regular journeys
+
+A regular journey is checked ahead of each occasion the user travels.
+
+| `detailType` | When | Carries |
+|--------------|------|---------|
+| `journeyhealthcheck` | Ahead of the journey's usual time, with the state of the services for that occasion | `journey` (the regular journey), `regularityDateTime` (the occasion) |
+| `journeyhealthcheck_update` | Something significant changed after the check | The same, plus `journeyStatuses` (for each possible itinerary, the status of its legs) and `triggerReasons` |
+
+## Delivery
+
+- **At least once.** An event can occasionally arrive twice. Discard by `id`.
+- **Only while connected.** Events produced while you are not subscribed are not
+  replayed. After reconnecting, read `journeyStatus` to catch up.
+- **Not every event is a notification.** `_createTriggerEvent` on the status says
+  whether the change was one the user is told about.
+- New values of `detailType` may be added. Ignore any you do not recognise.

@@ -1,204 +1,181 @@
 # Data Models
 
-This document provides a high-level overview of the key data models used in the Journey Alerts Platform API integration. **Please note that all schema details in this document are preliminary drafts and subject to change as the API is finalized.**
+The types of the GraphQL API. The API itself is the definitive reference: read its
+schema by introspection, with your key.
 
-## Journey Planning Models
+Conventions:
 
-> **Note:** The specific fields, data types, and structures described below represent the conceptual model and may be implemented differently in the final API. This information is provided for planning purposes only.
+- Times named `…DateTime`, `…Departure`, `…Arrival`, `startTime`, `muteUntil` and
+  `_updated` that are numbers are **seconds since 1 January 1970 UTC**. Times that are
+  strings are ISO 8601 with an offset.
+- Fields of type `AWSJSON` are strings containing JSON.
+- Any field may be null when the information is not available.
 
-### Plan
+Journey planner types are OpenTripPlanner's and are documented
+[there](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/).
 
-A plan represents a collection of possible itineraries for a journey between an origin and destination.
+## Registering
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `planReference` | String | Unique identifier for the plan |
-| `itineraries` | Array<Itinerary> | List of possible journey options |
-| `from` | Location | Origin location |
-| `to` | Location | Destination location |
-| `departureTime` | Timestamp | Requested departure time |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+### JourneyServiceObjectInput
 
-### Itinerary
-
-An itinerary represents a specific route option within a plan. When a customer selects an itinerary, it becomes the basis for their registered journey.
+A one-off journey to register with `createJourney`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `itineraryReference` | String | Unique identifier for the itinerary |
-| `legs` | Array<Leg> | List of journey segments |
-| `duration` | Integer | Total duration in seconds |
-| `startTime` | Timestamp | Start time of the first leg |
-| `endTime` | Timestamp | End time of the last leg |
-| `walkDistance` | Float | Total walking distance in meters |
-| `transfers` | Integer | Number of transfers |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `version` | String, required | `"2.1"` |
+| `region` | String, required | `GB`, `FR` or `DE` |
+| `service` | [JourneyServiceLegInput], required | The legs, in travel order |
+| `customData` | AWSJSON | A JSON object of string values, copied to every leg. For your own references |
+| `userGUID`, `clickGUID`, `button_id` | String | Optional tracking values |
 
-### Leg
-
-A leg represents a single segment of an itinerary using one mode of transport. Each leg is associated with a specific vehicle trip through its tripId.
+### JourneyServiceLegInput
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `legReference` | String | Unique identifier for the leg |
-| `mode` | String | Mode of transport (WALK, RAIL, BUS, etc.) |
-| `startTime` | Timestamp | Start time of the leg |
-| `endTime` | Timestamp | End time of the leg |
-| `from` | Location | Origin location of the leg |
-| `to` | Location | Destination location of the leg |
-| `distance` | Float | Distance in meters |
-| `tripId` | String | Identifier for the vehicle operating this leg |
-| `trip` | Trip | Trip details (for public transport) |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `mode` | String, required | The planner's mode for the leg, for example `RAIL`, `BUS`, `SUBWAY`, `TRAM` |
+| `originCode`, `destinationCode` | String, required | The stop's code |
+| `originCodeType`, `destinationCodeType` | String, required | `CRS` for rail stations in Great Britain, `GTFS` for a planner stop id |
+| `originName`, `destinationName` | String, required | Names to show the user |
+| `isdeparture` | Boolean, required | `true` |
+| `isoutbound` | Boolean, required | `true` for the outward journey, `false` for a return |
+| `schedule` | [JourneyServiceScheduleInput], required | One entry: the service |
 
-### Trip
-
-A trip represents a specific vehicle journey with a schedule. This corresponds to the vehicle operating a particular leg.
+### JourneyServiceScheduleInput
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `gtfsId` | String | GTFS identifier for the trip |
-| `stoptimesForDate` | Array<Stoptime> | Schedule for each stop on the route |
-| `alerts` | Array<Alert> | Alerts related to this trip |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `time` | String, required | Scheduled departure of the leg, ISO 8601 with offset |
+| `originCode`, `originCodeType`, `destinationCode`, `destinationCodeType` | String, required | The same values as on the leg |
+| `customData` | AWSJSON | A JSON object of string values. See below |
 
-### Stoptime
+`customData` on a schedule entry:
 
-A stoptime represents a scheduled stop within a trip.
+| Key | Description |
+|-----|-------------|
+| `legId` | The planner's leg `id`. Ties the leg to the exact service |
+| `tripId` | The planner's `trip.gtfsId`. Use it when you have no `legId` |
+| `routeId` | The planner's `route.gtfsId` |
+| `legReference`, `itineraryReference` | Your own references for the leg and the itinerary, if you have them. Returned on the leg's status |
+| anything else | Your own string values |
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `stopPosition` | Integer | Position of the stop in the sequence |
-| `stop` | Stop | Details of the stop |
-| `scheduledArrival` | Integer | Scheduled arrival time (seconds from midnight) |
-| `scheduledDeparture` | Integer | Scheduled departure time (seconds from midnight) |
-| `realtimeArrival` | Integer | Real-time arrival time (seconds from midnight) |
-| `realtimeDeparture` | Integer | Real-time departure time (seconds from midnight) |
-| `arrivalDelay` | Integer | Delay in seconds (negative for early) |
-| `departureDelay` | Integer | Delay in seconds (negative for early) |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+### RegularJourneyRequestInput
 
-### Location
-
-A location represents a geographic point with additional metadata.
+A regular journey to register with `createRegularJourney`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `lat` | Float | Latitude |
-| `lon` | Float | Longitude |
-| `name` | String | Location name |
-| `stop` | Stop | Associated stop (if applicable) |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `origin`, `destination` | StopInput, required | `name`, `stopCode`, `stopCodeType` |
+| `region` | String | `GB`, `FR` or `DE` |
+| `regularity` | [Boolean], required | Seven flags, Monday first |
+| `startTime` | Number, required | The next departure |
+| `isReturn` | Boolean, required | |
+| `legs` | [RegularJourneyLegInput], required | See below |
+| `outboundJourney` | required | `departAtTime` (`true`), `time` (`HH:mm`, local), `date` (the same moment as `startTime`) |
 
-### Stop
+RegularJourneyLegInput: `name`, `destinationName`, `stopCodeOrigin`, `stopCodeType`,
+`stopCodeDestination`, `stopCodeTypeDestination`, `legIndex` (from 0), `isOutbound`,
+`travelMode`, `startTime`. All required.
 
-A stop represents a transit stop location.
+## Journey
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `gtfsId` | String | GTFS identifier for the stop |
-| `name` | String | Stop name |
-| `code` | String | Short code (e.g., station code) |
-| `vehicleMode` | String | Mode of transport serving this stop |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
-
-## Journey Registration Models
-
-> **Note:** The actual implementation details of these models are still being finalized. The information provided here outlines the conceptual structure but specific field names, types, and required/optional status may change.
-
-### RegisterJourneyInput
-
-Input data for registering a customer journey in the platform. This associates a customer with a specific itinerary from a plan.
+One leg of a registered journey.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `planReference` | String | Reference ID of the plan |
-| `itineraryReference` | String | Reference ID of the selected itinerary |
-| `customerDetails` | CustomerDetails | Customer identification and contact details |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `journeyId` | ID | `{journey}|{leg}` |
+| `userId` | ID | The user the journey belongs to |
+| `platform`, `channelId` | String | Where the user is messaged |
+| `active` | Boolean | `false` once deleted |
+| `notification` | Boolean | `false` while notifications are switched off |
+| `muteUntil` | Number | Notifications are paused until then. Regular journeys |
+| `optedOut` | Boolean | The user has opted out |
+| `region` | String | |
+| `origin`, `destination` | Stop | `name`, `stopCode`, `stopCodeType`, `countryCode` and the code under its own name (`crsCode`, …) |
+| `originKey`, `destinationKey` | String | `{region}|{stopCodeType}|{stopCode}` |
+| `travelMode` | String | |
+| `legIndex` | Int | Position of the leg in the journey, from 0 |
+| `isFinalLeg` | Boolean | |
+| `isOutbound`, `isReturn` | Boolean | |
+| `schedule` | JourneySchedule | `scheduledDepartureDateTime` (ISO 8601), `time` (`HH:mm`), `departAtTime` |
+| `scheduledDepartureDateTime` | Number | |
+| `customData` | AWSJSON | The values given when registering, plus `apiKeyId` |
+| `regularity` | [Boolean] | Regular journeys: seven flags, Monday first |
+| `regularityDays`, `regularityTime` | String | Regular journeys |
+| `dateCreated`, `lastModified` | Number | |
 
-### CustomerDetails
+## JourneyStatus
 
-Details about the customer for journey notifications.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `identifier` | String | Customer identifier in the third-party system |
-| `phoneNumber` | String | Phone number for SMS/WhatsApp (optional) |
-| `pushToken` | String | Device token for push notifications (optional) |
-| `email` | String | Email address (optional) |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
-
-### RegisteredJourney
-
-Response data after registering a journey. A registered journey is based on an itinerary and consists of multiple journey legs.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `journeyId` | String | Unique identifier for the registered journey |
-| `status` | String | Current status of the journey (ACTIVE, COMPLETED, etc.) |
-| `registeredAt` | Timestamp | When the journey was registered |
-| `legs` | Array<JourneyLeg> | Array of journey leg objects, each with details about a specific segment of the journey |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
-
-### JourneyLeg
-
-Represents a specific leg within a registered journey, with status information.
+The live status of one leg. Returned by `journeyStatus` and carried by events.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `legReference` | String | Reference ID of the itinerary leg |
-| `tripId` | String | Identifier for the vehicle operating this leg |
-| `from` | Location | Origin location |
-| `to` | Location | Destination location |
-| `scheduledDeparture` | Timestamp | Originally scheduled departure time |
-| `expectedDeparture` | Timestamp | Expected departure time (with delays) |
-| `scheduledArrival` | Timestamp | Originally scheduled arrival time |
-| `expectedArrival` | Timestamp | Expected arrival time (with delays) |
-| `platform` | String | Platform information (if available) |
-| `status` | String | Current status (ON_TIME, DELAYED, CANCELLED, etc.) |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `journeyId` | ID | `{journey}|{leg}` |
+| `userId` | ID | |
+| `active` | Boolean | |
+| `region` | String | |
+| `tripId` | String | `{region}|{planner trip id}` |
+| `routeId` | String | `{region}|{planner route id}` |
+| `legReference`, `itineraryReference` | String | The references given when registering, prefixed with the region |
+| `origin`, `destination` | Stop | |
+| `originKey`, `destinationKey` | String | |
+| `originDeparture` | Number | Scheduled departure |
+| `originDepartureTime` | String | Scheduled departure, ISO 8601 |
+| `originEstimatedDepartureTime` | String | Expected departure, ISO 8601 |
+| `realtimeDepartureDateTime` | Number | Expected departure |
+| `originDepartureVariation` | Number | Minutes late (positive) or early (negative) |
+| `originDelayed` | Boolean | Delayed, even if by an unknown amount |
+| `originCancelled` | Boolean | The departure is cancelled |
+| `destinationArrival`, `destinationArrivalTime`, `destinationEstimatedArrivalTime`, `realtimeArrivalDateTime`, `destinationArrivalVariation`, `destinationDelayed`, `destinationCancelled` | | The same, for the arrival |
+| `liveLegData` | | Further realtime details. See below |
+| `trigger` | Journey | The journey leg as registered |
+| `_updated` | Number | When the status last changed |
+| `_createTriggerEvent` | Boolean | Whether the latest change was one the user is told about |
+| `_updatedDiff` | AWSJSON | The history of changes to the status, as a JSON array |
 
-## Event Models
+### liveLegData
 
-> **Important:** The event models are still under development. The structure described below represents the conceptual approach rather than a finalized schema. Specific event types and their payloads will be documented in detail as they are finalized.
+`liveLegData.additionalData` has three fields, `origin`, `destination` and `trip`, each
+an `AWSJSON` object of realtime facts: about the leg's first stop, its last stop, and
+the service as a whole.
 
-### JourneyEvent
+Each fact about a stop is a string of the form `{stop}:{value}`:
 
-Structure of events delivered through the Events API. Details of specific event types are still being finalized.
+| Key | Value | Example |
+|-----|-------|---------|
+| `platform` | Platform number | `"BHAMNWS:6"` |
+| `carriages` | Number of carriages | `"BHAMNWS:9"` |
+| `departure_delayed`, `arrival_delayed` | `true` or `false` | `"COVNTRY:false"` |
+| `cancellation` | The stop alone when the call is cancelled; `{stop}:false` when it has been restored | `"BHAMNWS"` |
+
+Facts about the service (`trip`) include `delay_reason` and `cancel_reason`, each a
+string containing JSON that describes the reason.
+
+Other keys can appear. Ignore any you do not recognise.
+
+## TransportNode
+
+Returned by `locations`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `type` | String | Type of message ("event") |
-| `journeyId` | String | Identifier of the registered journey |
-| `eventType` | String | Type of event (specific types to be defined) |
-| `timestamp` | Timestamp | When the event was generated |
-| `leg` | JourneyLeg | Details of the affected journey leg |
-| `eventDetails` | Object | Event-specific details (structure depends on event type) |
-| *Additional fields* | *Various* | *Additional fields may be included in the final implementation* |
+| `code`, `codeType` | String | The code you asked for |
+| `name` | String | |
+| `gtfsId` | String | The stop's id in the journey planner |
+| `latitude`, `longitude` | Number | |
+| `geohash` | String | |
+| `vehicleMode` | String | |
+| `locality` | String | |
+| `additionalCodes` | [{ `codeType`, `code` }] | Other codes for the same place |
+| `data` | AWSJSON | The full record held for the place. Ask for it only when you need it |
 
-## Reference ID Formats
+`LocationInput`: `codes` (required), `codeType` (required), `codeOnly` (`"true"` or
+`"false"`), `language`, `region`.
 
-Reference IDs in the system follow specific formats that encode key information. The actual implementation may vary:
+## JourneyEvent
 
-### Leg Reference
+See [Event Types](event-types.md#the-event).
 
-Format: `{originGeohash}_{destinationGeohash}_{startTime}_{endTime}`
+## ApiClient
 
-Example: `gcpvj0m_gcpvnpv_1738693440_1738694700`
-
-### Itinerary Reference
-
-Format: `{originGeohash}_{destinationGeohash}_{startTime}_{endTime}_{legsHash}`
-
-Example: `gcpvj0m_gcpvr2v_1738690769_1738701075_a1b2c3d4`
-
-### Plan Reference
-
-Format: `{originGeohash}_{destinationGeohash}_{departureTime}_{itinerariesHash}`
-
-Example: `gcpvj0m_gcpvr2v_1738690769_e5f6g7h8`
-
----
-
-> **Final Note:** This document will be updated as the API design is finalized. The current information should be used for planning purposes only and not considered a definitive specification. 
+Returned by `apiClient`: `keyId`, `clientId`, and `channels`, a list of
+`{ platform, channelId }`.

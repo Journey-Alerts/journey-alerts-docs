@@ -1,405 +1,483 @@
-# Journey Alerts Platform API Integration Guide
-
-## Introduction
-
-This document outlines how third-party service providers can integrate with the Journey Alerts Platform to register customer journeys and receive real-time journey events. Our platform provides comprehensive APIs for journey planning, journey registration, and event monitoring to enable timely notifications and updates about customer journeys.
+# Journey Alerts Client API: Integration Guide
 
 ## Overview
 
-The Journey Alerts Platform offers two primary interfaces:
+There are two endpoints, used with the same API key.
 
-1. **GraphQL API** - For journey planning and registration
-2. **Events API** - For subscribing to real-time journey events
+| Endpoint | What it is for |
+|----------|----------------|
+| **GraphQL API** | Registering journeys, reading their live status, managing them, looking up stops, and receiving events |
+| **Journey planner** | Planning journeys and reading departure boards. This is an [OpenTripPlanner](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/) GraphQL endpoint |
 
-### Integration Approaches
+The addresses are in the [README](README.md#endpoints). The examples here use the test
+environment.
 
-The platform supports two primary integration approaches:
+A typical integration:
 
-#### Standard Integration Flow
+1. Query the journey planner for itineraries and let your user choose one.
+2. Register the chosen itinerary's legs with `createJourney`.
+3. Journey Alerts monitors the journey and messages the user on your channel.
+4. Optionally, read the journey's live status, or subscribe to its events, to show the
+   same information in your own product.
 
-1. Request a plan containing itineraries using the GraphQL API
-2. Ask your user to select an itinerary from the plan
-3. Register the selected itinerary as a journey with customer details using the GraphQL API
-4. Subscribe to events for the registered journey using the Events API
-5. Receive real-time updates about the journey to deliver to your customers
-
-This approach is ideal when you want to leverage the Journey Alerts Platform's planning capabilities to generate itineraries for your customers.
-
-#### Direct Registration Flow
-
-If your system already handles journey planning and you have specific journey details (for example, when a customer has already booked a ticket for a specific service):
-
-1. Extract the specific leg details from your existing journey
-2. For each leg, validate it with the Journey Alerts Platform to get the necessary leg/trip IDs
-3. Combine the validated legs into a journey registration request
-4. Register the journey with customer details
-5. Subscribe to events for the registered journey
-6. Receive real-time updates about the journey
-
-This approach is ideal when you already know the precise journey details and don't need to explore multiple options.
-
-[See the Integration Flow Diagram](integration-flow-diagram.md) for visual representations of both approaches.
+If you already know which services your user is travelling on, skip step 1: see
+[Registering without the planner](#registering-without-the-planner).
 
 ## Authentication
 
-All API access requires an API key which will be provided during the onboarding process. This key must be included in all requests to both APIs.
+Send your API key on every request to either endpoint:
 
-### API Key Usage
-
-For GraphQL API requests:
 ```
 Authorization: Bearer YOUR_API_KEY
 ```
 
-For Events API subscriptions:
-```
-Authorization: Bearer YOUR_API_KEY
-```
+- Keys beginning `ja_test_` work in the test environment only. Keys beginning
+  `ja_live_` work in production only.
+- A key is issued for particular **channels** (see below). It can only create and
+  manage journeys on those.
+- Keep keys on your servers. Do not put one in a mobile app or a web page.
+- A request without a valid key gets HTTP `401`.
 
-## GraphQL API
-
-### Base URL
-
-```
-https://graphql.zpbt.uk/
-```
-
-### Journey Planning
-
-The GraphQL API provides endpoints to retrieve plans containing itineraries for journeys between specified locations. Each plan contains multiple itineraries, and each itinerary consists of one or more legs.
-
-#### Example Journey Planning Query
-
-**Note: The format of journey planning queries and responses is not yet finalized and is subject to change.**
+`apiClient` tells you what a key can do:
 
 ```graphql
-# TBC - Format not finalized
-query {
-  plan(
-    # Journey planning query details to be confirmed
-  ) {
-    # Response structure to be confirmed
+{
+  apiClient {
+    keyId
+    clientId
+    channels { platform channelId }
   }
 }
 ```
 
-#### Response Structure
+## Concepts
 
-**Note: The format of journey planning responses is not yet finalized and is subject to change.**
+### Platform and channel
+
+A journey is registered on a messaging **platform** (for example `whatsapp`, `webchat`
+or `facebook`) and a **channel** on it: your WhatsApp sender, your web chat, your
+Facebook page. Journey Alerts sends the user their journey updates there.
+
+Your key lists the platform and channel pairs you may use. Every operation is limited
+to journeys on those.
+
+### User
+
+When you register a journey you identify the user by their address on the channel,
+`userChannelId`:
+
+| Platform | `userChannelId` |
+|----------|-----------------|
+| `whatsapp`, `twiliosms`, `rcs` | The user's phone number in international format, for example `+447700900123` |
+| `webchat` | Your identifier for the user in your web chat |
+| `facebook` | The user's page-scoped id |
+
+Journey Alerts finds or creates the user and gives them a `userId`. You will see it on
+every journey you read, and you need it for `userJourneys` and `updateUserOptOut`.
+
+**Consent.** Registering a journey causes Journey Alerts to send messages to that user
+on the channel. Only register journeys for users who have agreed to receive them.
+
+### Journey and legs
+
+A journey is one or more **legs**, each a single service between two stops. Every leg
+has an id of the form `{journey}|{leg}`. The part before the `|` is the same for every
+leg of a journey.
+
+Wherever an operation takes a `journeyId`, give a leg's id. Operations that change a
+journey (notifications, delete) apply to all of its legs.
+
+### Region
+
+`GB` (Great Britain), `FR` (France: Île-de-France) or `DE` (Germany: Berlin and
+Brandenburg). The region is in the planner's address, and in the journey you register.
+
+### JSON fields
+
+A few fields hold free-form data and have the type `AWSJSON`. In a response such a
+field is a string containing JSON, which you parse. In a request you send a string
+containing JSON. `customData` is the main one.
+
+## Journey planner
+
+```
+POST https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1
+```
+
+`{region}` is `gb`, `fr` or `de`.
+
+This is OpenTripPlanner's GTFS GraphQL API. Your request is passed to the planner for
+that region as it is, and its answer is returned as it is, so **OpenTripPlanner's
+documentation is the reference** for what you can ask:
+
+- [GTFS GraphQL API](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/)
+- [Schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/)
+
+Any GraphQL client or tool that lets you set the `Authorization` header works against
+it, including schema introspection. The planners run OpenTripPlanner 2.8, so the newest
+additions in the reference may not be available yet; introspection shows exactly what
+is.
+
+Things you will commonly use:
+
+| Query | For |
+|-------|-----|
+| `planConnection` | Itineraries between two places |
+| `stops(name:)`, `stop(id:)` | Finding stops |
+| `stop(id:) { stoptimesWithoutPatterns }` | A departure board |
+| `leg(id:)` | Fetching a leg again later, with its current realtime information |
+
+Requests must be `POST` with a JSON body containing a `query` string (and optionally
+`variables` and `operationName`), no larger than 64 KB.
+
+### Planning a journey
+
+```graphql
+query ($from: String!, $to: String!, $when: OffsetDateTime!) {
+  planConnection(
+    origin: { location: { stopLocation: { stopLocationId: $from } } }
+    destination: { location: { stopLocation: { stopLocationId: $to } } }
+    dateTime: { earliestDeparture: $when }
+    first: 3
+    modes: { transitOnly: true }
+  ) {
+    edges {
+      node {
+        start
+        end
+        legs {
+          id
+          mode
+          transitLeg
+          start { scheduledTime estimated { time delay } }
+          end { scheduledTime estimated { time delay } }
+          from { stop { gtfsId code name } }
+          to { stop { gtfsId code name } }
+          trip { gtfsId }
+          route { gtfsId shortName longName }
+        }
+      }
+    }
+  }
+}
+```
+
+Keep these from each leg you intend to register: `id`, `mode`, `start.scheduledTime`,
+both stops' `gtfsId`, `code` and `name`, `trip.gtfsId` and `route.gtfsId`.
+
+## Stop lookup
+
+If you hold your own stop codes, `locations` on the GraphQL API resolves them:
+
+```graphql
+query {
+  locations(input: { codes: ["LDS", "MAN"], codeType: "CRS", codeOnly: "true", region: "GB" }) {
+    code
+    name
+    gtfsId
+    latitude
+    longitude
+    additionalCodes { codeType code }
+  }
+}
+```
+
+`codeType` is the kind of code you are giving: `CRS`, `TIPLOC`, `NAPTAN`, `ATCO`, or
+`GTFS` for a planner stop id. `gtfsId` in the answer is the stop's id in the planner.
+Codes that are not found are simply absent from the answer.
+
+## Registering a journey
+
+```graphql
+mutation ($journey: JourneyServiceObjectInput!) {
+  createJourney(
+    platform: "whatsapp"
+    channelId: "YOUR_CHANNEL_ID"
+    userChannelId: "+447700900123"
+    journey: $journey
+  )
+}
+```
+
+`journey` holds one entry in `service` for each leg:
 
 ```json
-# TBC - Format not finalized
 {
-  "data": {
-    "plan": {
-      "planReference": "plan_reference_id",
-      "itineraries": [
+  "version": "2.1",
+  "region": "GB",
+  "service": [
+    {
+      "mode": "RAIL",
+      "originCode": "COV",
+      "originName": "Coventry",
+      "originCodeType": "CRS",
+      "destinationCode": "BHM",
+      "destinationName": "Birmingham New Street",
+      "destinationCodeType": "CRS",
+      "isdeparture": true,
+      "isoutbound": true,
+      "schedule": [
         {
-          "itineraryReference": "itinerary_reference_id",
-          "legs": [
-            {
-              "legReference": "leg_reference_id",
-              "tripId": "trip_id"
-              // Other leg details to be confirmed
-            }
-          ]
-          // Other itinerary details to be confirmed
+          "time": "2026-12-02T09:06:00+00:00",
+          "originCode": "COV",
+          "originCodeType": "CRS",
+          "destinationCode": "BHM",
+          "destinationCodeType": "CRS",
+          "customData": "{\"legId\":\"<leg id from the planner>\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\"}"
         }
       ]
-      // Other plan details to be confirmed
-    }
-  }
-}
-```
-
-The response includes reference IDs for the plan, itineraries, and legs, which are crucial for journey registration.
-
-### Leg Validation (Direct Registration Flow)
-
-If you're using the Direct Registration Flow, you'll need to validate individual legs to obtain the necessary leg and trip IDs for event generation.
-
-#### Example Leg Validation Query
-
-**Note: The format of leg validation queries and responses is not yet finalized and is subject to change.**
-
-```graphql
-# TBC - Format not finalized
-query {
-  validateLeg(
-    origin: "Manchester Piccadilly",
-    destination: "London Euston",
-    departureTime: "2023-12-15T08:10:00Z",
-    operator: "Avanti West Coast"
-    # Additional parameters to be confirmed
-  ) {
-    legReference
-    tripId
-    # Additional response fields to be confirmed
-  }
-}
-```
-
-#### Response Structure
-
-```json
-# TBC - Format not finalized
-{
-  "data": {
-    "validateLeg": {
-      "legReference": "leg_reference_id",
-      "tripId": "trip_id",
-      "from": {
-        "name": "Manchester Piccadilly"
-      },
-      "to": {
-        "name": "London Euston"
-      },
-      "scheduledDeparture": "2023-12-15T08:10:00Z",
-      "scheduledArrival": "2023-12-15T11:10:00Z"
-      // Additional details to be confirmed
-    }
-  }
-}
-```
-
-### Journey Registration
-
-Once you have the necessary references (either from journey planning or leg validation), you can register a journey in the platform along with customer details for notifications.
-
-#### Standard Flow Registration
-
-```graphql
-mutation {
-  registerJourney(
-    input: {
-      planReference: "plan_reference_id",
-      itineraryReference: "itinerary_reference_id",
-      customerDetails: {
-        identifier: "customer-123",
-        phoneNumber: "+441234567890",  # Optional - for SMS/WhatsApp
-        pushToken: "device-token-xyz", # Optional - for push notifications
-        email: "user@example.com"      # Optional - for email notifications
-      }
-    }
-  ) {
-    journeyId
-    status
-    registeredAt
-  }
-}
-```
-
-#### Direct Registration Flow
-
-```graphql
-# TBC - Format not finalized
-mutation {
-  registerJourneyWithLegs(
-    input: {
-      legs: [
-        {
-          legReference: "leg_reference_id_1",
-          tripId: "trip_id_1"
-        },
-        {
-          legReference: "leg_reference_id_2",
-          tripId: "trip_id_2"
-        }
-        # Additional legs as needed
-      ],
-      customerDetails: {
-        identifier: "customer-123",
-        phoneNumber: "+441234567890",  # Optional
-        pushToken: "device-token-xyz", # Optional
-        email: "user@example.com"      # Optional
-      }
-    }
-  ) {
-    journeyId
-    status
-    registeredAt
-  }
-}
-```
-
-#### Response Structure
-
-```json
-{
-  "data": {
-    "registerJourney": {
-      "journeyId": "journey_id",
-      "status": "ACTIVE",
-      "registeredAt": "2023-01-15T14:30:00Z"
-    }
-  }
-}
-```
-
-The returned `journeyId` is essential for subscribing to events via the Events API.
-
-### Retrieving Journey Status
-
-You can also query the current status of a registered journey and its legs:
-
-```graphql
-query {
-  journey(journeyId: "journey_id") {
-    journeyId
-    status
-    registeredAt
-    legs {
-      legReference
-      tripId
-      from {
-        name
-      }
-      to {
-        name
-      }
-      scheduledDeparture
-      expectedDeparture
-      scheduledArrival
-      expectedArrival
-      platform
-      status
-    }
-  }
-}
-```
-
-## Events API
-
-The Events API allows you to receive real-time updates about registered journeys.
-
-### Connection Details
-
-```
-WebSocket URL: wss://events.graphql.zpbt.uk/v1/ws
-```
-
-### Subscribing to Journey Events
-
-To subscribe to events for a specific journey:
-
-```json
-{
-  "type": "subscribe",
-  "journeyId": "journey_id",
-  "token": "YOUR_API_KEY"
-}
-```
-
-### Event Types
-
-The platform generates events for various journey milestones and status changes. The specific event types and their detailed structure will be provided in the [Event Types](event-types.md) documentation.
-
-Events generally relate to:
-- Journey registration and status changes
-- Pre-journey notifications
-- Service disruptions and changes
-- Real-time updates for journey legs
-- Completion notifications
-
-### Event Format
-
-Events are delivered in a standardized JSON format:
-
-```json
-{
-  "type": "event",
-  "journeyId": "journey_id",
-  "eventType": "EVENT_TYPE",
-  "timestamp": "2023-01-15T15:00:00Z",
-  "leg": {
-    "legReference": "leg_reference_id",
-    "tripId": "trip_id"
-    // Additional leg information relevant to the event
-  }
-  // Event-specific details
-}
-```
-
-The specific schema for each event type is still being finalized.
-
-### Alternative Event Delivery Methods
-
-In addition to WebSockets, events may be available through:
-
-1. **Webhook Delivery** - Events pushed to your specified endpoint
-2. **AWS EventBridge** - Events delivered via AWS EventBridge partner event bus
-3. **REST API** - Polling endpoint for retrieving recent events
-
-Contact your account manager to configure these alternative delivery methods.
-
-## Error Handling
-
-### GraphQL API Errors
-
-GraphQL errors are returned in the `errors` field of the response:
-
-```json
-{
-  "data": null,
-  "errors": [
-    {
-      "message": "Invalid coordinates provided",
-      "locations": [{"line": 3, "column": 12}],
-      "path": ["plan"]
     }
   ]
 }
 ```
 
-### Events API Errors
+Filling it in from a planner leg:
 
-WebSocket connection errors:
+| Field | From the planner leg |
+|-------|----------------------|
+| `mode` | `mode` |
+| `originName`, `destinationName` | `from.stop.name`, `to.stop.name` |
+| `originCode`, `destinationCode` and their code types | See the table below |
+| `schedule[0].time` | `start.scheduledTime` |
+| `schedule[0].customData.legId` | `id` |
+| `schedule[0].customData.tripId` | `trip.gtfsId` |
+| `schedule[0].customData.routeId` | `route.gtfsId` |
+
+Which stop code to use:
+
+| Leg | Code | Code type |
+|-----|------|-----------|
+| Rail in Great Britain | The station code, `stop.code` (for example `COV`) | `CRS` |
+| Anything else | The stop's id, `stop.gtfsId` | `GTFS` |
+
+Use the same code type for both ends of a leg, and repeat the codes in the `schedule`
+entry.
+
+Notes:
+
+- `customData` values must all be strings. `legId` ties the leg to the planner's
+  service, which is what lets Journey Alerts follow it in realtime. If you have no
+  `legId`, give `tripId`.
+- You may add your own string values to `customData`, on the journey or on a leg's
+  `schedule` entry. They are stored with the journey and returned with it and with its
+  events. Use this for your own references, such as a booking id.
+- The journey's `customData` also gets `apiKeyId`, the id of the key that created it.
+- Leave walking and other non-public-transport legs out.
+
+The result is the id of each leg created, in order:
 
 ```json
-{
-  "type": "error",
-  "code": "UNAUTHORIZED",
-  "message": "Invalid API key provided"
+{ "data": { "createJourney": ["11111111-…-555555555555|66666666-…-000000000000"] } }
+```
+
+An empty list means nothing was created.
+
+### Registering without the planner
+
+If you already know the services (for example, your user has booked a ticket), you can
+build the same request from your own data. Give the stops' codes and the scheduled
+departure time of each leg. To have each leg matched to a specific service, find it in
+the planner first and include its `legId` or `tripId`, as above.
+
+### Regular journeys
+
+A regular journey is one the user makes on chosen days of the week, at the same time.
+Journey Alerts checks it ahead of each occasion.
+
+```graphql
+mutation ($journey: RegularJourneyRequestInput!) {
+  createRegularJourney(
+    platform: "whatsapp"
+    channelId: "YOUR_CHANNEL_ID"
+    userChannelId: "+447700900123"
+    journey: $journey
+  )
 }
 ```
 
-Subscription errors:
-
 ```json
 {
-  "type": "subscription_error",
-  "journeyId": "journey_id",
-  "code": "JOURNEY_NOT_FOUND",
-  "message": "The specified journey could not be found"
+  "origin": { "name": "Coventry", "stopCode": "COV", "stopCodeType": "CRS" },
+  "destination": { "name": "Birmingham New Street", "stopCode": "BHM", "stopCodeType": "CRS" },
+  "region": "GB",
+  "regularity": [true, true, true, true, true, false, false],
+  "startTime": 1764662700,
+  "isReturn": false,
+  "legs": [
+    {
+      "name": "Coventry",
+      "destinationName": "Birmingham New Street",
+      "stopCodeOrigin": "COV",
+      "stopCodeType": "CRS",
+      "stopCodeDestination": "BHM",
+      "stopCodeTypeDestination": "CRS",
+      "legIndex": 0,
+      "isOutbound": true,
+      "travelMode": "RAIL",
+      "startTime": 1764662700
+    }
+  ],
+  "outboundJourney": { "departAtTime": true, "time": "08:05", "date": 1764662700 }
 }
 ```
 
-## Best Practices
+- `regularity` is seven flags, Monday first.
+- `startTime` and `date` are the next departure, in seconds since 1 January 1970 UTC.
+  `time` is the same moment as `HH:mm` in the region's local time.
 
-Coming Soon.
+## Reading journeys
 
-## Support
+A journey leg, by id:
 
-Coming Soon.
+```graphql
+query {
+  journey(journeyId: "11111111-…|66666666-…") {
+    userId
+    journeyId
+    platform
+    channelId
+    active
+    notification
+    muteUntil
+    region
+    travelMode
+    origin { name stopCode stopCodeType }
+    destination { name stopCode stopCodeType }
+    schedule { time scheduledDepartureDateTime }
+    regularity
+    customData
+  }
+}
+```
+
+A user's active journeys:
+
+```graphql
+query {
+  userJourneys(userId: "aaaaaaaa-…") {
+    journeyId
+    legIndex
+    origin { name }
+    destination { name }
+    schedule { scheduledDepartureDateTime }
+  }
+}
+```
+
+Pass `journeyId` (the part before the `|` is enough) to get the legs of one journey.
+
+### Live status
+
+```graphql
+query {
+  journeyStatus(journeyId: "11111111-…|66666666-…") {
+    journeyId
+    tripId
+    legReference
+    originDepartureTime
+    originEstimatedDepartureTime
+    originDepartureVariation
+    originCancelled
+    destinationArrivalTime
+    destinationEstimatedArrivalTime
+    destinationArrivalVariation
+    destinationCancelled
+    liveLegData { additionalData { origin destination trip } }
+  }
+}
+```
+
+This returns the live status of every leg of the journey: scheduled and expected times,
+delay in minutes, cancellations, and details such as platforms. See
+[Data Models](data-models.md#journeystatus).
+
+## Managing journeys
+
+| To | Use |
+|----|-----|
+| Stop notifications for a journey | `updateJourneyNotification(journeyId: …, notification: false)` |
+| Pause a regular journey's notifications until a time | `updateJourneyNotification(journeyId: …, notification: false, muteUntil: 1765267200)` |
+| Resume notifications | `updateJourneyNotification(journeyId: …, notification: true)` |
+| Change a regular journey's days and time | `updateRegularJourney(journeyId: …, regularity: […], startTime: …)` |
+| Stop monitoring a journey | `deleteJourney(journeyId: …)` |
+| Opt a user out of notifications for all their active journeys, or back in | `updateUserOptOut(userId: …, optOut: true)` |
+
+`muteUntil` and `startTime` are seconds since 1 January 1970 UTC.
+
+## Events
+
+To receive a journey's events as they happen, open the `journeyEvents` subscription:
+
+```graphql
+subscription {
+  journeyEvents(platform: "whatsapp", channelId: "YOUR_CHANNEL_ID") {
+    id
+    detailType
+    time
+    userId
+    journeyId
+    journeyStatus {
+      originEstimatedDepartureTime
+      originDepartureVariation
+      originCancelled
+      liveLegData { additionalData { origin destination trip } }
+    }
+  }
+}
+```
+
+How to connect, and what each event means, is in [Event Types](event-types.md).
+
+## Errors
+
+GraphQL API errors are returned in `errors`, with a code in `errorType`:
+
+```json
+{
+  "data": { "journey": null },
+  "errors": [
+    { "path": ["journey"], "errorType": "RATE_LIMITED", "message": "Rate limit exceeded. Please slow down and try again shortly." }
+  ]
+}
+```
+
+| `errorType` | Meaning |
+|-------------|---------|
+| `BAD_REQUEST` | An argument is missing or not valid |
+| `FORBIDDEN` | Your key may not use that platform and channel |
+| `NOT_FOUND` | No such journey or user on a channel your key may use |
+| `RATE_LIMITED` | Too many requests. Wait and try again |
+| `UPSTREAM_UNAVAILABLE` | Temporarily unavailable. Try again |
+| `INTERNAL` | Something went wrong on our side |
+
+A missing or invalid key is HTTP `401` with `UnauthorizedException`.
+
+The journey planner returns the planner's own answers, including its own GraphQL
+errors. Requests the endpoint itself refuses are JSON in the same shape, with the code
+in `extensions.code`, and one of these statuses: `400` (not a GraphQL request), `401`
+(key), `404` (no planner for that region), `413` (request too large), `429` (rate
+limit), `502` (the planner did not answer, or its answer was too large to return).
+
+## Rate limits
+
+Each key has a budget per minute, 120 units unless agreed otherwise:
+
+| Request | Units |
+|---------|-------|
+| A journey planner query | 5 |
+| `createJourney`, `createRegularJourney` | 3 |
+| Anything else | 1 |
+
+## Good practice
+
+- Register a journey soon after planning it. A planner leg id stops being valid when
+  timetables are updated.
+- Delivery of events is at least once. Use the event's `id` to discard duplicates.
+- Reconnect a dropped events connection and subscribe again.
+- Ask the planner only for the fields and the number of itineraries you need.
 
 ## Changelog
 
-| Date | Version | Changes |
-|------|---------|---------|
-| 2023-12-01 | 1.0 | Initial release |
-
-## Appendix
-
-### Glossary
-
-- **Plan**: A collection of possible itineraries for a journey between an origin and destination
-- **Itinerary**: A specific route option within a plan, consisting of one or more legs
-- **Leg**: A segment of an itinerary using a single mode of transport
-- **Trip**: A specific vehicle journey that operates a leg
-- **Journey**: A registered itinerary with associated customer details, consisting of multiple journey legs
-- **Reference ID**: A unique identifier for a journey component
-- **GTFS**: General Transit Feed Specification - A data format for public transportation schedules
-
-### Related Resources
-
-Coming Soon. 
+| Date | Changes |
+|------|---------|
+| December 2026 | Beta. Test environment available. |

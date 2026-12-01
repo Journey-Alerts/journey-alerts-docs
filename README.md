@@ -1,47 +1,55 @@
-# Journey Alerts Platform API Documentation
+# Journey Alerts Client API
 
-Welcome to the Journey Alerts Platform API documentation. This repository contains information for third-party developers who want to integrate with our platform to provide journey alerts for their customers.
+Documentation for developers integrating with the Journey Alerts platform.
 
-## Overview
+With an API key you can:
 
-The Journey Alerts Platform provides APIs for journey planning, registration, and real-time event updates. This documentation outlines how to integrate with these systems to provide valuable journey monitoring services to your customers.
+- plan journeys with realtime information, in Great Britain, France and Germany
+- register a journey for one of your users, as a one-off or as a regular journey, so
+  that Journey Alerts monitors it and keeps the user informed on your messaging channel
+- read a journey's live status
+- mute, change, or delete a journey, and opt a user out
+- receive the journey's events as they happen
 
-## Integration Approaches
+**Status: beta.** The test environment is live. Production is not yet available.
 
-The platform supports two primary integration approaches:
+## Endpoints
 
-### Standard Integration Flow
+| | Test | Production |
+|---|---|---|
+| GraphQL API | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` (not yet available) |
+| Events (WebSocket) | `wss://staging-client-api.journey-alerts.com/graphql/realtime` | `wss://client-api.journey-alerts.com/graphql/realtime` (not yet available) |
+| Journey planner | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` (not yet available) |
 
-The standard approach where you use our journey planning capabilities:
-1. Request a plan containing itineraries using the GraphQL API
-2. Select an itinerary from the plan
-3. Register the selected itinerary as a journey
-4. Subscribe to events for the journey
-5. Receive real-time updates
+Every request carries your API key:
 
-### Direct Registration Flow
+```
+Authorization: Bearer YOUR_API_KEY
+```
 
-An alternative approach when you already have journey details in your system:
-1. Extract the specific leg details from your existing journey
-2. For each leg, validate it with our platform to get necessary IDs
-3. Register the journey with the validated legs
-4. Subscribe to events for the journey
-5. Receive real-time updates
+Check that a key works:
+
+```bash
+curl https://staging-client-api.journey-alerts.com/graphql \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ apiClient { keyId clientId channels { platform channelId } } }"}'
+```
 
 ## Documentation
 
-- [API Integration Guide](api-integration-guide.md) - Overview of APIs and integration process
-- [Integration Flow Diagram](integration-flow-diagram.md) - Visual representation of integration flows
-- [Data Models](data-models.md) - Description of key data structures
-- [Event Types](event-types.md) - Details of the different event types
-- [Example Journey Flow](example-journey-flow.md) - Step-by-step example implementation
+- [API Integration Guide](api-integration-guide.md): authentication, concepts and every operation
+- [Integration Flow Diagram](integration-flow-diagram.md): the two ways to integrate, at a glance
+- [Example Journey Flow](example-journey-flow.md): a worked example from plan to events
+- [Data Models](data-models.md): the fields of every type
+- [Event Types](event-types.md): the events, and how to receive them
+
+The GraphQL schema itself can be read from the API by introspection, with any GraphQL
+tool, using your key.
 
 ## Support
 
-For support with API integration, please contact api-support@journey-alerts.com.
+For help with an integration, or to request an API key, contact
+api-support@journey-alerts.com.
 
-## Version Information
-
-This documentation describes API version `1.0.0`.
-
-Last updated: January 2026 
+Last updated: December 2026
