@@ -7,13 +7,17 @@ Once a journey is registered there are two ways to know how it is going:
 | [Reading live status](#reading-live-status) | You ask, with the `journeyStatus` query on the GraphQL API | You want the latest position at a moment of your choosing, for example when a user opens a page |
 | [Receiving events](#receiving-events) | Journey Alerts tells you, over a WebSocket connection to the Events API | You want to react as things happen |
 
-They carry the same information. Most integrations use both: events to know that something has changed, and status to catch up after being disconnected.
+They carry the same information. Most integrations use both: events to know that something has changed, and status, which also records everything that has happened to the journey so far, to catch up after being disconnected.
 
-> In the test environment journeys are not monitored. Status can be read there, but it does not change after registering and no events are produced. See [Environments](01-getting-access.md#environments).
+Neither depends on Journey Alerts' messaging. Whether or not Journey Alerts messages the user, the status and the events are yours to use: to update your own app, to send your own messages, or both.
+
+> In the test environment journeys are not monitored. Status can be read there, but it does not change after registering, it has no history (`_updated`, `_createTriggerEvent` and `_updatedDiff` are `null`), and no events are produced. See [Environments](01-getting-access.md#environments).
 
 ## Reading live status
 
-The `journeyStatus` query returns the live status of every leg of a journey. Give it the id of any one of the journey's legs.
+The `journeyStatus` query returns the live status of **every leg** of a journey, in travelling order.
+
+Give it a leg id: the whole `journeyId` value of any one of the journey's legs, with both parts, as returned when the journey was registered ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)). It does not matter which leg's id you give. The answer always covers all of them. The journey id on its own, without a leg's part after the `|`, is not accepted.
 
 ```graphql
 query ($id: ID!) {
@@ -44,6 +48,10 @@ query ($id: ID!) {
     realtimeDepartureDateTime
     realtimeArrivalDateTime
     liveLegData { additionalData { origin destination trip } }
+    trigger { journeyId legIndex isFinalLeg platform channelId notification customData }
+    _updated
+    _createTriggerEvent
+    _updatedDiff
   }
 }
 ```
@@ -52,7 +60,7 @@ query ($id: ID!) {
 { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
 ```
 
-The response is a list with one status for each leg. This journey has one leg, and its train is on time:
+The response is a list with one status for each leg. This journey has one leg. This is its status a few minutes before it leaves: the train is on time and its platforms have been announced.
 
 ```json
 {
@@ -94,11 +102,23 @@ The response is a list with one status for each leg. This journey has one leg, a
         "realtimeArrivalDateTime": 1796290020,
         "liveLegData": {
           "additionalData": {
-            "origin": "{}",
-            "destination": "{}",
+            "origin": "{\"platform\":\"COVNTRY:3\"}",
+            "destination": "{\"platform\":\"BHAMNWS:6\"}",
             "trip": "{}"
           }
-        }
+        },
+        "trigger": {
+          "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+          "legIndex": 0,
+          "isFinalLeg": true,
+          "platform": "whatsapp",
+          "channelId": "YOUR_CHANNEL_ID",
+          "notification": true,
+          "customData": "{\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\",\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=\",\"legReference\":\"rail:W33945_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:452230\",\"tripId\":\"rail:W33945_P_2026-05-18_2026-12-11\"}"
+        },
+        "_updated": 1796288473,
+        "_createTriggerEvent": true,
+        "_updatedDiff": "[{\"eventType\":\"legdepart\",\"timedEvent\":true,\"_updated\":1796288473,\"_updatedDateTime\":\"2026-12-03T09:01:13+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"realtimeDepartureDateTime\":1796288760,\"originDelayed\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"destinationDelayed\":false,\"originCancelled\":false,\"destinationArrivalVariation\":0,\"destinationCancelled\":false,\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"originDepartureVariation\":0}},{\"eventType\":\"journeydepart\",\"timedEvent\":true,\"_updated\":1796286972,\"_updatedDateTime\":\"2026-12-03T08:36:12+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}},{\"eventType\":\"journeycreate\",\"timedEvent\":true,\"_updated\":1796286065,\"_createTriggerEvent\":true,\"_updatedDiff\":{}}]"
       }
     ]
   }
@@ -109,14 +129,19 @@ The response is a list with one status for each leg. This journey has one leg, a
 
 | To find out | Look at |
 |-------------|---------|
+| Which leg the status is for | `journeyId`, the leg id |
 | Which service is being followed | `tripId`. If it is `null`, no service was found for the leg and it cannot be followed |
 | When the leg is scheduled to leave and arrive | `originDepartureTime`, `destinationArrivalTime` |
 | When it is now expected to leave and arrive | `originEstimatedDepartureTime`, `destinationEstimatedArrivalTime` |
 | How late it is | `originDepartureVariation`, `destinationArrivalVariation`: minutes late, or negative for early |
+| Whether it is delayed by an unknown amount | `originDelayed`, `destinationDelayed`: `true` when the departure, or the arrival, has been reported as delayed without saying by how long. A delay of known length shows in the variation instead, and these stay `false` |
 | Whether it is cancelled | `originCancelled`, `destinationCancelled` |
-| Anything else that is known, such as platforms | `liveLegData.additionalData` |
+| The platform, the number of carriages, and the reasons for a delay or cancellation | `liveLegData.additionalData`. See [Platforms, carriages and reasons](#platforms-carriages-and-reasons) |
+| The leg as you registered it, with your own `customData` | `trigger` |
+| When the status last changed | `_updated`, in seconds since 1 January 1970 UTC |
+| Everything that has happened to the leg so far | `_updatedDiff`. See [Catching up on missed events](#catching-up-on-missed-events) |
 
-The same status when the train is running twelve minutes late and platforms have been announced:
+This is what the same status looks like at 08:50 on a morning when the train is running twelve minutes late, and a reason has been given:
 
 ```json
 {
@@ -140,7 +165,7 @@ The same status when the train is running twelve minutes late and platforms have
         "originDepartureTime": "2026-12-03T09:06:00+00:00",
         "originEstimatedDepartureTime": "2026-12-03T09:18:00+00:00",
         "originDepartureVariation": 12.0,
-        "originDelayed": true,
+        "originDelayed": false,
         "originCancelled": false,
         "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
         "destination": {
@@ -152,7 +177,7 @@ The same status when the train is running twelve minutes late and platforms have
         "destinationArrivalTime": "2026-12-03T09:27:00+00:00",
         "destinationEstimatedArrivalTime": "2026-12-03T09:39:00+00:00",
         "destinationArrivalVariation": 12.0,
-        "destinationDelayed": true,
+        "destinationDelayed": false,
         "destinationCancelled": false,
         "realtimeDepartureDateTime": 1796289480,
         "realtimeArrivalDateTime": 1796290740,
@@ -160,18 +185,65 @@ The same status when the train is running twelve minutes late and platforms have
           "additionalData": {
             "origin": "{\"platform\":\"COVNTRY:3\"}",
             "destination": "{\"platform\":\"BHAMNWS:6\"}",
-            "trip": "{}"
+            "trip": "{\"delay_reason\":\"{\\\"version\\\":\\\"1.0\\\",\\\"source\\\":\\\"DARWIN\\\",\\\"summary\\\":\\\"This service has been delayed by a fault with the signalling system\\\"}\"}"
           }
-        }
+        },
+        "trigger": {
+          "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+          "legIndex": 0,
+          "isFinalLeg": true,
+          "platform": "whatsapp",
+          "channelId": "YOUR_CHANNEL_ID",
+          "notification": true,
+          "customData": "{\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\",\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=\",\"legReference\":\"rail:W33945_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:452230\",\"tripId\":\"rail:W33945_P_2026-05-18_2026-12-11\"}"
+        },
+        "_updated": 1796287705,
+        "_createTriggerEvent": true,
+        "_updatedDiff": "[{\"eventType\":\"legdepart_realtime\",\"timedEvent\":false,\"_updated\":1796287705,\"_updatedDateTime\":\"2026-12-03T08:48:25+00:00\",\"_createTriggerEvent\":true,\"_triggerReason\":\"Disruption reason published\",\"_triggerDecision\":\"Triggered — first reason received for this disruption\",\"_updatedDiff\":{\"liveLegData\":{\"additionalData\":{\"trip\":{\"delay_reason\":\"{\\\"version\\\":\\\"1.0\\\",\\\"source\\\":\\\"DARWIN\\\",\\\"summary\\\":\\\"This service has been delayed by a fault with the signalling system\\\"}\"}}}}},{\"eventType\":\"legdepart_realtime\",\"timedEvent\":false,\"_updated\":1796287700,\"_updatedDateTime\":\"2026-12-03T08:48:20+00:00\",\"_createTriggerEvent\":true,\"_triggerReason\":\"Train running 12 min late\",\"_triggerDecision\":\"Triggered — first departure delay reported\",\"_updatedDiff\":{\"originDepartureVariation\":12,\"originEstimatedDepartureTime\":\"2026-12-03T09:18:00+00:00\",\"realtimeDepartureDateTime\":1796289480,\"destinationArrivalVariation\":12,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:39:00+00:00\",\"realtimeArrivalDateTime\":1796290740}},{\"eventType\":\"journeydepart\",\"timedEvent\":true,\"_updated\":1796286972,\"_updatedDateTime\":\"2026-12-03T08:36:12+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}},{\"eventType\":\"journeycreate\",\"timedEvent\":true,\"_updated\":1796286065,\"_createTriggerEvent\":true,\"_updatedDiff\":{}}]"
       }
     ]
   }
 }
 ```
 
-`liveLegData.additionalData` has three parts, each a string containing JSON: what is known about the leg's first stop (`origin`), its last stop (`destination`) and the service as a whole (`trip`). What appears there depends on the region and the operator. Each value begins with the stop it is about, then a colon: `COVNTRY:3` is platform 3 at Coventry.
+Note that `originDelayed` is `false`: the delay is of known length, so it is in `originDepartureVariation`.
 
-All the fields are described in [`JourneyStatus`](../reference/graphql-types.md#journeystatus).
+### Platforms, carriages and reasons
+
+`liveLegData.additionalData` holds the live information that is not in the status's own fields. It has three parts:
+
+| Part | Holds what is known about |
+|------|---------------------------|
+| `origin` | The stop where the leg starts |
+| `destination` | The stop where the leg ends |
+| `trip` | The service as a whole, and the other stops it calls at |
+
+In the GraphQL API each part is a string containing a JSON object, so parse it. The names in the object say what kind of information it is. These are the ones you are most likely to meet:
+
+| Name | Value | Meaning |
+|------|-------|---------|
+| `platform` | `{stop}:{platform}`, for example `COVNTRY:3` | The platform the service uses at that stop |
+| `carriages` | `{stop}:{number}`, for example `COVNTRY:8` | How many carriages the service has at that stop |
+| `departure_delayed`, `arrival_delayed` | `{stop}:true` or `{stop}:false` | Whether the departure from, or arrival at, that stop is delayed by an unknown amount. The status's `originDelayed` and `destinationDelayed` are set from these |
+| `cancellation` | `{stop}` | The service's call at that stop is cancelled. The status's `originCancelled` and `destinationCancelled` are set from these |
+| `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all |
+| `delay_reason`, `cancel_reason` | A string containing JSON, with the reason in its `summary` | Why the service is delayed, or cancelled |
+
+`{stop}` is the stop's id without the part up to its first colon: `COVNTRY` for `rail:COVNTRY`.
+
+So in the status above, parsing `trip` gives an object whose `delay_reason` is itself a string containing JSON. Parsing that gives:
+
+```json
+{
+  "version": "1.0",
+  "source": "DARWIN",
+  "summary": "This service has been delayed by a fault with the signalling system"
+}
+```
+
+These are the same kinds of information, under the same names, as the journey planner's alerts ([step 3](03-finding-a-journey.md#kinds-of-alert)). The complete list is in [`LiveLegAdditionalData`](../reference/graphql-types.md#livelegadditionaldata). What appears depends on the region and the operator, and new names are added over time. Ignore any you do not recognise.
+
+All the fields of a status are described in [`JourneyStatus`](../reference/graphql-types.md#journeystatus).
 
 ### How often to ask
 
@@ -179,7 +251,7 @@ Status changes when live information changes, and at set points before and durin
 
 ## Receiving events
 
-Journey Alerts produces an event whenever something worth knowing happens to a journey. The Events API delivers the events of your journeys to you over a WebSocket connection.
+Journey Alerts produces an event whenever something worth knowing happens to a journey: at set points before, during and after it, and whenever its live information changes. Each event carries the live status at that moment. The Events API delivers the events of your journeys to you over a WebSocket connection.
 
 ```mermaid
 sequenceDiagram
@@ -225,9 +297,9 @@ Every key you hold has the same events channel.
 | Subscribe to | You receive |
 |--------------|-------------|
 | `{eventsChannel}/*` | The events of every journey registered with your API keys |
-| `{eventsChannel}/{journey}` | One journey's events. `{journey}` is the part of a leg's id before the `\|` |
+| `{eventsChannel}/{journey id}` | One journey's events, for all of its legs. `{journey id}` is the first part of any of its leg ids: the part before the `\|` |
 
-For the journey registered in step 4, the second form is `/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01/11111111-2222-4333-8444-555555555555`.
+The journey registered in step 4 has the leg id `11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000`. Its journey id is `11111111-2222-4333-8444-555555555555`, so the second form for it is `/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01/11111111-2222-4333-8444-555555555555`.
 
 These are the only channels a key can subscribe to.
 
@@ -387,7 +459,7 @@ Every event has the same five members:
 | `time` | When the event was produced |
 | `detail` | What the event is about |
 
-For an event about one leg, `detail` is that leg's status at that moment: the same fields as `journeyStatus` returns, plus `trigger`, the leg as it was registered. This is the event sent five minutes before the 09:06 was due to leave:
+For an event about one leg, `detail` is that leg's status at that moment, with the same fields as `journeyStatus` returns. Its `journeyId` is the leg id, and its `trigger` is the leg as it was registered. This is the event produced five minutes before the 09:06 was due to leave:
 
 ```json
 {
@@ -572,7 +644,7 @@ For an event about one leg, `detail` is that leg's status at that moment: the sa
 
 Compared with `journeyStatus` on the GraphQL API, the free-form parts (`customData` and the three parts of `liveLegData.additionalData`) are JSON objects here, not strings.
 
-`_updatedDiff` is the leg's history, newest first: one entry for each time its status changed, with what changed.
+`_updatedDiff` is the leg's history, newest first: one entry for each time its status changed, with what changed. It is how you catch up on events you missed. See [Catching up on missed events](#catching-up-on-missed-events).
 
 ### The events of a journey
 
@@ -593,13 +665,120 @@ flowchart LR
 
 When live information changes there are further events between these, such as `legdepart_realtime` for a delay before departure. Every event type is listed in the [Events API reference](../reference/events-api.md#event-types).
 
+### Catching up on missed events
+
+Events are delivered only while you are subscribed. An event produced while you are disconnected is not sent to you later. Nothing is lost, though, because **every leg's status keeps its own history**, in `_updatedDiff`: a list with one entry for every change to the leg, newest first. Each event about the leg has an entry there, so you can replay the ones you missed.
+
+In an event, `_updatedDiff` is a list. In the GraphQL API it is a string containing that list as JSON, so parse it. This is the `_updatedDiff` of the late-running status in [Reading a status](#reading-a-status), parsed:
+
+```json
+[
+  {
+    "eventType": "legdepart_realtime",
+    "timedEvent": false,
+    "_updated": 1796287705,
+    "_updatedDateTime": "2026-12-03T08:48:25+00:00",
+    "_createTriggerEvent": true,
+    "_triggerReason": "Disruption reason published",
+    "_triggerDecision": "Triggered — first reason received for this disruption",
+    "_updatedDiff": {
+      "liveLegData": {
+        "additionalData": {
+          "trip": {
+            "delay_reason": "{\"version\":\"1.0\",\"source\":\"DARWIN\",\"summary\":\"This service has been delayed by a fault with the signalling system\"}"
+          }
+        }
+      }
+    }
+  },
+  {
+    "eventType": "legdepart_realtime",
+    "timedEvent": false,
+    "_updated": 1796287700,
+    "_updatedDateTime": "2026-12-03T08:48:20+00:00",
+    "_createTriggerEvent": true,
+    "_triggerReason": "Train running 12 min late",
+    "_triggerDecision": "Triggered — first departure delay reported",
+    "_updatedDiff": {
+      "originDepartureVariation": 12,
+      "originEstimatedDepartureTime": "2026-12-03T09:18:00+00:00",
+      "realtimeDepartureDateTime": 1796289480,
+      "destinationArrivalVariation": 12,
+      "destinationEstimatedArrivalTime": "2026-12-03T09:39:00+00:00",
+      "realtimeArrivalDateTime": 1796290740
+    }
+  },
+  {
+    "eventType": "journeydepart",
+    "timedEvent": true,
+    "_updated": 1796286972,
+    "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+    "_createTriggerEvent": true,
+    "_updatedDiff": {
+      "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+      "liveLegData": {
+        "additionalData": {
+          "origin": {
+            "platform": "COVNTRY:3"
+          },
+          "destination": {
+            "platform": "BHAMNWS:6"
+          },
+          "trip": {}
+        }
+      },
+      "originDepartureVariation": 0,
+      "destinationArrivalVariation": 0,
+      "originDelayed": false,
+      "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+      "destinationCancelled": false,
+      "realtimeArrivalDateTime": 1796290020,
+      "destinationDelayed": false,
+      "originCancelled": false,
+      "realtimeDepartureDateTime": 1796288760
+    }
+  },
+  {
+    "eventType": "journeycreate",
+    "timedEvent": true,
+    "_updated": 1796286065,
+    "_createTriggerEvent": true,
+    "_updatedDiff": {}
+  }
+]
+```
+
+Reading from the bottom, the oldest first: the journey was registered at 08:21, the `journeydepart` event followed at 08:36 with the train on time, at 08:48 the train was reported twelve minutes late, and five seconds later a reason was published.
+
+| Member of an entry | Meaning |
+|--------------------|---------|
+| `eventType` | The event's type: the `detail-type` of the event that was produced |
+| `_createTriggerEvent` | `true` when the change produced an event. `false` when the change was recorded without one, for example a small change to a delay soon after the last event |
+| `_updated`, `_updatedDateTime` | When the change happened, in seconds since 1 January 1970 UTC and as a date and time. The event's own `detail._updated` has the same value |
+| `timedEvent` | `true` for a set point in the journey, such as `legdepart`. `false` for a change in live information |
+| `_updatedDiff` | The fields of the status that changed, with their new values. For a set point in the journey, the main fields as they stood at that moment |
+| `_triggerReason`, `_triggerDecision` | On changes in live information: a sentence saying what was noticed, and a sentence saying why it did or did not produce an event |
+
+To catch up after a gap:
+
+1. Read `journeyStatus` for each journey you are following. One request returns every leg.
+2. Parse each leg's `_updatedDiff`.
+3. Keep the entries where `_createTriggerEvent` is `true` and `_updated` is later than the last event you handled for that leg.
+4. Handle them oldest first, as you would have handled the events. `eventType` says which event it was, and the inner `_updatedDiff` says what changed. The status itself gives the leg's current values.
+
+Two things to bear in mind:
+
+- An entry is not a copy of the event. It records what changed, not the whole status at that moment.
+- An entry has no event `id`. To avoid handling the same thing twice, compare `eventType` and `_updated` with the `detail-type` and `detail._updated` of the events you have already handled.
+
 ### Things to allow for
 
 - **An event can arrive twice.** Keep the `id` of each event you have handled and ignore repeats.
-- **Events are not kept for you.** Those produced while you are not connected are not sent later. After reconnecting, read `journeyStatus` to catch up.
+- **Events are not sent again.** Those produced while you are not connected are not delivered later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read `journeyStatus` and replay what you missed, as described in [Catching up on missed events](#catching-up-on-missed-events).
 - **Events can arrive out of order.** It is rare, but two produced close together can swap. `time`, and `_updated` in a status, say which is later.
 - **Connections end.** A connection lasts at most 24 hours, and some networks (VPNs, proxies, mobile connections) drop a quiet connection without telling either end. Reconnect when the connection closes, and when the keep-alives stop.
-- **Not every event is a message.** `_createTriggerEvent` in a status says whether the change is one the user is told about.
+- **Not every event produces a message.** If you use Journey Alerts' messaging, the user is messaged about some events and not about others, so do not use events to count messages. If you do not use it, no event produces a message.
+- **Not every change produces an event.** Small changes, such as a delay moving by a minute, are recorded in the status without an event. `_createTriggerEvent` says which: it is `true` when the latest change produced an event.
 - **New event types and fields are added.** Ignore any you do not recognise.
 
 Next: [Managing journeys](06-managing-journeys.md)

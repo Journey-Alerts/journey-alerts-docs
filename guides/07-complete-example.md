@@ -42,13 +42,13 @@ node examples/register-and-follow.mjs
 |----------|-------|
 | `API_KEY` | Your API key |
 | `PLATFORM`, `CHANNEL_ID` | One of the platform and channel pairs your key was given |
-| `USER_CHANNEL_ID` | The user's address on that channel. **In production this person is messaged**, so use your own |
+| `USER_CHANNEL_ID` | The user's address on that channel. **If you use Journey Alerts' messaging, in production this person is messaged**, so give your own |
 | `ENVIRONMENT` | Optional. `test` (the default) or `production` |
 | `REGION`, `FROM`, `TO` | Optional. The region and the two stops' ids. They default to `gb`, `rail:COVNTRY` and `rail:BHAMNWS` |
 
-In the test environment the script registers the journey and reads its status, and then waits: journeys are not monitored there, so no events arrive. In production you will see each event as it happens, and the user receives the messages.
+In the test environment the script registers the journey and reads its status, and then waits: journeys are not monitored there, so no events arrive. In production you will see each event as it happens. If you use Journey Alerts' messaging, the user also receives messages.
 
-Stop the script with Ctrl+C. The journey stays registered. To remove it, call `deleteJourney` with one of the ids the script printed ([step 6](06-managing-journeys.md#remove-a-journey)).
+Stop the script with Ctrl+C. The journey stays registered. To remove it, call `deleteJourney` with one of the leg ids the script printed ([step 6](06-managing-journeys.md#remove-a-journey)).
 
 ## What it prints
 
@@ -83,7 +83,8 @@ Stop the script with Ctrl+C. The journey stays registered. To remove it, call `d
 //     node register-and-follow.mjs
 //
 // Needs Node.js 22 or later. Uses the test environment unless ENVIRONMENT=production.
-// In production the user is messaged about the journey, so use your own address.
+// If you use Journey Alerts' messaging, in production the user is messaged about the
+// journey, so give your own address.
 
 const { API_KEY, PLATFORM, CHANNEL_ID, USER_CHANNEL_ID } = process.env;
 if (!API_KEY || !PLATFORM || !CHANNEL_ID || !USER_CHANNEL_ID) {

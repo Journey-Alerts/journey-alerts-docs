@@ -1,6 +1,6 @@
 # Step 4: Registering a journey
 
-Registering a journey tells Journey Alerts to monitor it and to keep the user informed. This page covers one-off journeys first, then regular journeys.
+Registering a journey tells Journey Alerts to monitor it. From then on Journey Alerts produces events about the journey, each carrying its live status, and, if you use Journey Alerts' messaging, messages the user. This page covers one-off journeys first, then regular journeys.
 
 All the operations on this page are on the **GraphQL API**:
 
@@ -14,8 +14,8 @@ Use the `createJourney` mutation. It takes four arguments:
 
 | Argument | What to give | Example |
 |----------|--------------|---------|
-| `platform` | The messaging platform to reach the user on. One of the platforms your key was given | `whatsapp` |
-| `channelId` | Your channel on that platform. One of the channel ids your key was given | `YOUR_CHANNEL_ID` |
+| `platform` | The platform to register the journey on. With `channelId`, it must be one of the pairs your key was given. See [Platform and channel](02-key-concepts.md#platform-and-channel) | `whatsapp` |
+| `channelId` | The channel on that platform | `YOUR_CHANNEL_ID` |
 | `userChannelId` | The user's address on the channel. See [User](02-key-concepts.md#user) | `447700900123` |
 | `journey` | The journey: its region and its legs | See below |
 
@@ -27,75 +27,102 @@ mutation ($platform: String!, $channelId: String!, $userChannelId: String!, $jou
 
 ### How a leg becomes a `service` entry
 
-`journey.service` is a list with one entry for each leg, in travelling order. This is how the leg chosen in [step 3, option A](03-finding-a-journey.md#option-a-plan-a-journey) maps onto an entry:
+`journey.service` is a list with one entry for each leg, in travelling order. **Every entry is built from one leg of the journey planner's answer in [step 3](03-finding-a-journey.md).** Nothing has to be looked up anywhere else.
 
-```mermaid
-flowchart LR
-    subgraph L [A leg from the planner]
-        m[mode]
-        f[from.stop.gtfsId<br/>from.stop.name]
-        t[to.stop.gtfsId<br/>to.stop.name]
-        st[start.scheduledTime]
-        id[id]
-        tr[trip.gtfsId]
-        ro[route.gtfsId]
-    end
-    subgraph S [An entry in journey.service]
-        m2[mode]
-        o[originCode, originName<br/>originCodeType: GTFS]
-        d[destinationCode, destinationName<br/>destinationCodeType: GTFS]
-        ti[schedule.time]
-        c[schedule.customData<br/>legId, tripId, legReference, routeId]
-    end
-    m --> m2
-    f --> o
-    t --> d
-    st --> ti
-    id --> c
-    tr --> c
-    ro --> c
+The tables below show where each value comes from. They use the leg chosen in [step 3, option A](03-finding-a-journey.md#option-a-plan-a-journey): the 09:06 from Coventry to Birmingham New Street. This is that leg, exactly as the planner returned it:
+
+```json
+{
+  "id": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+  "mode": "RAIL",
+  "transitLeg": true,
+  "headsign": "Birmingham New Street",
+  "start": {
+    "scheduledTime": "2026-12-03T09:06:00Z",
+    "estimated": null
+  },
+  "end": {
+    "scheduledTime": "2026-12-03T09:27:00Z",
+    "estimated": null
+  },
+  "from": {
+    "name": "Coventry",
+    "stop": {
+      "gtfsId": "rail:COVNTRY",
+      "code": "COV",
+      "name": "Coventry"
+    }
+  },
+  "to": {
+    "name": "Birmingham New Street",
+    "stop": {
+      "gtfsId": "rail:BHAMNWS",
+      "code": "BHM",
+      "name": "Birmingham New Street"
+    }
+  },
+  "trip": {
+    "gtfsId": "rail:W33945_P_2026-05-18_2026-12-11",
+    "tripHeadsign": "Birmingham New Street"
+  },
+  "route": {
+    "gtfsId": "rail:452230",
+    "shortName": "W33945",
+    "longName": "London Euston - Birmingham New Street",
+    "mode": "RAIL",
+    "agency": {
+      "name": "Avanti West Coast"
+    }
+  }
+}
 ```
 
-| Field of the entry | Value |
-|--------------------|-------|
-| `mode` | The leg's `mode` |
-| `originCode`, `originName` | `from.stop.gtfsId`, `from.stop.name` |
-| `originCodeType` | `GTFS` |
-| `destinationCode`, `destinationName` | `to.stop.gtfsId`, `to.stop.name` |
-| `destinationCodeType` | `GTFS` |
-| `isdeparture` | `true` |
-| `isoutbound` | `true` |
-| `schedule` | A list with one entry, described next |
+The `service` entry for it:
+
+| Field of the `service` entry | Where the value comes from | Value in this example |
+|------------------------------|----------------------------|-----------------------|
+| `mode` | The leg's `mode` | `RAIL` |
+| `originCode` | The leg's `from.stop.gtfsId` | `rail:COVNTRY` |
+| `originName` | The leg's `from.stop.name` | `Coventry` |
+| `originCodeType` | Not from the planner. `GTFS`, because the code is a `gtfsId` | `GTFS` |
+| `destinationCode` | The leg's `to.stop.gtfsId` | `rail:BHAMNWS` |
+| `destinationName` | The leg's `to.stop.name` | `Birmingham New Street` |
+| `destinationCodeType` | Not from the planner. `GTFS`, because the code is a `gtfsId` | `GTFS` |
+| `isdeparture` | Not from the planner. Always `true` | `true` |
+| `isoutbound` | Not from the planner. Always `true` | `true` |
+| `schedule` | A list with one entry, described next | |
 
 The one entry in `schedule`:
 
-| Field | Value |
-|-------|-------|
-| `time` | The leg's `start.scheduledTime` |
-| `originCode`, `originCodeType` | The same as on the `service` entry |
-| `destinationCode`, `destinationCodeType` | The same as on the `service` entry |
-| `customData` | A JSON string holding the ids that tie the leg to its service. See the next table |
+| Field of the `schedule` entry | Where the value comes from | Value in this example |
+|-------------------------------|----------------------------|-----------------------|
+| `time` | The leg's `start.scheduledTime` | `2026-12-03T09:06:00Z` |
+| `originCode` | The leg's `from.stop.gtfsId`, as on the `service` entry | `rail:COVNTRY` |
+| `originCodeType` | As on the `service` entry | `GTFS` |
+| `destinationCode` | The leg's `to.stop.gtfsId`, as on the `service` entry | `rail:BHAMNWS` |
+| `destinationCodeType` | As on the `service` entry | `GTFS` |
+| `customData` | The ids that tie the leg to its service, described next | |
 
-The values in `schedule.customData`. All values are strings.
+`schedule.customData` holds four of the planner's ids. Build an object with these names, then convert it to a JSON string ([Free-form fields](02-key-concepts.md#free-form-fields)). Every value is a string.
 
-| Name | Value | Needed? |
-|------|-------|---------|
-| `legId` | The leg's `id` | Give it when you have one. It ties the journey to the exact service |
-| `tripId` | `trip.gtfsId` | Always give it when you know the service |
-| `legReference` | `trip.gtfsId` again | Always give it when you know the service |
-| `routeId` | `route.gtfsId` | Always give it when you know the service |
+| Name in `customData` | Where the value comes from | Value in this example | Needed? |
+|----------------------|----------------------------|-----------------------|---------|
+| `legId` | The leg's `id` | `rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=` | Give it when you have one. It ties the journey to the exact service |
+| `tripId` | The leg's `trip.gtfsId` | `rail:W33945_P_2026-05-18_2026-12-11` | Always give it when you know the service |
+| `legReference` | The leg's `trip.gtfsId` again | `rail:W33945_P_2026-05-18_2026-12-11` | Always give it when you know the service |
+| `routeId` | The leg's `route.gtfsId` | `rail:452230` | Always give it when you know the service |
 
 Around the `service` list, the `journey` itself has:
 
-| Field | Value |
-|-------|-------|
-| `version` | `"2.1"` |
-| `region` | The region's code in upper case, for example `"GB"` |
-| `customData` | Optional. A JSON string of your own values to keep with the journey, for example a booking reference. See [Your own data](#your-own-data) |
+| Field of `journey` | Where the value comes from | Value in this example |
+|--------------------|----------------------------|-----------------------|
+| `version` | Not from the planner. Always `"2.1"` | `"2.1"` |
+| `region` | The region you asked the planner about, in upper case | `"GB"` |
+| `customData` | Optional. A JSON string of your own values to keep with the journey, for example a booking reference. See [Your own data](#your-own-data) | `"{\"bookingRef\":\"ABC123\"}"` |
 
 ### The complete request
 
-Variables for registering the 09:06 from Coventry to Birmingham New Street, for a WhatsApp user:
+Putting those values together gives the variables for registering the 09:06 from Coventry to Birmingham New Street. Here the journey is registered on a WhatsApp channel, for a user with the phone number 07700 900123:
 
 ```json
 {
@@ -154,15 +181,17 @@ curl https://staging-client-api.journey-alerts.com/graphql \
 }
 ```
 
-The result is a list with the id of each leg that was created, in order. **Keep these ids.** You need one of them for every later operation on the journey.
+The result is a list with one **leg id** for each leg that was registered, in travelling order. A leg id is in two parts joined by a `|`: the journey id, which all the legs of the journey share, and the leg's own part ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)). This journey has one leg, so there is one leg id.
 
-An empty list means that nothing was created.
+**Keep these ids.** You need one of them for every later operation on the journey.
 
-From this moment, in production, Journey Alerts monitors the journey and messages the user on the channel. Nothing more is needed from you.
+An empty list means that nothing was registered.
 
-### A journey with a change
+From this moment, in production, Journey Alerts monitors the journey and produces events about it. [Step 5](05-following-a-journey.md) shows how to receive them. If you use Journey Alerts' messaging, the user is also messaged on the channel, with nothing more needed from you.
 
-Give one `service` entry for each leg, in travelling order. This registers the 09:27 from Coventry to Birmingham New Street, then the 09:52 from there to Shrewsbury:
+### A multi-leg journey
+
+A multi-leg journey is registered in the same way, with one `service` entry for each leg, in travelling order. Each entry is built from its own leg of the planner's answer, as above. This registers the 09:27 from Coventry to Birmingham New Street, then the 09:52 from there to Shrewsbury:
 
 ```json
 {
@@ -220,7 +249,7 @@ Give one `service` entry for each leg, in travelling order. This registers the 0
 }
 ```
 
-The response has one id for each leg. They share the part before the `|`:
+The response has one leg id for each leg. Both begin with the same journey id, `33333333-4444-4555-8666-777777777777`, the part before the `|`:
 
 ```json
 {
@@ -322,7 +351,7 @@ When the journey came from your own system ([step 3, option C](03-finding-a-jour
 
 ### Using other stop codes
 
-Stops can be given by another kind of code instead of a planner id, where the region has one. Set the code and its code type together, on both the `service` entry and its `schedule` entry, and use the same code type for both ends of a leg.
+Stops can be given by another kind of code instead of a stop id (`gtfsId`), where the region has one. Set the code and its code type together, on both the `service` entry and its `schedule` entry, and use the same code type for both ends of a leg.
 
 For rail in Great Britain, stations can be given by their three-letter station code with the code type `CRS`. The planner returns it as `stop.code`:
 
@@ -363,7 +392,9 @@ A journey registered either way is followed in the same way.
 
 ## Registering a regular journey
 
-A regular journey is one the user makes on chosen days of the week at the same time, such as a commute. Journey Alerts checks it ahead of each day they travel and tells the user how their journey is looking.
+A regular journey is one the user makes on chosen days of the week at the same time, such as a commute. On each of those days, ahead of the journey's time, Journey Alerts produces an event about the upcoming journey. If the services the user could take are then disrupted, it produces further events that carry the live status of those services.
+
+What you do with those events is up to you, as for a one-off journey. If you use Journey Alerts' messaging, the user is also messaged at the same points.
 
 Use the `createRegularJourney` mutation. Its first three arguments are the same as for `createJourney`.
 
@@ -464,24 +495,29 @@ Variables for a user who travels from Coventry to Birmingham New Street at 08:05
 }
 ```
 
-As with a one-off journey, the result is the id of each leg. Keep them.
+As with a one-off journey, the result is one leg id for each leg. Keep them.
 
-### What the user gets
+### What you get
 
 ```mermaid
 flowchart LR
     R[Registered:<br/>weekdays at 08:05] --> C{Is today one of<br/>the chosen days?}
-    C -- yes --> H[Ahead of 08:05:<br/>check the journey and<br/>message the user]
-    H --> X{Has something<br/>changed since?}
-    X -- yes --> M[Message the user again]
+    C -- yes --> H[Ahead of 08:05:<br/>a journeyhealthcheck event]
+    H --> X{Is a service around<br/>08:05 disrupted?}
+    X -- yes --> M[A journeyhealthcheck_update event,<br/>with the live status of<br/>the services around 08:05]
     C -- no --> W[Nothing today]
 ```
 
-Each check and each change also produces an event. See [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys).
+| Event | When | What it carries |
+|-------|------|-----------------|
+| `journeyhealthcheck` | Once on each chosen day, ahead of the journey's time. How far ahead depends on the region: typically between half an hour and two hours | The regular journey as you registered it, and the date and time of that day's journey |
+| `journeyhealthcheck_update` | After that, each time something significant changes for a service the user could take that day: a cancellation, a delay, a reason. Not after the journey's time has passed | The same, plus the live status of the services around that time, and what changed |
+
+Both are described, with complete examples, in [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys). [Step 5](05-following-a-journey.md#receiving-events) shows how to receive events.
 
 ## Checking what you registered
 
-Read the journey back with any of its leg ids:
+The `journey` query reads back one leg: the leg whose leg id you give. It does not return the other legs of a multi-leg journey.
 
 ```graphql
 query ($id: ID!) {
@@ -547,6 +583,76 @@ query ($id: ID!) {
 ```
 
 Note `userId`: it is the id Journey Alerts has given this user. `customData` is a string containing JSON, holding the ids you sent, your own values, and the two reserved names.
+
+### Reading every leg of a multi-leg journey
+
+To read all the legs of a journey in one request, use `userJourneys`. Give it the `userId` from the answer above, and in `journeyId` the journey id: the part of any of its leg ids before the `|`. This reads the multi-leg journey registered above:
+
+```graphql
+query ($userId: ID!, $journeyId: ID) {
+  userJourneys(userId: $userId, journeyId: $journeyId) {
+    journeyId
+    legIndex
+    isFinalLeg
+    origin { name stopCode stopCodeType }
+    destination { name stopCode stopCodeType }
+    schedule { scheduledDepartureDateTime }
+  }
+}
+```
+
+```json
+{ "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "journeyId": "33333333-4444-4555-8666-777777777777" }
+```
+
+```json
+{
+  "data": {
+    "userJourneys": [
+      {
+        "journeyId": "33333333-4444-4555-8666-777777777777|99999999-aaaa-4bbb-8ccc-333333333333",
+        "legIndex": 1,
+        "isFinalLeg": true,
+        "origin": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS"
+        },
+        "destination": {
+          "name": "Shrewsbury",
+          "stopCode": "rail:SHRWBY",
+          "stopCodeType": "GTFS"
+        },
+        "schedule": {
+          "scheduledDepartureDateTime": "2026-12-03T09:52:00+00:00"
+        }
+      },
+      {
+        "journeyId": "33333333-4444-4555-8666-777777777777|88888888-9999-4aaa-8bbb-222222222222",
+        "legIndex": 0,
+        "isFinalLeg": false,
+        "origin": {
+          "name": "Coventry",
+          "stopCode": "rail:COVNTRY",
+          "stopCodeType": "GTFS"
+        },
+        "destination": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS"
+        },
+        "schedule": {
+          "scheduledDepartureDateTime": "2026-12-03T09:27:00+00:00"
+        }
+      }
+    ]
+  }
+}
+```
+
+The legs are not returned in any particular order. Use `legIndex` to put them in travelling order.
+
+A journey's live status is also read for all of its legs at once. See [step 5](05-following-a-journey.md#reading-live-status).
 
 ## If it goes wrong
 

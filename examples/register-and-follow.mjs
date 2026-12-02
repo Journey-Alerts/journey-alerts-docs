@@ -4,7 +4,8 @@
 //     node register-and-follow.mjs
 //
 // Needs Node.js 22 or later. Uses the test environment unless ENVIRONMENT=production.
-// In production the user is messaged about the journey, so use your own address.
+// If you use Journey Alerts' messaging, in production the user is messaged about the
+// journey, so give your own address.
 
 const { API_KEY, PLATFORM, CHANNEL_ID, USER_CHANNEL_ID } = process.env;
 if (!API_KEY || !PLATFORM || !CHANNEL_ID || !USER_CHANNEL_ID) {

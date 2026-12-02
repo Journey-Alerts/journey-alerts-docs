@@ -11,7 +11,8 @@ API keys are issued by Journey Alerts on request. Write to api-support@journey-a
 | Your organisation | So that the key is set up for the right account |
 | The name and email address of the person the key is for | A key belongs to one named person, who is responsible for it |
 | Which environment you want: test, production, or both | Each environment has its own keys |
-| The messaging channels you will register journeys on | A key can only register journeys on the channels it has been given. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
+| Whether you want Journey Alerts to message your users | It is optional. You can keep your users informed yourself, from the events. See [Events and messages](02-key-concepts.md#events-and-messages) |
+| If you do, the messaging channels to use | Journey Alerts sends its messages on a channel you provide. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
 | Roughly how many requests a minute you expect | Each key has a rate limit |
 
 You will receive, for each environment:
@@ -20,7 +21,7 @@ You will receive, for each environment:
 |--------------|---------|----------|
 | An API key | Begins `ja_test_` (test) or `ja_live_` (production) | The `Authorization` header of every request |
 | Your client id | `1234` | Information only. It is returned by `apiClient` |
-| One or more platform and channel pairs | `whatsapp` and a channel id | The `platform` and `channelId` arguments when you register a journey |
+| One or more platform and channel pairs | `whatsapp` and a channel id | The `platform` and `channelId` arguments when you register a journey. A key can only register journeys on the pairs it has been given |
 
 The key is shown to you once and cannot be recovered. If you lose it, ask for a new one.
 
@@ -35,14 +36,14 @@ The key is shown to you once and cannot be recovered. If you lose it, ask for a 
 | Journey planner API | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
 | Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
 | Journeys are monitored | No | Yes |
-| Users are messaged | No | Yes |
 | Events are produced | No | Yes |
+| Users are messaged | No | Only if you use Journey Alerts' messaging |
 
 A test key does not work in production, and a production key does not work in test.
 
-**Use the test environment to build your integration.** You can plan journeys, register them, read their status and manage them, and nobody is messaged. Journeys registered there are not monitored, so they produce no messages and no events.
+**Use the test environment to build your integration.** You can plan journeys, register them, read their status and manage them. Journeys registered there are not monitored, so they produce no events and nobody is messaged.
 
-**Use production to see messages and events.** Register a journey for your own phone number, on your own channel, before you register one for a customer.
+**Use production to see events.** Register a journey for yourself before you register one for a customer. If you use Journey Alerts' messaging, the user of that journey is messaged, so give your own phone number or address.
 
 ## Send the key with every request
 

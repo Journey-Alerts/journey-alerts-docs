@@ -1,6 +1,8 @@
 # Journey Alerts Client API
 
-The Journey Alerts Client API lets your systems register journeys for your users. Journey Alerts then monitors each journey and keeps the user informed, on a messaging channel you provide, from before they set off until after they arrive.
+The Journey Alerts Client API lets your systems register journeys for your users. Journey Alerts then monitors each journey, from before the user sets off until after they arrive, and sends your system an event, with the live information behind it, whenever something worth knowing happens.
+
+What you do with the events is up to you: show them in your own app, send your own messages, or both. Journey Alerts can also message the user for you, on a messaging channel you provide. That part is optional.
 
 With an API key you can:
 
@@ -8,7 +10,8 @@ With an API key you can:
 - register a journey for one of your users, once or as a regular journey on chosen days of the week
 - read a journey's live status
 - receive a journey's events as they happen
-- pause, change or stop a journey's notifications
+- receive an event ahead of each day a regular journey is made
+- pause, restart or stop a journey's notifications
 
 ```mermaid
 flowchart LR
@@ -22,9 +25,10 @@ flowchart LR
     Y -- "1. find a journey" --> P
     Y -- "2. register it" --> G
     G --> M
-    M -- "3. events" --> E
+    M -- "3. events, with<br/>live information" --> E
     E -- "as they happen" --> Y
-    M -- "3. messages on your channel" --> U
+    Y -- "4. your own app<br/>or messages" --> U
+    M -. "optional: Journey Alerts<br/>messages the user for you" .-> U
 ```
 
 ## How this documentation is organised

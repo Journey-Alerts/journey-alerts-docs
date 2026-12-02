@@ -12,20 +12,37 @@ A short tour of the terms used in the rest of the guide. There is nothing to do 
 
 The planner and the GraphQL API are separate endpoints with separate schemas. A query written for one will not work on the other.
 
+## Events and messages
+
+Once a journey is registered, Journey Alerts monitors it. What it finds out reaches you, and your user, in two ways:
+
+| | What it is | Optional? |
+|---|---|---|
+| **Events** | A notice sent to your system whenever something worth knowing happens to the journey: it is about to leave, it is running late, its platform has been announced, it has arrived. Each event carries the journey's live status at that moment | No. Events are the core of the service |
+| **Messages** | Messages that Journey Alerts itself sends to the user, on a messaging channel you provide, written from the same information | Yes |
+
+Events, and the live status they carry, are what every integration is built on. Use them to update your own app, to send your own messages, or both.
+
+Journey Alerts' own messaging is optional. Say whether you want it when you ask for a key ([step 1](01-getting-access.md#ask-for-a-key)). Where this documentation says "if you use Journey Alerts' messaging", it applies only if you do.
+
+Together, a journey's events and its messages are called its **notifications**. Switching a journey's notifications off stops both.
+
 ## Platform and channel
 
-Journey Alerts keeps a user informed by sending them messages. Where those messages go is described by two values:
+Every journey is registered on a platform and a channel. You pass the pair each time you register a journey.
 
 | Term | Meaning | Examples |
 |------|---------|----------|
-| **Platform** | The kind of messaging service | `whatsapp`, `webchat`, `facebook` |
-| **Channel** | Your own account on that platform: your WhatsApp sender, your web chat, your Facebook page. It is identified by a `channelId` | Given to you with your key |
+| **Platform** | A kind of messaging service | `whatsapp`, `webchat`, `facebook` |
+| **Channel** | An account on that platform, identified by a `channelId`: for example your WhatsApp sender, your web chat or your Facebook page | Given to you with your key |
 
-Your key comes with the platform and channel pairs you may register journeys on. You pass one pair each time you register a journey. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
+If you use Journey Alerts' messaging, the platform and channel are where the user's messages are sent. If you do not, you still register every journey on a pair you were given with your key.
+
+Your key comes with the platform and channel pairs you may register journeys on. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
 
 ## User
 
-A user is the person travelling. When you register a journey you identify them by their address on the channel, called `userChannelId`:
+A user is the person travelling. When you register a journey you identify them by `userChannelId`: their address on the channel. What that is depends on the platform:
 
 | Platform | `userChannelId` | Example |
 |----------|-----------------|---------|
@@ -37,18 +54,19 @@ Write the address the same way every time. The same person written two ways (wit
 
 The first time you register a journey for an address, Journey Alerts creates a user and gives them a `userId`. Later journeys for the same address on the same channel belong to the same user. You will see the `userId` on every journey you read, and you need it for two operations: `userJourneys` and `updateUserOptOut`.
 
-### Consent and messages
+### If you use Journey Alerts' messaging
 
-Registering a journey causes Journey Alerts to message that user on the channel. **Only register journeys for people who have agreed to receive them.**
+Registering a journey then causes Journey Alerts to message that user on the channel. **Only register journeys for people who have agreed to receive those messages.**
 
 - Registering does not itself send a message. The user's first message is the journey's next scheduled update. Tell them yourself that they are signed up.
 - The user is messaged exactly as if they had registered the journey themselves on that channel. As well as updates about the journey, that includes Journey Alerts' own follow-ups: for example, after they arrive, an invitation to set up a regular journey. Let your users know to expect these.
+- Not every event produces a message. Some events exist only for your system.
 
 ## Journey and legs
 
 A **journey** is what the user is travelling: from one place to another, at a particular time.
 
-A journey is made of one or more **legs**. A leg is a single ride on one service between two stops, with no changes. A direct train is a journey of one leg. A train followed by a bus is a journey of two legs.
+A journey is made of one or more **legs**. A leg is a single ride on one service between two stops, with no changes. A direct train is a journey of one leg. A journey of more than one leg, such as a train followed by a bus, is called a **multi-leg journey**. This one has two legs:
 
 ```mermaid
 flowchart LR
@@ -58,18 +76,39 @@ flowchart LR
 
 Walking between stops is not a leg. Only rides on public transport are registered.
 
-### Journey ids
+### Journey ids and leg ids
 
-Every leg has an id made of two parts joined by a `|`:
+When you register a journey you get back one id for each of its legs. The API calls this id `journeyId` everywhere, and it is made of two parts joined by a `|`:
 
 ```
 33333333-4444-4555-8666-777777777777|88888888-9999-4aaa-8bbb-222222222222
-└──────────── journey ─────────────┘ └────────────── leg ───────────────┘
+└─────────── journey id ───────────┘ └──────── this leg's own part ─────┘
+└──────────────────────────────── leg id ───────────────────────────────┘
 ```
 
-The first part is the same for every leg of a journey. The second part is different for each leg.
+This documentation uses two names for it:
 
-Wherever an operation takes a `journeyId`, give the id of any one of the journey's legs. Operations that change a journey (pausing notifications, deleting it) apply to all of its legs.
+| Name | What it is | Example |
+|------|------------|---------|
+| **Leg id** | The whole value: both parts and the `\|` between them. It identifies one leg. This is what registering a journey returns, and what every field and argument called `journeyId` holds | `33333333-4444-4555-8666-777777777777\|88888888-9999-4aaa-8bbb-222222222222` |
+| **Journey id** | The first part, before the `\|`. It is the same for every leg of the journey, so it identifies the journey as a whole | `33333333-4444-4555-8666-777777777777` |
+
+The second part is different for each leg. It is never used on its own.
+
+Which of the two to give, and what the operation then applies to:
+
+| Where | Give | Applies to |
+|-------|------|------------|
+| `journey` | A leg id | That leg only |
+| `journeyStatus` | The leg id of any leg of the journey | Every leg of the journey |
+| `updateJourneyNotification`, `deleteJourney` | The leg id of any leg of the journey | Every leg of the journey |
+| `updateRegularJourney` | A leg id | That leg only |
+| `userJourneys`, in its optional `journeyId` argument | A journey id, or a leg id | Every leg of the journey |
+| The name of an events channel | A journey id | Every leg of the journey |
+
+A journey of one leg still has a leg id in two parts.
+
+> A leg id is not the same thing as the `id` the journey planner gives each leg of a plan. That one is the planner's own, is sent as `legId` when you register a journey ([step 4](04-registering-a-journey.md#how-a-leg-becomes-a-service-entry)), and is not used to identify a registered journey.
 
 ### One-off and regular journeys
 
@@ -78,7 +117,7 @@ Wherever an operation takes a `journeyId`, give the id of any one of the journey
 | What it is | One trip at one date and time | The same trip on chosen days of the week, such as a commute |
 | Registered with | `createJourney` | `createRegularJourney` |
 | Tied to | Particular services | An origin, a destination and a time of day |
-| What the user gets | Updates before and during that trip | A check ahead of each day they travel |
+| What you get | Events before, during and after that trip, each with the trip's live status | An event ahead of each day the journey is made, and further events if the services for that day are disrupted |
 
 ## Region
 

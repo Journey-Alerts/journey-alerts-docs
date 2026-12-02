@@ -5,9 +5,9 @@ Every object, input object and scalar used by the [GraphQL API](graphql-api.md).
 | Objects (in responses) | Input objects (in requests) | Other |
 |------------------------|-----------------------------|-------|
 | [`ApiClient`](#apiclient) | [`JourneyServiceObjectInput`](#journeyserviceobjectinput) | [Scalars](#scalars) |
-| [`Channel`](#channel) | [`JourneyServiceLegInput`](#journeyserviceleginput) | [`customData`](#customdata) |
-| [`Journey`](#journey) | [`JourneyServiceScheduleInput`](#journeyservicescheduleinput) | [Stop code types](#stop-code-types) |
-| [`JourneySchedule`](#journeyschedule) | [`RegularJourneyRequestInput`](#regularjourneyrequestinput) | |
+| [`Channel`](#channel) | [`JourneyServiceLegInput`](#journeyserviceleginput) | [Free-form fields](#free-form-fields) |
+| [`Journey`](#journey) | [`JourneyServiceScheduleInput`](#journeyservicescheduleinput) | [`customData`](#customdata) |
+| [`JourneySchedule`](#journeyschedule) | [`RegularJourneyRequestInput`](#regularjourneyrequestinput) | [Stop code types](#stop-code-types) |
 | [`Stop`](#stop) | [`RegularJourneyLegInput`](#regularjourneyleginput) | |
 | [`JourneyStatus`](#journeystatus) | [`RegularJourneyOutboundInput`](#regularjourneyoutboundinput) | |
 | [`LiveLegData`](#livelegdata) | [`StopInput`](#stopinput) | |
@@ -18,6 +18,15 @@ Every object, input object and scalar used by the [GraphQL API](graphql-api.md).
 Fields marked "Reserved" are used by Journey Alerts itself. Do not rely on them.
 
 Every field of an object can be `null` unless its type ends in `!`. In particular, a field is `null` when it does not apply: the fields for regular journeys are `null` on a one-off journey, for example.
+
+Two terms are used throughout for the value of a field called `journeyId`:
+
+| Term | Meaning | Example |
+|------|---------|---------|
+| **Leg id** | The whole id of one leg: the journey id, a `\|`, and the leg's own part | `11111111-2222-4333-8444-555555555555\|66666666-7777-4888-8999-000000000000` |
+| **Journey id** | The first part of a leg id, before the `\|`. The same for every leg of a journey | `11111111-2222-4333-8444-555555555555` |
+
+The same objects appear in events from the [Events API](events-api.md). There, fields of type `AWSJSON` are JSON objects and lists, not strings.
 
 ## Objects
 
@@ -48,26 +57,26 @@ The API key a request was made with. Returned by [`apiClient`](graphql-api.md#ap
 
 ### Channel
 
-A messaging platform and a channel on it.
+A platform and a channel on it, on which journeys can be registered.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `platform` | `String!` | The messaging platform, for example `whatsapp`. |
-| `channelId` | `String!` | Your channel on that platform. |
+| `platform` | `String!` | The platform, for example `whatsapp`. |
+| `channelId` | `String!` | The channel on that platform. |
 
 ### Journey
 
-One leg of a registered journey. A journey of several legs is several `Journey` objects whose `journeyId` values share the part before the `|`.
+One leg of a registered journey. A multi-leg journey is several `Journey` objects, one for each leg, whose leg ids begin with the same journey id.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `userId` | `ID` | The user the journey is for. |
-| `journeyId` | `ID` | The leg's id: `{journey}\|{leg}`. |
-| `platform` | `String` | The messaging platform the user is reached on. |
+| `journeyId` | `ID` | The leg id: the journey id, a `\|`, and the leg's own part. |
+| `platform` | `String` | The platform the journey is registered on. |
 | `channelId` | `String` | The channel on that platform. |
 | `active` | `Boolean` | Whether the leg is registered. `false` once the journey has been deleted. |
-| `optedOut` | `Boolean` | `true` while the user is opted out of messages. See [`updateUserOptOut`](graphql-api.md#updateuseroptout). |
-| `notification` | `Boolean` | `false` while notifications are switched off for the journey. See [`updateJourneyNotification`](graphql-api.md#updatejourneynotification). |
+| `optedOut` | `Boolean` | `true` while the user is opted out of notifications. See [`updateUserOptOut`](graphql-api.md#updateuseroptout). |
+| `notification` | `Boolean` | `false` while the journey's notifications (its events and, if you use Journey Alerts' messaging, its messages) are switched off. See [`updateJourneyNotification`](graphql-api.md#updatejourneynotification). |
 | `muteUntil` | `AWSTimestamp` | Notifications are paused until this time, in seconds since 1 January 1970 UTC. Regular journeys. |
 | `isReturn` | `Boolean` | `true` for a leg of a return journey. |
 | `isOutbound` | `Boolean` | `true` for a leg of an outward journey. |
@@ -84,7 +93,7 @@ One leg of a registered journey. A journey of several legs is several `Journey` 
 | `dateCreated` | `AWSTimestamp` | When the leg was registered, in seconds since 1 January 1970 UTC. |
 | `lastModified` | `AWSTimestamp` | When the leg was last changed, in seconds since 1 January 1970 UTC. |
 | `modified` | `String` | Reserved. |
-| `customData` | `AWSJSON` | The values recorded with the leg, as a JSON object of strings: the ids given when registering, your own values, and the two reserved names. See [`customData`](#customdata). |
+| `customData` | `AWSJSON` | The values recorded with the leg, as a string containing a JSON object whose values are strings: the ids given when registering, your own values, and the two reserved names. See [`customData`](#customdata). |
 | `scheduledDepartureDateTime` | `AWSTimestamp` | The leg's scheduled departure, in seconds since 1 January 1970 UTC. One-off journeys. |
 | `scheduledDepartureDate` | `String` | The date and hour of the scheduled departure, as `YYYY-MM-DDTHH`. One-off journeys. |
 | `regularity` | `[Boolean]` | The days of the week a regular journey is made: seven values, Monday first. `null` for a one-off journey. |
@@ -96,7 +105,7 @@ One leg of a registered journey. A journey of several legs is several `Journey` 
 | `destinationNaptan` | `String` | The destination's code, when the leg was registered with the code type `NAPTAN`. |
 | `originUnlocode` | `String` | The origin's code, when the leg was registered with the code type `UNLOCODE`. |
 | `destinationUnlocode` | `String` | The destination's code, when the leg was registered with the code type `UNLOCODE`. |
-| `outboundTimeJourneyId` | `String` | Reserved. |
+| `outboundTimeJourneyId` | `String` | Reserved. In events this member is named `outboundTime\|journeyId`. |
 | `migratedFromNRE` | `Boolean` | Reserved. |
 | `_expiry` | `AWSTimestamp` | When the record will be removed, in seconds since 1 January 1970 UTC. |
 
@@ -129,50 +138,67 @@ A stop or station, as it was given when the journey was registered.
 
 ### JourneyStatus
 
-The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-api.md#journeystatus), and carried by events about a leg.
+The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-api.md#journeystatus), and carried by events: as the `detail` of an event about one leg, in `journeyLegs` of an event about a whole journey, and in `journeyStatuses` of a regular journey's `journeyhealthcheck_update` event.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `journeyId` | `ID` | The leg's id: `{journey}\|{leg}`. |
+| `journeyId` | `ID` | The leg id: the journey id, a `\|`, and the leg's own part. In the `journeyStatuses` of a regular journey's update event it has four parts instead. See [Events for regular journeys](events-api.md#events-for-regular-journeys). |
 | `userId` | `ID` | The user the journey is for. |
 | `active` | `Boolean` | Whether the leg is being followed. |
 | `region` | `String` | The region's code. |
 | `platform` | `String` | May be `null`. Read the platform from `trigger`. |
 | `channelId` | `String` | May be `null`. Read the channel from `trigger`. |
 | `legIndex` | `Int` | May be `null`. Read the leg's position from `trigger`. |
-| `isHealthCheck` | `Boolean` | `true` for a status produced by a regular journey's check. |
+| `isHealthCheck` | `Boolean` | `true` on the statuses in a regular journey's `journeyhealthcheck_update` event. Otherwise `null`. |
 | `tripId` | `String` | The service being followed, as `{region}\|{service id}`, for example `GB\|rail:W33945_P_2026-05-18_2026-12-11`. `null` when no service was found for the leg. |
 | `routeId` | `String` | The service's route, as `{region}\|{route id}`. |
-| `itineraryReference` | `String` | Reserved. |
-| `legReference` | `String` | The `legReference` given when registering, as `{region}\|{legReference}`. |
+| `itineraryReference` | `String` | Reserved. `null` or an empty string. |
+| `legReference` | `String` | For a registered leg: the `legReference` given when registering, as `{region}\|{legReference}`. In a regular journey's update event: the region, a `\|`, and the journey planner's `id` for the leg. |
 | `originKey` | `String` | The stop where the leg starts, as `{region}\|{code type}\|{code}` in upper case. |
 | `origin` | [`Stop`](#stop) | The stop where the leg starts. |
 | `originCancelled` | `Boolean` | `true` when the service's call at the origin is cancelled. |
-| `originDelayed` | `Boolean` | `true` when the departure is delayed. |
+| `originDelayed` | `Boolean` | `true` when the departure has been reported as delayed without saying by how long. A delay of known length is given in `originDepartureVariation` instead, and this stays `false`. |
 | `originDeparture` | `AWSTimestamp` | The scheduled departure, in seconds since 1 January 1970 UTC. |
-| `originDepartureTime` | `String` | The scheduled departure, as an ISO 8601 date and time with an offset. |
-| `originEstimatedDepartureTime` | `String` | The expected departure, as an ISO 8601 date and time with an offset. |
-| `originDepartureVariation` | `Float` | How late the departure is expected to be, in minutes. Negative when early, `0` when on time. |
+| `originDepartureTime` | `String` | The scheduled departure, as an ISO 8601 date and time: with an offset for a registered leg (`2026-12-03T09:06:00+00:00`), in UTC with milliseconds in a regular journey's update event (`2026-12-07T08:06:00.000Z`). |
+| `originEstimatedDepartureTime` | `String` | The expected departure, as an ISO 8601 date and time. The same as the scheduled departure when the service is on time. |
+| `originDepartureVariation` | `Float` | How late the departure is expected to be, in minutes. Negative when early, `0` when on time. Can be `null` when it is not known. |
 | `destinationKey` | `String` | The stop where the leg ends, in the same form as `originKey`. |
 | `destination` | [`Stop`](#stop) | The stop where the leg ends. |
 | `destinationCancelled` | `Boolean` | `true` when the service's call at the destination is cancelled. |
-| `destinationDelayed` | `Boolean` | `true` when the arrival is delayed. |
+| `destinationDelayed` | `Boolean` | `true` when the arrival has been reported as delayed without saying by how long. A delay of known length is given in `destinationArrivalVariation` instead, and this stays `false`. |
 | `destinationArrival` | `AWSTimestamp` | The scheduled arrival, in seconds since 1 January 1970 UTC. |
-| `destinationArrivalTime` | `String` | The scheduled arrival, as an ISO 8601 date and time with an offset. |
-| `destinationEstimatedArrivalTime` | `String` | The expected arrival, as an ISO 8601 date and time with an offset. |
-| `destinationArrivalVariation` | `Float` | How late the arrival is expected to be, in minutes. Negative when early, `0` when on time. |
+| `destinationArrivalTime` | `String` | The scheduled arrival, as an ISO 8601 date and time, in the same forms as `originDepartureTime`. |
+| `destinationEstimatedArrivalTime` | `String` | The expected arrival, as an ISO 8601 date and time. The same as the scheduled arrival when the service is on time. |
+| `destinationArrivalVariation` | `Float` | How late the arrival is expected to be, in minutes. Negative when early, `0` when on time. Can be `null` when it is not known. |
 | `scheduledDepartureDateTime` | `AWSTimestamp` | Reserved. Use `originDeparture`. |
 | `scheduledArrivalDateTime` | `AWSTimestamp` | Reserved. Use `destinationArrival`. |
-| `realtimeDepartureDate` | `String` | The date and hour of the expected departure, as `YYYY-MM-DDTHH`. |
+| `realtimeDepartureDate` | `String` | The expected departure as text. Usually the date and hour, as `YYYY-MM-DDTHH`, but its form varies: use `realtimeDepartureDateTime` instead. |
 | `realtimeDepartureDateTime` | `AWSTimestamp` | The expected departure, in seconds since 1 January 1970 UTC. |
-| `realtimeArrivalDate` | `String` | The date and hour of the expected arrival, as `YYYY-MM-DDTHH`. |
+| `realtimeArrivalDate` | `String` | The expected arrival as text. Usually the date and hour, as `YYYY-MM-DDTHH`, but its form varies: use `realtimeArrivalDateTime` instead. |
 | `realtimeArrivalDateTime` | `AWSTimestamp` | The expected arrival, in seconds since 1 January 1970 UTC. |
-| `liveLegData` | [`LiveLegData`](#livelegdata) | Further live information about the leg, such as platforms. |
-| `trigger` | [`Journey`](#journey) | The leg as it was registered. |
-| `_updated` | `AWSTimestamp` | When the status last changed, in seconds since 1 January 1970 UTC. |
-| `_createTriggerEvent` | `Boolean` | Whether the latest change was one that the user is told about. |
-| `_updatedDiff` | `AWSJSON` | The leg's history, as a JSON array, newest first. See [`_updatedDiff`](events-api.md#_updateddiff). |
+| `liveLegData` | [`LiveLegData`](#livelegdata) | Further live information about the leg: platforms, the number of carriages, cancellations, and the reasons for delays and cancellations. |
+| `trigger` | [`Journey`](#journey) | The leg as it was registered, with your `customData`. In a regular journey's update event it describes the service instead. |
+| `_updated` | `AWSTimestamp` | When the status last changed, in seconds since 1 January 1970 UTC. `null` until the first change. |
+| `_createTriggerEvent` | `Boolean` | `true` when the latest change to the status produced an event. `false` when it was recorded without one. |
+| `_updatedDiff` | `AWSJSON` | The leg's history: every change to the status, newest first, as a string containing a JSON list. See [`_updatedDiff`](#_updateddiff) below. |
 | `_expiry` | `AWSTimestamp` | When the record will be removed, in seconds since 1 January 1970 UTC. |
+
+#### `_updatedDiff`
+
+`_updatedDiff` is a list with one entry for every change to the leg's status, newest first. Every event about the leg has an entry, so the list can be used to replay events that were missed ([Catching up on missed events](../guides/05-following-a-journey.md#catching-up-on-missed-events)). Its entries always have the same shape:
+
+| Member of an entry | Type | Description |
+|--------------------|------|-------------|
+| `eventType` | String | The event's type: the `detail-type` of the event the change produced, or would have produced |
+| `timedEvent` | Boolean | `true` for a set point in the journey, `false` for a change in live information |
+| `_updated` | Number | When the change happened, in seconds since 1 January 1970 UTC |
+| `_updatedDateTime` | String | The same moment, as an ISO 8601 date and time. Not on every entry |
+| `_createTriggerEvent` | Boolean | `true` when the change produced an event |
+| `_updatedDiff` | Object | The fields of `JourneyStatus` that changed, with their new values |
+| `_triggerReason` | String | A sentence saying what was noticed. On changes in live information |
+| `_triggerDecision` | String | A sentence saying why the change did, or did not, produce an event. On changes in live information |
+
+There is an example, and more on each member, in the [Events API reference](events-api.md#_updateddiff).
 
 ### LiveLegData
 
@@ -184,13 +210,62 @@ Further live information about a leg.
 
 ### LiveLegAdditionalData
 
-Live information about a leg that is not in the fields of [`JourneyStatus`](#journeystatus) itself, such as platforms. Each field is a JSON object of string values. Which names appear depends on the region and the operator; `platform`, `carriages`, `cancellation` and `delay_reason` are examples. A value about a stop begins with that stop and a colon: `COVNTRY:3` is platform 3 at Coventry.
+Live information about a leg that is not in the fields of [`JourneyStatus`](#journeystatus) itself.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `origin` | `AWSJSON` | What is known about the leg's first stop. |
-| `destination` | `AWSJSON` | What is known about the leg's last stop. |
-| `trip` | `AWSJSON` | What is known about the service as a whole. |
+| `origin` | `AWSJSON` | What is known about the stop where the leg starts. |
+| `destination` | `AWSJSON` | What is known about the stop where the leg ends. |
+| `trip` | `AWSJSON` | What is known about the service as a whole, and about the other stops it calls at. |
+
+Each field is a string containing a JSON object. Every value in that object is a string. The names in it say what kind of information each value is. They are the same names as the `alertHeaderText` of the journey planner's alerts ([Alert](planner-api.md#alert)), and the values are the alerts' `alertDescriptionText`.
+
+| Name | Value | Meaning | Usually in |
+|------|-------|---------|------------|
+| `platform` | `{stop}:{platform}`, for example `COVNTRY:3` | The platform the service uses at that stop | `origin`, `destination` |
+| `carriages` | `{stop}:{number}`, for example `COVNTRY:8` | How many carriages the service has at that stop | `origin`, `destination` |
+| `departure_delayed` | `{stop}:true` or `{stop}:false` | `true` when the departure from that stop is delayed by an unknown amount. Sets `originDelayed` | `origin` |
+| `arrival_delayed` | `{stop}:true` or `{stop}:false` | `true` when the arrival at that stop is delayed by an unknown amount. Sets `destinationDelayed` | `destination` |
+| `cancellation` | `{stop}`, for example `COVNTRY` | The service's call at that stop is cancelled. Sets `originCancelled` or `destinationCancelled` | `origin`, `destination` |
+| `cancellation_v2` | A string containing JSON: `stopId`, and where they exist `prevStop` and `nextStop`, the nearest stops before and after it that are not cancelled | The same cancellation, with the stops either side | `origin`, `destination` |
+| `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all | `origin`, `destination` |
+| `delay_reason` | A string containing JSON. See below | Why the service is delayed | `trip` |
+| `cancel_reason` | A string containing JSON | Why the service is cancelled | `trip` |
+| `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON | A disruption planned in advance, such as engineering work | `trip` |
+| `delay_reason_closed`, `cancel_reason_closed` | A string containing JSON | A reason that no longer applies | `trip` |
+
+`{stop}` is the stop's id without the part up to its first colon: `COVNTRY` for `rail:COVNTRY`.
+
+Information about a stop that is neither the leg's first nor its last, such as the platform at a stop in between, is put in `trip`.
+
+The reason values are themselves strings containing a JSON object:
+
+| Member of a reason | Type | Description |
+|--------------------|------|-------------|
+| `summary` | String | The reason, as a sentence that can be shown to a passenger |
+| `description` | String | A longer explanation, when there is one |
+| `source` | String | Where the information came from. For information only |
+| `version` | String | The version of this format |
+
+Other members can be present in a reason. Ignore any you do not recognise.
+
+For example, `trip` for a delayed service, as the GraphQL API returns it:
+
+```json
+"{\"delay_reason\":\"{\\\"version\\\":\\\"1.0\\\",\\\"source\\\":\\\"DARWIN\\\",\\\"summary\\\":\\\"This service has been delayed by a fault with the signalling system\\\"}\"}"
+```
+
+Parsed once, it is an object with one name, `delay_reason`, whose value is a string. Parsed again, that value is:
+
+```json
+{
+  "version": "1.0",
+  "source": "DARWIN",
+  "summary": "This service has been delayed by a fault with the signalling system"
+}
+```
+
+**This is not a complete list.** Which names appear depends on the region and the operator, and new ones are added over time. That is why these fields are free-form rather than having a fixed set of fields. Ignore any name you do not recognise.
 
 ### TransportNode
 
@@ -358,6 +433,19 @@ The stops to look up with [`locations`](graphql-api.md#locations).
 | `Boolean` | `true` or `false` | `true` |
 | `AWSTimestamp` | A moment in time, as a whole number of seconds since 1 January 1970 UTC | `1796288760` |
 | `AWSJSON` | Free-form data, as **a string that contains JSON**. Convert an object to a JSON string before sending it, and parse the string after reading it | `"{\"bookingRef\":\"ABC123\"}"` |
+
+## Free-form fields
+
+Fields of type `AWSJSON` hold a string that contains JSON. This is what each of them contains, and how far its contents are fixed:
+
+| Field | Contains | Its shape |
+|-------|----------|-----------|
+| `customData` on [`Journey`](#journey) and on the input objects | An object of named string values | Open. Six names have a meaning, listed under [`customData`](#customdata). Any other name is yours |
+| `origin`, `destination` and `trip` on [`LiveLegAdditionalData`](#livelegadditionaldata) | An object of named string values, one for each kind of live information | Open. The names in use are listed under [`LiveLegAdditionalData`](#livelegadditionaldata), and new ones are added |
+| `_updatedDiff` on [`JourneyStatus`](#journeystatus) | A list of the changes to the leg | Fixed. Every entry has the members listed under [`_updatedDiff`](#_updateddiff) |
+| `data` on [`TransportNode`](#transportnode) | The full record held for the stop | Not fixed. It depends on the kind of code that was looked up |
+
+In events from the [Events API](events-api.md) the same data is given as JSON objects and lists, not as strings.
 
 ## `customData`
 

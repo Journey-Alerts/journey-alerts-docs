@@ -6,8 +6,8 @@ Everything the Journey Alerts Client API offers, for looking things up. If you a
 |------|----------|
 | [GraphQL API](graphql-api.md) | The queries and mutations for registering, reading and managing journeys |
 | [GraphQL types](graphql-types.md) | Every object, input object and scalar the GraphQL API uses |
-| [Journey planner API](planner-api.md) | Finding stops, planning journeys and reading departure boards |
-| [Events API](events-api.md) | Connecting, subscribing, and every type of event |
+| [Journey planner API](planner-api.md) | Finding stops, planning journeys, reading departure boards, and live information |
+| [Events API](events-api.md) | Connecting, subscribing, every type of event, and what each carries |
 | [Errors and limits](errors-and-limits.md) | Error codes, HTTP statuses, rate limits and size limits |
 
 ## Endpoints
@@ -64,14 +64,14 @@ Types are written as in GraphQL:
 
 | Identifier | Form | Example |
 |------------|------|---------|
-| Leg id (`journeyId`) | `{journey}\|{leg}`, two UUIDs joined by a `\|` | `11111111-2222-4333-8444-555555555555\|66666666-7777-4888-8999-000000000000` |
-| Journey id | The part of a leg id before the `\|`. Shared by all the legs of a journey | `11111111-2222-4333-8444-555555555555` |
+| Leg id | Two UUIDs joined by a `\|`: the journey id, then the leg's own part. It identifies one leg of a registered journey, and is what fields and arguments called `journeyId` hold | `11111111-2222-4333-8444-555555555555\|66666666-7777-4888-8999-000000000000` |
+| Journey id | The first part of a leg id, before the `\|`. Shared by all the legs of a journey, so it identifies the journey as a whole | `11111111-2222-4333-8444-555555555555` |
 | User id (`userId`) | A UUID | `aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee` |
 | Stop id (`gtfsId`) | `{feed}:{id}` | `rail:COVNTRY` |
 | Service id (`trip.gtfsId`) | `{feed}:{id}` | `rail:W33945_P_2026-05-18_2026-12-11` |
 | Region | A short code. Upper case in the GraphQL API, lower case in the planner's address | `GB`, `gb` |
 
-Wherever an operation takes a `journeyId`, the id of any leg of the journey can be given.
+Which of the two an operation takes, and whether it then applies to one leg or to the whole journey, is set out in [The `journeyId` argument](graphql-api.md#the-journeyid-argument).
 
 ### Dates and times
 
@@ -86,6 +86,10 @@ Wherever an operation takes a `journeyId`, the id of any leg of the journey can 
 
 Fields of type `AWSJSON` hold a string that contains JSON. Convert an object to a JSON string before sending it, and parse the string after reading it. In events from the Events API the same fields are JSON objects.
 
+### Events and messages
+
+Journey Alerts tells you about a registered journey through events and its live status. It can also message the user itself, on a messaging channel you provide. That is optional, and nothing in this reference depends on it. A journey's events and its messages together are called its notifications. See [Events and messages](../guides/02-key-concepts.md#events-and-messages).
+
 ### Values that grow
 
-Regions, platforms, kinds of transport, stop code types, event types and error codes are added over time. Where this reference gives values for them, they are examples, not complete lists. Write your integration to tolerate values it has not seen before.
+Regions, platforms, kinds of transport, stop code types, event types, kinds of live information and error codes are added over time. Where this reference gives values for them, they are examples, not complete lists. Write your integration to tolerate values it has not seen before.

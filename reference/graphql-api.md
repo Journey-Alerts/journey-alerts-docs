@@ -15,9 +15,9 @@ The schema can also be read from the endpoint by introspection, with any GraphQL
 | Queries | |
 |---------|---|
 | [`apiClient`](#apiclient) | The API key in use and what it may do |
-| [`journey`](#journey) | One leg of a journey |
-| [`userJourneys`](#userjourneys) | A user's active journeys |
-| [`journeyStatus`](#journeystatus) | The live status of a journey |
+| [`journey`](#journey) | One leg of a journey, by its leg id |
+| [`userJourneys`](#userjourneys) | The legs of a user's active journeys, or of one of them |
+| [`journeyStatus`](#journeystatus) | The live status of every leg of a journey |
 | [`locations`](#locations) | Stops, looked up by code |
 
 | Mutations | |
@@ -27,9 +27,31 @@ The schema can also be read from the endpoint by introspection, with any GraphQL
 | [`updateRegularJourney`](#updateregularjourney) | Change a regular journey's days and time |
 | [`updateJourneyNotification`](#updatejourneynotification) | Switch a journey's notifications off, on, or off until a time |
 | [`deleteJourney`](#deletejourney) | Stop monitoring a journey |
-| [`updateUserOptOut`](#updateuseroptout) | Stop or restart all messages to a user |
+| [`updateUserOptOut`](#updateuseroptout) | Stop or restart all notifications for a user |
 
 There are no subscriptions. Events are delivered by the [Events API](events-api.md).
+
+### The `journeyId` argument
+
+Several operations take a `journeyId`. Two different values are meant by it, and each operation says which it takes:
+
+| Value | What it is | Example |
+|-------|------------|---------|
+| **Leg id** | The whole id of one leg, as returned by `createJourney` and `createRegularJourney`: the journey id, a `\|`, and the leg's own part | `11111111-2222-4333-8444-555555555555\|66666666-7777-4888-8999-000000000000` |
+| **Journey id** | The first part of a leg id, before the `\|`. Shared by every leg of the journey | `11111111-2222-4333-8444-555555555555` |
+
+| Operation | Takes | Applies to |
+|-----------|-------|------------|
+| [`journey`](#journey) | A leg id | That leg |
+| [`journeyStatus`](#journeystatus) | The leg id of any leg of the journey | Every leg of the journey |
+| [`userJourneys`](#userjourneys), optional `journeyId` | A journey id, or a leg id | Every leg of the journey |
+| [`updateRegularJourney`](#updateregularjourney) | A leg id | That leg |
+| [`updateJourneyNotification`](#updatejourneynotification) | The leg id of any leg of the journey | Every leg of the journey |
+| [`deleteJourney`](#deletejourney) | The leg id of any leg of the journey | Every leg of the journey |
+
+### Notifications
+
+A journey's notifications are its events and, if you use Journey Alerts' messaging, the messages sent to its user. Messaging is optional. See [Events and messages](../guides/02-key-concepts.md#events-and-messages).
 
 Every operation can also fail with `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE` or `INTERNAL`. Only the errors particular to an operation are listed with it. See [Errors and limits](errors-and-limits.md).
 
@@ -86,13 +108,13 @@ query {
 journey(journeyId: ID!): Journey
 ```
 
-Returns one leg of a journey.
+Returns one leg of a journey: the leg with the leg id given. It does not return the journey's other legs. To read them all, use [`userJourneys`](#userjourneys) with the journey id, or [`journeyStatus`](#journeystatus).
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | The leg's id, as returned when the journey was registered |
+| `journeyId` | `ID!` | The leg id of the leg to read: the whole value, with both parts, as returned when the journey was registered. A journey id on its own returns `null` |
 
 **Returns**: [`Journey`](graphql-types.md#journey), or `null` when there is no such leg among the journeys registered with your API keys.
 
@@ -167,7 +189,7 @@ query ($id: ID!) {
 userJourneys(userId: ID!, platform: String, journeyId: ID): [Journey]!
 ```
 
-Returns the active legs of the journeys registered for a user with your API keys. Legs of journeys that have been deleted are not returned.
+Returns the active legs of the journeys registered for a user with your API keys, in no particular order. Legs of journeys that have been deleted are not returned.
 
 **Arguments**
 
@@ -175,7 +197,7 @@ Returns the active legs of the journeys registered for a user with your API keys
 |----------|------|-------------|
 | `userId` | `ID!` | The user's id, as found on any of their journeys |
 | `platform` | `String` | Only return journeys on this platform |
-| `journeyId` | `ID` | Only return the legs of this journey. A leg id, or the part of one before the `\|` |
+| `journeyId` | `ID` | Only return the legs of this journey. Give the journey id (the part of a leg id before the `\|`). A whole leg id is accepted too, and also returns every leg of its journey |
 
 **Returns**: [`[Journey]!`](graphql-types.md#journey). An empty list when the user has no active journeys registered with your API keys.
 
@@ -252,15 +274,15 @@ query ($userId: ID!) {
 journeyStatus(journeyId: ID!): [JourneyStatus]!
 ```
 
-Returns the live status of every leg of a journey.
+Returns the live status of every leg of a journey, in travelling order. Whichever leg's id is given, the answer covers all of the journey's legs.
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | The id of any leg of the journey |
+| `journeyId` | `ID!` | The leg id of any one leg of the journey: the whole value, with both parts. A journey id on its own is not accepted, and is answered with `NOT_FOUND` |
 
-**Returns**: [`[JourneyStatus]!`](graphql-types.md#journeystatus), one for each leg.
+**Returns**: [`[JourneyStatus]!`](graphql-types.md#journeystatus), one for each leg of the journey.
 
 **Errors**
 
@@ -299,6 +321,10 @@ query ($id: ID!) {
     realtimeDepartureDateTime
     realtimeArrivalDateTime
     liveLegData { additionalData { origin destination trip } }
+    trigger { journeyId legIndex isFinalLeg platform channelId notification customData }
+    _updated
+    _createTriggerEvent
+    _updatedDiff
   }
 }
 ```
@@ -306,6 +332,8 @@ query ($id: ID!) {
 ```json
 { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
 ```
+
+The status of a one-leg journey a few minutes before it leaves. `liveLegData.additionalData`'s three parts, `trigger.customData` and `_updatedDiff` are strings containing JSON.
 
 ```json
 {
@@ -347,11 +375,23 @@ query ($id: ID!) {
         "realtimeArrivalDateTime": 1796290020,
         "liveLegData": {
           "additionalData": {
-            "origin": "{}",
-            "destination": "{}",
+            "origin": "{\"platform\":\"COVNTRY:3\"}",
+            "destination": "{\"platform\":\"BHAMNWS:6\"}",
             "trip": "{}"
           }
-        }
+        },
+        "trigger": {
+          "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+          "legIndex": 0,
+          "isFinalLeg": true,
+          "platform": "whatsapp",
+          "channelId": "YOUR_CHANNEL_ID",
+          "notification": true,
+          "customData": "{\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\",\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=\",\"legReference\":\"rail:W33945_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:452230\",\"tripId\":\"rail:W33945_P_2026-05-18_2026-12-11\"}"
+        },
+        "_updated": 1796288473,
+        "_createTriggerEvent": true,
+        "_updatedDiff": "[{\"eventType\":\"legdepart\",\"timedEvent\":true,\"_updated\":1796288473,\"_updatedDateTime\":\"2026-12-03T09:01:13+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"realtimeDepartureDateTime\":1796288760,\"originDelayed\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"destinationDelayed\":false,\"originCancelled\":false,\"destinationArrivalVariation\":0,\"destinationCancelled\":false,\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"originDepartureVariation\":0}},{\"eventType\":\"journeydepart\",\"timedEvent\":true,\"_updated\":1796286972,\"_updatedDateTime\":\"2026-12-03T08:36:12+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}},{\"eventType\":\"journeycreate\",\"timedEvent\":true,\"_updated\":1796286065,\"_createTriggerEvent\":true,\"_updatedDiff\":{}}]"
       }
     ]
   }
@@ -382,7 +422,7 @@ Looks up stops by code. Use it to convert codes you already hold into the stop i
 |-------------|------|
 | `BAD_REQUEST` | `codes` is empty, holds more than 50 codes, or holds an empty string |
 
-**Example**: looking up two stops by their planner ids.
+**Example**: looking up two stops by their stop ids (`gtfsId`).
 
 ```graphql
 query ($input: LocationInput!) {
@@ -463,18 +503,18 @@ createJourney(
 ): [ID]!
 ```
 
-Registers a one-off journey for a user. Journey Alerts then monitors it and messages the user on the channel.
+Registers a one-off journey for a user. Journey Alerts then monitors it and produces events about it. If you use Journey Alerts' messaging, it also messages the user on the channel.
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `platform` | `String!` | The messaging platform to reach the user on, for example `whatsapp`. With `channelId`, it must be one of the pairs your key was given |
-| `channelId` | `String!` | Your channel on that platform |
+| `platform` | `String!` | The platform to register the journey on, for example `whatsapp`. With `channelId`, it must be one of the pairs your key was given |
+| `channelId` | `String!` | The channel on that platform |
 | `userChannelId` | `String!` | The user's address on the channel. For a phone-based platform: the phone number in international format, digits only |
 | `journey` | [`JourneyServiceObjectInput!`](graphql-types.md#journeyserviceobjectinput) | The journey. `journey.service` must hold between 1 and 20 legs |
 
-**Returns**: `[ID]!`. The id of each leg created, in order. An empty list means that nothing was registered.
+**Returns**: `[ID]!`. One leg id for each leg registered, in travelling order. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. An empty list means that nothing was registered.
 
 **Errors**
 
@@ -548,7 +588,7 @@ createRegularJourney(
 ): [ID]!
 ```
 
-Registers a regular journey: one the user makes on chosen days of the week at the same time. Journey Alerts checks it ahead of each day the user travels.
+Registers a regular journey: one the user makes on chosen days of the week at the same time. On each of those days Journey Alerts produces an event ahead of the journey's time, and further events, carrying the live status of the services around that time, if those services are disrupted. See [Events for regular journeys](events-api.md#events-for-regular-journeys). If you use Journey Alerts' messaging, it also messages the user.
 
 **Arguments**
 
@@ -559,7 +599,7 @@ Registers a regular journey: one the user makes on chosen days of the week at th
 | `userChannelId` | `String!` | As for [`createJourney`](#createjourney) |
 | `journey` | [`RegularJourneyRequestInput!`](graphql-types.md#regularjourneyrequestinput) | The regular journey |
 
-**Returns**: `[ID]!`. The id of each leg created, in order. An empty list means that nothing was registered.
+**Returns**: `[ID]!`. One leg id for each leg registered, in travelling order. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. An empty list means that nothing was registered.
 
 **Errors**
 
@@ -654,11 +694,11 @@ Changes the days of the week and the time of day of one leg of a regular journey
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | The id of the leg to change |
+| `journeyId` | `ID!` | The leg id of the leg to change. For a multi-leg journey, call the operation once for each leg |
 | `regularity` | `[Boolean!]!` | Seven values, one for each day of the week, Monday first. `true` for the days the journey is made |
 | `startTime` | `AWSTimestamp!` | The next time the leg will depart, in seconds since 1 January 1970 UTC. Its time of day becomes the journey's time |
 
-**Returns**: `ID`. The leg's id.
+**Returns**: `ID`. The leg id that was given.
 
 **Errors**
 
@@ -708,13 +748,13 @@ updateJourneyNotification(
 ): ID
 ```
 
-Switches a journey's notifications off or on, or off until a time. Applies to every leg of the journey.
+Switches a journey's [notifications](#notifications) off or on, or off until a time. Applies to every leg of the journey, whichever leg's id is given.
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | The id of any leg of the journey |
+| `journeyId` | `ID!` | The leg id of any one leg of the journey |
 | `notification` | `Boolean!` | `false` to stop notifications, `true` to restart them |
 | `muteUntil` | `AWSTimestamp` | With `notification: false`: pause notifications until this time, in seconds since 1 January 1970 UTC, after which they restart by themselves. For regular journeys |
 
@@ -724,9 +764,9 @@ Switches a journey's notifications off or on, or off until a time. Applies to ev
 | `false` | a time | Notifications pause until that time. The journey then reads back with `notification: true` and `muteUntil` set |
 | `true` | any | Notifications restart, and any `muteUntil` is cleared |
 
-While notifications are off or paused the journey is not followed: no messages are sent, no events are produced, and its status is not kept up to date.
+While notifications are off or paused the journey is not followed: no events are produced, its status is not kept up to date, and, if you use Journey Alerts' messaging, no messages are sent.
 
-**Returns**: `ID`. The id that was given.
+**Returns**: `ID`. The leg id that was given.
 
 **Errors**
 
@@ -766,9 +806,9 @@ Stops Journey Alerts monitoring a journey. All of the journey's legs are removed
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | The id of any leg of the journey |
+| `journeyId` | `ID!` | The leg id of any one leg of the journey |
 
-**Returns**: `[ID]!`. The ids of the legs that were removed.
+**Returns**: `[ID]!`. The leg ids of the legs that were removed.
 
 **Errors**
 
@@ -804,14 +844,14 @@ mutation ($id: ID!) {
 updateUserOptOut(userId: ID!, optOut: Boolean!): Boolean
 ```
 
-Stops, or restarts, the messages for all of a user's active journeys.
+Stops, or restarts, the [notifications](#notifications) of all of a user's active journeys: their events and, if you use Journey Alerts' messaging, their messages.
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
 | `userId` | `ID!` | The user's id |
-| `optOut` | `Boolean!` | `true` to stop all messages to the user, `false` to restart them |
+| `optOut` | `Boolean!` | `true` to stop all notifications for the user, `false` to restart them |
 
 **Returns**: `Boolean`. `true` when the change was made.
 

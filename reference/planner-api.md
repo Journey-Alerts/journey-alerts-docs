@@ -11,7 +11,7 @@ The journey planner API is an [OpenTripPlanner GTFS GraphQL API](https://docs.op
 - [GTFS GraphQL API overview](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/)
 - [Schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/)
 
-This page covers the parts you need to find a journey to register: the request format, and the queries for stops, plans and departure boards. For anything else, use OpenTripPlanner's reference, or read the schema from the endpoint by introspection. The schema reference describes the newest version of OpenTripPlanner, so it may show a few things that are not available here yet. Introspection shows exactly what is.
+This page covers the parts you need to find a journey to register and to read live information: the request format, the queries for stops, plans and departure boards, and alerts. For anything else, use OpenTripPlanner's reference, or read the schema from the endpoint by introspection. The schema reference describes the newest version of OpenTripPlanner, so it may show a few things that are not available here yet. Introspection shows exactly what is.
 
 ## Requests
 
@@ -611,13 +611,13 @@ query ($trip: String!, $date: String!) {
 leg(id: String!): Leg
 ```
 
-Returns a leg again from the `id` it had in a plan, with its latest live information.
+Returns a leg again from the `id` it had in a plan, with its latest live information: the times now expected, and its [alerts](#alert).
 
 | Argument | Type | Description |
 |----------|------|-------------|
 | `id` | `String!` | The leg's `id` from a `planConnection` answer |
 
-**Returns**: a [`Leg`](#leg-1), or `null` when the id is no longer valid. A leg's id stops being valid when timetables are next updated.
+**Returns**: a [`Leg`](#leg-1), or `null` when the `id` is no longer valid. The planner's `id` for a leg stops being valid when timetables are next updated.
 
 **Example**
 
@@ -677,6 +677,262 @@ query ($id: String!) {
 }
 ```
 
+**Example**: a leg with live information. This train from Coventry to Rugby is running five minutes late, and the platform at Rugby is known.
+
+```graphql
+query ($id: String!) {
+  leg(id: $id) {
+    mode
+    realTime
+    realtimeState
+    start { scheduledTime estimated { time delay } }
+    end { scheduledTime estimated { time delay } }
+    from { stop { gtfsId name } }
+    to { stop { gtfsId name } }
+    trip { gtfsId tripHeadsign }
+    alerts {
+      alertHeaderText
+      alertDescriptionText(language: "en")
+      effectiveStartDate
+      effectiveEndDate
+    }
+  }
+}
+```
+
+```json
+{
+  "id": "rO0ABXdyABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJnJhaWw6VzAwMjIzLWExX1BfMjAyNi0wNS0xOF8yMDI2LTEyLTEwAAoyMDI2LTEyLTAyAAAACgAAAAsADHJhaWw6Q09WTlRSWQAKcmFpbDpSVUdCWQAA"
+}
+```
+
+```json
+{
+  "data": {
+    "leg": {
+      "mode": "RAIL",
+      "realTime": true,
+      "realtimeState": "UPDATED",
+      "start": {
+        "scheduledTime": "2026-12-02T23:27:00Z",
+        "estimated": {
+          "time": "2026-12-02T23:32:00Z",
+          "delay": "PT5M"
+        }
+      },
+      "end": {
+        "scheduledTime": "2026-12-02T23:37:00Z",
+        "estimated": {
+          "time": "2026-12-02T23:40:00Z",
+          "delay": "PT3M"
+        }
+      },
+      "from": {
+        "stop": {
+          "gtfsId": "rail:COVNTRY",
+          "name": "Coventry"
+        }
+      },
+      "to": {
+        "stop": {
+          "gtfsId": "rail:RUGBY",
+          "name": "Rugby"
+        }
+      },
+      "trip": {
+        "gtfsId": "rail:W00223-a1_P_2026-05-18_2026-12-10",
+        "tripHeadsign": "Northampton"
+      },
+      "alerts": [
+        {
+          "alertHeaderText": "departure_delayed",
+          "alertDescriptionText": "RUGBY:false",
+          "effectiveStartDate": 1796252698,
+          "effectiveEndDate": 1796262060
+        },
+        {
+          "alertHeaderText": "arrival_delayed",
+          "alertDescriptionText": "COVNTRY:false",
+          "effectiveStartDate": 1796252992,
+          "effectiveEndDate": 1796261460
+        },
+        {
+          "alertHeaderText": "arrival_delayed",
+          "alertDescriptionText": "RUGBY:false",
+          "effectiveStartDate": 1796252698,
+          "effectiveEndDate": 1796262000
+        },
+        {
+          "alertHeaderText": "departure_delayed",
+          "alertDescriptionText": "COVNTRY:false",
+          "effectiveStartDate": 1796252992,
+          "effectiveEndDate": 1796261520
+        },
+        {
+          "alertHeaderText": "platform",
+          "alertDescriptionText": "RUGBY:5",
+          "effectiveStartDate": 1796252698,
+          "effectiveEndDate": 1796254860
+        }
+      ]
+    }
+  }
+}
+```
+
+## Live information
+
+The planner has live information for services that are running or soon will be. It appears in these fields:
+
+| On | Field | Meaning |
+|----|-------|---------|
+| [`Leg`](#leg-1) | `realTime`, `realtimeState` | Whether the leg has live information, and of what kind |
+| | `start.estimated`, `end.estimated` | The expected time and the delay. `null` without live information |
+| | `alerts` | The [alerts](#alert) about the leg's service and the two stops it runs between |
+| [`Stoptime`](#stoptime) | `realtime`, `realtimeState` | As for a leg |
+| | `realtimeDeparture`, `realtimeArrival`, `departureDelay`, `arrivalDelay` | The expected times and the delays, in seconds |
+| [`Trip`](#trip-1) | `alerts(types: [TRIP, STOPS_ON_TRIP])` | The [alerts](#alert) about the service and every stop it calls at |
+
+There is a walk-through with more examples in [Getting live information](../guides/03-finding-a-journey.md#getting-live-information).
+
+**Example**: the alerts and expected times of a whole service. This one is twenty minutes late throughout, and has a reason.
+
+```graphql
+query ($trip: String!, $date: String!) {
+  trip(id: $trip) {
+    gtfsId
+    tripHeadsign
+    alerts(types: [TRIP, STOPS_ON_TRIP]) {
+      alertHeaderText
+      alertDescriptionText(language: "en")
+      effectiveStartDate
+      effectiveEndDate
+    }
+    stoptimesForDate(serviceDate: $date) {
+      stopPosition
+      scheduledDeparture
+      realtimeDeparture
+      departureDelay
+      realtime
+      realtimeState
+      stop { gtfsId name }
+    }
+  }
+}
+```
+
+```json
+{
+  "trip": "rail:W33871-a1_P_2026-05-18_2026-12-10",
+  "date": "20261202"
+}
+```
+
+```json
+{
+  "data": {
+    "trip": {
+      "gtfsId": "rail:W33871-a1_P_2026-05-18_2026-12-10",
+      "tripHeadsign": "Wolverhampton",
+      "alerts": [
+        {
+          "alertHeaderText": "delay_reason",
+          "alertDescriptionText": "{\"version\":\"1.0\",\"source\":\"DARWIN\",\"summary\":\"This service has been delayed by damage to the overhead electric wires earlier today\"}",
+          "effectiveStartDate": 1796252868,
+          "effectiveEndDate": null
+        }
+      ],
+      "stoptimesForDate": [
+        {
+          "stopPosition": 1,
+          "scheduledDeparture": 84600,
+          "realtimeDeparture": 85800,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:EUSTON",
+            "name": "London Euston"
+          }
+        },
+        {
+          "stopPosition": 2,
+          "scheduledDeparture": 88140,
+          "realtimeDeparture": 89340,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:MKNSCEN",
+            "name": "Milton Keynes Central"
+          }
+        },
+        {
+          "stopPosition": 3,
+          "scheduledDeparture": 89940,
+          "realtimeDeparture": 91140,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:RUGBY",
+            "name": "Rugby"
+          }
+        },
+        {
+          "stopPosition": 4,
+          "scheduledDeparture": 90660,
+          "realtimeDeparture": 91860,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:COVNTRY",
+            "name": "Coventry"
+          }
+        },
+        {
+          "stopPosition": 5,
+          "scheduledDeparture": 91260,
+          "realtimeDeparture": 92460,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:BHAMINT",
+            "name": "Birmingham International"
+          }
+        },
+        {
+          "stopPosition": 6,
+          "scheduledDeparture": 92100,
+          "realtimeDeparture": 93300,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:BHAMNWS",
+            "name": "Birmingham New Street"
+          }
+        },
+        {
+          "stopPosition": 7,
+          "scheduledDeparture": 93720,
+          "realtimeDeparture": 94920,
+          "departureDelay": 1200,
+          "realtime": true,
+          "realtimeState": "UPDATED",
+          "stop": {
+            "gtfsId": "rail:WVRMPTN",
+            "name": "Wolverhampton"
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
 ## Types
 
 The fields you are most likely to need. OpenTripPlanner's [schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/) has every field of every type.
@@ -715,7 +971,7 @@ One call by one service at one stop.
 | `realtimeDeparture`, `realtimeArrival` | `Int` | The expected times, in seconds after `serviceDay`. The same as the scheduled times when there is no live information |
 | `departureDelay`, `arrivalDelay` | `Int` | How late, in seconds. Negative when early |
 | `realtime` | `Boolean` | `true` when the service has live information |
-| `realtimeState` | `RealtimeState` | For example `SCHEDULED`, `UPDATED` or `CANCELED` |
+| `realtimeState` | `RealtimeState` | `SCHEDULED` (timetable only), `UPDATED` (live information applied) or `CANCELED`, among others |
 | `headsign` | `String` | Where the service is going, as shown on the vehicle |
 | `stopPosition` | `Int` | The call's place in the service's sequence of stops. It increases along the route |
 | `stop` | [`Stop`](#stop-1) | The stop |
@@ -742,7 +998,7 @@ One part of an itinerary: a ride on one service, or a walk.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | `String` | The leg's id, for a ride. Give it as `legId` when registering the journey. `null` for a walk |
+| `id` | `String` | The planner's id for the leg, for a ride. Give it as `legId` when registering the journey. `null` for a walk. It is not the leg id that registering a journey returns |
 | `mode` | `Mode` | The kind of transport, for example `RAIL`, `BUS`, `TRAM`, `SUBWAY`, or `WALK` |
 | `transitLeg` | `Boolean` | `true` for a ride on public transport, `false` for a walk |
 | `start`, `end` | `LegTime!` | When the leg starts and ends. `scheduledTime` is the timetabled time. `estimated` is `null` without live information, and otherwise holds `time` (the expected time) and `delay` (how late, as an ISO 8601 duration such as `PT12M`) |
@@ -751,6 +1007,8 @@ One part of an itinerary: a ride on one service, or a walk.
 | `route` | `Route` | The service's route, for a ride: `gtfsId`, `shortName`, `longName`, `mode`, `agency { name }` |
 | `headsign` | `String` | Where the service is going |
 | `realTime` | `Boolean` | `true` when the leg has live information |
+| `realtimeState` | `RealtimeState` | `SCHEDULED` (timetable only), `UPDATED` (live information applied) or `CANCELED`, among others |
+| `alerts` | [`[Alert]`](#alert) | The alerts about the leg's service and the two stops it runs between |
 | `duration` | `Float` | How long the leg takes, in seconds |
 | `distance` | `Float` | How far it is, in metres |
 
@@ -764,3 +1022,32 @@ One service: one vehicle's run along a route on a day.
 | `tripHeadsign` | `String` | Where the service is going |
 | `route` | `Route!` | The route the service runs on. Its `gtfsId` is the `routeId` to give when registering a journey |
 | `stoptimesForDate(serviceDate: String)` | [`[Stoptime]`](#stoptime) | The stops the service calls at on a day, in order. `serviceDate` is the service's day as `YYYYMMDD` |
+| `alerts(types: [TripAlertType])` | [`[Alert]`](#alert) | The alerts about the service. `types: [TRIP, STOPS_ON_TRIP]` gives those about the service itself and about each stop it calls at |
+
+### Alert
+
+A piece of live information about a service, or about a service at one of its stops.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `alertHeaderText` | `String` | The kind of alert, for example `platform`. See the next table |
+| `alertDescriptionText(language: String)` | `String!` | The alert's value. Its form depends on the kind. Always give `language`, for example `"en"`, to choose the language of a reason. Without it, or with a language the reason is not published in, the language is whichever the planner picks, which is not necessarily English |
+| `effectiveStartDate`, `effectiveEndDate` | `Long` | When the alert applies from and to, in seconds since 1 January 1970 UTC. The end can be `null` |
+| `alertSeverityLevel` | `AlertSeverityLevelType` | `INFO`, `WARNING`, `SEVERE` or `UNKNOWN_SEVERITY` |
+| `alertCause`, `alertEffect` | `AlertCauseType`, `AlertEffectType` | The cause and the effect, where they are known |
+
+Kinds of alert. These are examples: which appear depends on the region and the operator, and new kinds are added.
+
+| `alertHeaderText` | `alertDescriptionText` | Meaning |
+|-------------------|------------------------|---------|
+| `platform` | `{stop}:{platform}`, for example `RUGBY:5` | The platform the service uses at that stop |
+| `carriages` | `{stop}:{number}` | How many carriages the service has at that stop |
+| `departure_delayed`, `arrival_delayed` | `{stop}:true` or `{stop}:false` | `true` when the departure from, or arrival at, that stop is delayed by an unknown amount |
+| `cancellation` | `{stop}` | The service's call at that stop is cancelled |
+| `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all. Of a `cancellation` and a `cancellation_cleared` for the same stop, the one with the later `effectiveStartDate` is the current state |
+| `delay_reason`, `cancel_reason` | A string containing JSON, with the reason in `summary` | Why the service is delayed, or cancelled |
+| `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON, with the reason in `summary` | A disruption planned in advance |
+
+`{stop}` is the stop's id without the part up to its first colon: `RUGBY` for `rail:RUGBY`.
+
+The same kinds, under the same names, appear in the live status of a registered journey. See [`LiveLegAdditionalData`](graphql-types.md#livelegadditionaldata).
