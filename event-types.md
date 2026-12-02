@@ -78,8 +78,12 @@ in outline:
    { "type": "data", "id": "1", "event": "{\"id\":\"…\",\"source\":\"…\",\"detail-type\":\"legdepart\",\"time\":\"…\",\"detail\":{…}}" }
    ```
 
-5. `{"type":"ka"}` messages are keep-alives. If none arrives within the time given in
-   `connection_ack`, reconnect and subscribe again.
+5. `{"type":"ka"}` messages are keep-alives, sent once a minute. If none arrives
+   within the time given in `connection_ack`, the connection is dead: reconnect and
+   subscribe again. Do watch for this. Some networks (VPNs, proxies, mobile
+   connections) drop a quiet connection without telling either end, and the missing
+   keep-alive is then the only sign. You can use a shorter limit of your own, such as
+   two and a half minutes.
 
 6. To stop, send `{"type":"unsubscribe","id":"1"}`.
 

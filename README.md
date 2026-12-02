@@ -41,7 +41,7 @@ curl https://staging-client-api.journey-alerts.com/graphql \
 ## Documentation
 
 - [API Integration Guide](api-integration-guide.md): authentication, concepts and every operation
-- [Integration Flow Diagram](integration-flow-diagram.md): the two ways to integrate, at a glance
+- [Integration Flow Diagram](integration-flow-diagram.md): the three ways to integrate, at a glance
 - [Example Journey Flow](example-journey-flow.md): a worked example from plan to events
 - [Data Models](data-models.md): the fields of every type
 - [Event Types](event-types.md): the events, and how to receive them

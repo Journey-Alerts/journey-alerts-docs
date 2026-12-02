@@ -1,6 +1,6 @@
 # Integration Flow Diagram
 
-Two ways to integrate. They differ only in where the journey comes from.
+Three ways to integrate. They differ only in where the journey comes from.
 
 ## Plan with Journey Alerts
 
@@ -27,6 +27,33 @@ sequenceDiagram
     E-->>Y: Events as they happen
     Y->>A: journeyStatus (optional, at any time)
     A-->>Y: Live status of each leg
+```
+
+## Sign up from a departure board
+
+You show the next departures from a stop, and your user picks the one they are
+catching and where they get off.
+
+```mermaid
+sequenceDiagram
+    participant U as Your user
+    participant Y as Your system
+    participant P as Journey planner
+    participant A as GraphQL API
+    participant E as Events endpoint
+
+    Y->>P: Departures from the stop
+    P-->>Y: The next services
+    Y->>U: Show the departure board
+    U->>Y: Choose a service
+    Y->>P: The stops that service calls at
+    P-->>Y: Stops and times
+    U->>Y: Choose where to get off (optional)
+    Y->>A: createJourney with the service, the boarding stop and the stop chosen
+    A-->>Y: The id of the leg
+    Note over A,U: Journey Alerts monitors the journey and messages the user on your channel
+    Y->>E: Subscribe to your events channel (optional)
+    E-->>Y: Events as they happen
 ```
 
 ## Register a journey you already know

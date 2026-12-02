@@ -55,7 +55,8 @@ A one-off journey to register with `createJourney`.
 | `legId` | The planner's leg `id`. Ties the leg to the exact service |
 | `tripId` | The planner's `trip.gtfsId`. Use it when you have no `legId` |
 | `routeId` | The planner's `route.gtfsId` |
-| `legReference`, `itineraryReference` | Your own references for the leg and the itinerary, if you have them. Returned on the leg's status |
+| `legReference` | The service's id: the same value as `tripId`. Returned on the leg's status |
+| `itineraryReference` | Leave out. Used by Journey Alerts' own channels |
 | anything else | Your own string values. The names `apiKeyId` and `apiOwnerId` are reserved |
 
 ### RegularJourneyRequestInput

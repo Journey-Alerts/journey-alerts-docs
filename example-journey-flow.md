@@ -101,7 +101,7 @@ curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: applicati
               "time": "2026-12-02T09:06:00Z",
               "originCode": "COV", "originCodeType": "CRS",
               "destinationCode": "BHM", "destinationCodeType": "CRS",
-              "customData": "{\"legId\":\"rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\"}"
+              "customData": "{\"legId\":\"rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"legReference\":\"rail:W33938_P_2026-05-18_2026-12-11\"}"
             }
           ]
         }
@@ -136,7 +136,7 @@ curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: applicati
       "notification": true,
       "originKey": "GB|CRS|COV",
       "destinationKey": "GB|CRS|BHM",
-      "customData": "{\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdx…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\"}"
+      "customData": "{\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdx…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"legReference\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\"}"
     },
     "journeyStatus": [
       {
@@ -249,6 +249,83 @@ curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: applicati
   "variables": { "user": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }
 }'
 ```
+
+## From a departure board
+
+Instead of steps 1 to 3, you can start from a stop's departure board: show the next
+departures, let the user pick theirs and where they get off, and register that. Steps
+4 to 6 are then the same.
+
+The next departures from Coventry:
+
+```bash
+curl -s $PLANNER -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "query ($stop: String!, $n: Int!) { stop(id: $stop) { gtfsId name code stoptimesWithoutPatterns(numberOfDepartures: $n, omitNonPickups: true) { serviceDay scheduledDeparture realtimeDeparture departureDelay realtime headsign trip { gtfsId route { gtfsId mode shortName longName } } } } }",
+  "variables": { "stop": "rail:COVNTRY", "n": 5 }
+}'
+```
+
+One departure from the answer:
+
+```json
+{
+  "serviceDay": 1796169600,
+  "scheduledDeparture": 72360,
+  "realtimeDeparture": 72360,
+  "departureDelay": 0,
+  "realtime": false,
+  "headsign": "Birmingham New Street",
+  "trip": {
+    "gtfsId": "rail:C01352_P_2026-05-18_2026-12-11",
+    "route": { "gtfsId": "rail:445129", "mode": "RAIL", "shortName": "C01352", "longName": "London Euston - Birmingham New Street" }
+  }
+}
+```
+
+`serviceDay + scheduledDeparture` is 1796241960: 20:06 on 2 December 2026. The service's
+day is 2 December, so its stops are asked for with the date `20261202`:
+
+```bash
+curl -s $PLANNER -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "query ($trip: String!, $date: String!) { trip(id: $trip) { gtfsId route { gtfsId mode } stoptimesForDate(serviceDate: $date) { stopPosition scheduledArrival scheduledDeparture realtimeArrival realtimeDeparture stop { gtfsId code name } } } }",
+  "variables": { "trip": "rail:C01352_P_2026-05-18_2026-12-11", "date": "20261202" }
+}'
+```
+
+The stops after Coventry are Birmingham International (arriving 20:15) and Birmingham
+New Street (20:27). The user is getting off at Birmingham International:
+
+```bash
+curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{
+  "query": "mutation ($journey: JourneyServiceObjectInput!) { createJourney(platform: \"webchat\", channelId: \"my-web-chat\", userChannelId: \"visitor-42\", journey: $journey) }",
+  "variables": {
+    "journey": {
+      "version": "2.1",
+      "region": "GB",
+      "service": [
+        {
+          "mode": "RAIL",
+          "originCode": "COV", "originName": "Coventry", "originCodeType": "CRS",
+          "destinationCode": "BHI", "destinationName": "Birmingham International", "destinationCodeType": "CRS",
+          "isdeparture": true,
+          "isoutbound": true,
+          "schedule": [
+            {
+              "time": "2026-12-02T20:06:00+00:00",
+              "originCode": "COV", "originCodeType": "CRS",
+              "destinationCode": "BHI", "destinationCodeType": "CRS",
+              "customData": "{\"tripId\":\"rail:C01352_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:445129\",\"legReference\":\"rail:C01352_P_2026-05-18_2026-12-11\"}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}'
+```
+
+The journey's status then shows the arrival at Birmingham International, 20:15, worked
+out from the service.
 
 ## A regular journey
 

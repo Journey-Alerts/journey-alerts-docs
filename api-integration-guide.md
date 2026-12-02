@@ -15,8 +15,13 @@ environment.
 
 A typical integration:
 
-1. Query the journey planner for itineraries and let your user choose one.
-2. Register the chosen itinerary's legs with `createJourney`.
+1. Find the journey, in one of two ways:
+   - **Plan it.** Query the journey planner for itineraries between two places and
+     let your user choose one.
+   - **Pick it from a departure board.** Show the next departures from a stop and let
+     your user choose theirs, and where they get off. See
+     [Registering from a departure board](#registering-from-a-departure-board).
+2. Register it with `createJourney`.
 3. Journey Alerts monitors the journey and messages the user on your channel.
 4. Optionally, read the journey's live status, or subscribe to its events, to show the
    same information in your own product.
@@ -84,9 +89,12 @@ When you register a journey you identify the user by their address on the channe
 
 | Platform | `userChannelId` |
 |----------|-----------------|
-| `whatsapp`, `twiliosms`, `rcs` | The user's phone number in international format, for example `+447700900123` |
+| `whatsapp`, `twiliosms`, `rcs` | The user's phone number in international format, digits only: no `+`, spaces or leading zeros. For example `447700900123` |
 | `webchat` | Your identifier for the user in your web chat |
 | `facebook` | The user's page-scoped id |
+
+Give the address exactly in that form. The same person written two ways (with and
+without a `+`, say) is treated as two different users.
 
 Journey Alerts finds or creates the user and gives them a `userId`. You will see it on
 every journey you read, and you need it for `userJourneys` and `updateUserOptOut`.
@@ -94,6 +102,10 @@ every journey you read, and you need it for `userJourneys` and `updateUserOptOut
 
 **Consent.** Registering a journey causes Journey Alerts to send messages to that user
 on the channel. Only register journeys for users who have agreed to receive them.
+
+Registering does not itself send a message. The user's first message is the journey's
+next scheduled update (see [Event Types](event-types.md#events-at-set-points-in-a-journey)),
+so tell them yourself that they are signed up.
 
 ### Journey and legs
 
@@ -141,7 +153,8 @@ Things you will commonly use:
 |-------|-----|
 | `planConnection` | Itineraries between two places |
 | `stops(name:)`, `stop(id:)` | Finding stops |
-| `stop(id:) { stoptimesWithoutPatterns }` | A departure board |
+| `stop(id:) { stoptimesWithoutPatterns }` | A departure board. See [Registering from a departure board](#registering-from-a-departure-board) |
+| `trip(id:) { stoptimesForDate }` | The stops a service calls at, with times |
 | `leg(id:)` | Fetching a leg again later, with its current realtime information |
 
 Requests must be `POST` with a JSON body containing a `query` string (and optionally
@@ -210,7 +223,7 @@ mutation ($journey: JourneyServiceObjectInput!) {
   createJourney(
     platform: "whatsapp"
     channelId: "YOUR_CHANNEL_ID"
-    userChannelId: "+447700900123"
+    userChannelId: "447700900123"
     journey: $journey
   )
 }
@@ -240,7 +253,7 @@ mutation ($journey: JourneyServiceObjectInput!) {
           "originCodeType": "CRS",
           "destinationCode": "BHM",
           "destinationCodeType": "CRS",
-          "customData": "{\"legId\":\"<leg id from the planner>\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\"}"
+          "customData": "{\"legId\":\"<leg id from the planner>\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"legReference\":\"rail:W33938_P_2026-05-18_2026-12-11\"}"
         }
       ]
     }
@@ -259,6 +272,7 @@ Filling it in from a planner leg:
 | `schedule[0].customData.legId` | `id` |
 | `schedule[0].customData.tripId` | `trip.gtfsId` |
 | `schedule[0].customData.routeId` | `route.gtfsId` |
+| `schedule[0].customData.legReference` | `trip.gtfsId` again |
 
 Which stop code to use:
 
@@ -275,6 +289,8 @@ Notes:
 - `customData` values must all be strings. `legId` ties the leg to the planner's
   service, which is what lets Journey Alerts follow it in realtime. If you have no
   `legId`, give `tripId`.
+- `legReference` is the service's id, the same value as `tripId`. It is returned on
+  the leg's status. Journey Alerts' own channels set it, so set it too.
 - You may add your own string values to `customData`, on the journey or on a leg's
   `schedule` entry. They are stored with the journey and returned with it and with its
   events. Use this for your own references, such as a booking id.
@@ -290,6 +306,126 @@ The result is the id of each leg created, in order:
 ```
 
 An empty list means nothing was created.
+
+### Registering from a departure board
+
+Instead of planning between two places, you can show the next departures from a stop
+and let the user pick the one they are catching. This suits a sign at a station or
+stop, or a "which train are you on?" screen. It takes two planner queries.
+
+**1. The departure board.** The next departures from a stop:
+
+```graphql
+query ($stop: String!, $n: Int!) {
+  stop(id: $stop) {
+    gtfsId
+    name
+    code
+    stoptimesWithoutPatterns(numberOfDepartures: $n, omitNonPickups: true) {
+      serviceDay
+      scheduledDeparture
+      realtimeDeparture
+      departureDelay
+      realtime
+      headsign
+      trip {
+        gtfsId
+        route { gtfsId mode shortName longName }
+      }
+    }
+  }
+}
+```
+
+```json
+{ "stop": "rail:COVNTRY", "n": 10 }
+```
+
+- `stop` is the stop's id in the planner (`gtfsId`). Find it with `locations` or the
+  planner's `stops(name:)`.
+- Times are seconds after `serviceDay`, which is the start of the service's day in
+  seconds since 1 January 1970 UTC. So the scheduled departure is
+  `serviceDay + scheduledDeparture`, and the expected one `serviceDay + realtimeDeparture`.
+- `departureDelay` is in seconds. `realtime` says whether the service has live
+  information.
+- The list is ordered by expected departure, so a late-running service can appear
+  after one scheduled later.
+
+**2. Where the service calls.** For the departure the user picks, its stops:
+
+```graphql
+query ($trip: String!, $date: String!) {
+  trip(id: $trip) {
+    gtfsId
+    route { gtfsId mode }
+    stoptimesForDate(serviceDate: $date) {
+      stopPosition
+      scheduledArrival
+      scheduledDeparture
+      realtimeArrival
+      realtimeDeparture
+      stop { gtfsId code name }
+    }
+  }
+}
+```
+
+```json
+{ "trip": "rail:C01352_P_2026-05-18_2026-12-11", "date": "20261202" }
+```
+
+- `date` is the day of `serviceDay`, as `YYYYMMDD` in the region's local time.
+- The stops are in calling order. Those after the user's stop are where they can get
+  off. Offer them the choice, or use the last one.
+- Times are again seconds after `serviceDay`.
+
+**3. Register it.** One `service` entry, built as for a planned leg, with these
+differences:
+
+| Field | Value |
+|-------|-------|
+| `mode` | `route.mode` |
+| `originCode`, `originName` | The stop the user is boarding at |
+| `destinationCode`, `destinationName` | The stop they chose to get off at |
+| `schedule[0].time` | The scheduled departure from the boarding stop: `serviceDay + scheduledDeparture`, as a date and time with offset |
+| `schedule[0].customData` | `tripId` and `legReference`, both `trip.gtfsId`, and `routeId`, `route.gtfsId`. There is no `legId` on this path |
+
+Stop codes and code types follow the [same rule](#registering-a-journey) as for a
+planned leg.
+
+```json
+{
+  "version": "2.1",
+  "region": "GB",
+  "service": [
+    {
+      "mode": "RAIL",
+      "originCode": "COV",
+      "originName": "Coventry",
+      "originCodeType": "CRS",
+      "destinationCode": "BHI",
+      "destinationName": "Birmingham International",
+      "destinationCodeType": "CRS",
+      "isdeparture": true,
+      "isoutbound": true,
+      "schedule": [
+        {
+          "time": "2026-12-02T20:06:00+00:00",
+          "originCode": "COV",
+          "originCodeType": "CRS",
+          "destinationCode": "BHI",
+          "destinationCodeType": "CRS",
+          "customData": "{\"tripId\":\"rail:C01352_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:445129\",\"legReference\":\"rail:C01352_P_2026-05-18_2026-12-11\"}"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Journey Alerts works out the arrival time at the stop the user gets off at from the
+service itself. A worked example is in
+[Example Journey Flow](example-journey-flow.md#from-a-departure-board).
 
 ### Registering without the planner
 
@@ -311,7 +447,7 @@ mutation ($journey: RegularJourneyRequestInput!) {
   createRegularJourney(
     platform: "whatsapp"
     channelId: "YOUR_CHANNEL_ID"
-    userChannelId: "+447700900123"
+    userChannelId: "447700900123"
     journey: $journey
   )
 }
@@ -502,7 +638,8 @@ Each key has a budget per minute, 120 units unless agreed otherwise:
   timetables are updated.
 - Delivery of events is at least once. Use the event's `id` to discard duplicates.
 - Reconnect a dropped events connection and subscribe again. A connection lasts at
-  most 24 hours.
+  most 24 hours. Treat one that has stopped sending keep-alives as dropped (see
+  [Event Types](event-types.md#connecting)).
 - Ask the planner only for the fields and the number of itineraries you need.
 
 ## Changelog
