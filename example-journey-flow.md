@@ -136,7 +136,7 @@ curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: applicati
       "notification": true,
       "originKey": "GB|CRS|COV",
       "destinationKey": "GB|CRS|BHM",
-      "customData": "{\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdx…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"apiKeyId\":\"AbCdEfGhIjKl\"}"
+      "customData": "{\"bookingRef\":\"ABC123\",\"legId\":\"rO0ABXdx…\",\"tripId\":\"rail:W33938_P_2026-05-18_2026-12-11\",\"routeId\":\"rail:451961\",\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\"}"
     },
     "journeyStatus": [
       {
@@ -163,27 +163,25 @@ Here the train is expected twelve minutes late, from platform 3, arriving at pla
 
 ## Step 5: Receive events
 
-A minimal Node.js client (Node 22 or later, no dependencies):
+A minimal Node.js client (Node 22 or later, no dependencies). It asks the GraphQL API
+for your events channel, then subscribes to every journey registered with your keys:
 
 ```javascript
-const HOST = "staging-client-api.journey-alerts.com";
-const auth = { host: HOST, Authorization: `Bearer ${process.env.API_KEY}` };
-const header = encodeURIComponent(Buffer.from(JSON.stringify(auth)).toString("base64"));
+const GRAPHQL = "https://staging-client-api.journey-alerts.com/graphql";
+const EVENTS_HOST = "events.staging-client-api.journey-alerts.com";
+const auth = { host: EVENTS_HOST, Authorization: `Bearer ${process.env.API_KEY}` };
 
-const query = `subscription ($platform: String!, $channelId: String!) {
-  journeyEvents(platform: $platform, channelId: $channelId) {
-    id detailType time userId journeyId
-    journeyStatus {
-      originEstimatedDepartureTime originDepartureVariation originCancelled destinationCancelled
-      liveLegData { additionalData { origin destination trip } }
-      _createTriggerEvent
-    }
-  }
-}`;
-const variables = { platform: "webchat", channelId: "my-web-chat" };
+// Where your events are published.
+const answer = await fetch(GRAPHQL, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: auth.Authorization },
+  body: JSON.stringify({ query: "{ apiClient { eventsChannel } }" }),
+});
+const { eventsChannel } = (await answer.json()).data.apiClient;
 
+const header = Buffer.from(JSON.stringify(auth)).toString("base64url");
+const ws = new WebSocket(`wss://${EVENTS_HOST}/event/realtime`, ["aws-appsync-event-ws", `header-${header}`]);
 const seen = new Set();
-const ws = new WebSocket(`wss://${HOST}/graphql/realtime?header=${header}&payload=e30=`, "graphql-ws");
 
 ws.onopen = () => ws.send(JSON.stringify({ type: "connection_init" }));
 
@@ -191,27 +189,26 @@ ws.onmessage = ({ data }) => {
   const message = JSON.parse(data);
   switch (message.type) {
     case "connection_ack":
-      ws.send(JSON.stringify({
-        id: "1",
-        type: "start",
-        payload: { data: JSON.stringify({ query, variables }), extensions: { authorization: auth } },
-      }));
+      // Every journey created with your API keys. For one journey, end the channel
+      // with the part of its id before the "|" instead of the "*".
+      ws.send(JSON.stringify({ type: "subscribe", id: "1", channel: `${eventsChannel}/*`, authorization: auth }));
       break;
-    case "start_ack":
+    case "subscribe_success":
       console.log("subscribed");
       break;
     case "data": {
-      const event = message.payload.data.journeyEvents;
+      const event = JSON.parse(message.event);
       if (seen.has(event.id)) break;          // delivery is at least once
       seen.add(event.id);
-      const status = event.journeyStatus;
-      console.log(event.time, event.detailType, event.journeyId);
-      if (status?.originCancelled || status?.destinationCancelled) console.log("  cancelled");
-      else if (status?.originDepartureVariation > 0) console.log(`  ${status.originDepartureVariation} minutes late`);
+      const status = event.detail;
+      console.log(event.time, event["detail-type"], status.journeyId);
+      if (status.originCancelled || status.destinationCancelled) console.log("  cancelled");
+      else if (status.originDepartureVariation > 0) console.log(`  ${status.originDepartureVariation} minutes late`);
       break;
     }
-    case "error":
-      console.error("refused:", JSON.stringify(message.payload));
+    case "subscribe_error":
+    case "connection_error":
+      console.error("refused:", JSON.stringify(message.errors));
       break;
   }
 };
@@ -219,8 +216,10 @@ ws.onmessage = ({ data }) => {
 ws.onclose = () => console.log("closed: reconnect and subscribe again");
 ```
 
+Save it as `events.mjs` and run it with `API_KEY=… node events.mjs`.
+
 A real client should also reconnect when the connection drops or the keep-alive
-messages stop. See [Event Types](event-types.md) for what each `detailType` means.
+messages stop. See [Event Types](event-types.md) for what each `detail-type` means.
 
 ## Step 6: Manage the journey
 
@@ -252,6 +251,9 @@ curl -s $GRAPHQL -H "Authorization: Bearer $API_KEY" -H "Content-Type: applicati
 ```
 
 ## A regular journey
+
+> **Not available yet.** `createRegularJourney` currently answers with the error
+> `NOT_AVAILABLE`. This section shows how it will work.
 
 The same user travels from Coventry to Birmingham New Street at 08:05 on weekdays:
 

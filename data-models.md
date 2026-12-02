@@ -25,7 +25,7 @@ A one-off journey to register with `createJourney`.
 | `version` | String, required | `"2.1"` |
 | `region` | String, required | `GB`, `FR` or `DE` |
 | `service` | [JourneyServiceLegInput], required | The legs, in travel order |
-| `customData` | AWSJSON | A JSON object of string values, copied to every leg. For your own references |
+| `customData` | AWSJSON | A JSON object of string values, copied to every leg. For your own references. The names `apiKeyId` and `apiOwnerId` are reserved |
 | `userGUID`, `clickGUID`, `button_id` | String | Optional tracking values |
 
 ### JourneyServiceLegInput
@@ -56,11 +56,13 @@ A one-off journey to register with `createJourney`.
 | `tripId` | The planner's `trip.gtfsId`. Use it when you have no `legId` |
 | `routeId` | The planner's `route.gtfsId` |
 | `legReference`, `itineraryReference` | Your own references for the leg and the itinerary, if you have them. Returned on the leg's status |
-| anything else | Your own string values |
+| anything else | Your own string values. The names `apiKeyId` and `apiOwnerId` are reserved |
 
 ### RegularJourneyRequestInput
 
-A regular journey to register with `createRegularJourney`.
+A regular journey to register with `createRegularJourney`. Regular journeys are not
+switched on yet: see the
+[Integration Guide](api-integration-guide.md#regular-journeys).
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -98,7 +100,7 @@ One leg of a registered journey.
 | `isOutbound`, `isReturn` | Boolean | |
 | `schedule` | JourneySchedule | `scheduledDepartureDateTime` (ISO 8601), `time` (`HH:mm`), `departAtTime` |
 | `scheduledDepartureDateTime` | Number | |
-| `customData` | AWSJSON | The values given when registering, plus `apiKeyId` |
+| `customData` | AWSJSON | The values given when registering, plus `apiKeyId` and `apiOwnerId`, which record the key that registered the journey and whose it is |
 | `regularity` | [Boolean] | Regular journeys: seven flags, Monday first |
 | `regularityDays`, `regularityTime` | String | Regular journeys |
 | `dateCreated`, `lastModified` | Number | |
@@ -171,11 +173,17 @@ Returned by `locations`.
 `LocationInput`: `codes` (required), `codeType` (required), `codeOnly` (`"true"` or
 `"false"`), `language`, `region`.
 
-## JourneyEvent
+## Events
 
-See [Event Types](event-types.md#the-event).
+Events are not part of the GraphQL schema. See [Event Types](event-types.md#the-event).
 
 ## ApiClient
 
-Returned by `apiClient`: `keyId`, `clientId`, and `channels`, a list of
-`{ platform, channelId }`.
+Returned by `apiClient`:
+
+| Field | Description |
+|-------|-------------|
+| `keyId` | The id of the key in use. Not a secret |
+| `clientId` | Your client id |
+| `channels` | The `{ platform, channelId }` pairs the key may register journeys on |
+| `eventsChannel` | Where your journeys' events are published. See [Event Types](event-types.md#subscribing) |

@@ -13,6 +13,7 @@ sequenceDiagram
     participant Y as Your system
     participant P as Journey planner
     participant A as GraphQL API
+    participant E as Events endpoint
 
     U->>Y: Where and when they want to travel
     Y->>P: planConnection query
@@ -22,8 +23,8 @@ sequenceDiagram
     Y->>A: createJourney with the chosen legs
     A-->>Y: The id of each leg
     Note over A,U: Journey Alerts monitors the journey and messages the user on your channel
-    Y->>A: journeyEvents subscription (optional)
-    A-->>Y: Events as they happen
+    Y->>E: Subscribe to your events channel (optional)
+    E-->>Y: Events as they happen
     Y->>A: journeyStatus (optional, at any time)
     A-->>Y: Live status of each leg
 ```
@@ -38,6 +39,7 @@ sequenceDiagram
     participant Y as Your system
     participant P as Journey planner
     participant A as GraphQL API
+    participant E as Events endpoint
 
     Y->>A: locations (if you need to resolve your stop codes)
     A-->>Y: The stops
@@ -48,8 +50,8 @@ sequenceDiagram
     Y->>A: createJourney
     A-->>Y: The id of each leg
     Note over A: Journey Alerts monitors the journey and messages the user on your channel
-    Y->>A: journeyEvents subscription (optional)
-    A-->>Y: Events as they happen
+    Y->>E: Subscribe to your events channel (optional)
+    E-->>Y: Events as they happen
 ```
 
 ## Managing a journey
@@ -59,7 +61,7 @@ At any point after registering:
 ```mermaid
 flowchart LR
     R[Registered journey] --> N[updateJourneyNotification<br/>notifications off, paused or on]
-    R --> G[updateRegularJourney<br/>days and time of a regular journey]
+    R --> G[updateRegularJourney<br/>days and time of a regular journey<br/>not yet available]
     R --> D[deleteJourney<br/>stop monitoring]
     R --> O[updateUserOptOut<br/>all of a user's journeys]
 ```

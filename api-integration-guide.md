@@ -2,12 +2,13 @@
 
 ## Overview
 
-There are two endpoints, used with the same API key.
+There are three endpoints, used with the same API key.
 
 | Endpoint | What it is for |
 |----------|----------------|
-| **GraphQL API** | Registering journeys, reading their live status, managing them, looking up stops, and receiving events |
+| **GraphQL API** | Registering journeys, reading their live status, managing them, and looking up stops |
 | **Journey planner** | Planning journeys and reading departure boards. This is an [OpenTripPlanner](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/) GraphQL endpoint |
+| **Events** | Receiving your journeys' events as they happen, over a WebSocket |
 
 The addresses are in the [README](README.md#endpoints). The examples here use the test
 environment.
@@ -33,8 +34,10 @@ Authorization: Bearer YOUR_API_KEY
 
 - Keys beginning `ja_test_` work in the test environment only. Keys beginning
   `ja_live_` work in production only.
-- A key is issued for particular **channels** (see below). It can only create and
-  manage journeys on those.
+- A key is issued for particular **channels** (see below). It can only register
+  journeys on those.
+- A key can read, manage and receive events for the journeys **registered with your
+  API keys**, and no others (see [Your journeys](#your-journeys)).
 - Keep keys on your servers. Do not put one in a mobile app or a web page.
 - A request without a valid key gets HTTP `401`.
 
@@ -46,6 +49,7 @@ Authorization: Bearer YOUR_API_KEY
     keyId
     clientId
     channels { platform channelId }
+    eventsChannel
   }
 }
 ```
@@ -58,8 +62,20 @@ A journey is registered on a messaging **platform** (for example `whatsapp`, `we
 or `facebook`) and a **channel** on it: your WhatsApp sender, your web chat, your
 Facebook page. Journey Alerts sends the user their journey updates there.
 
-Your key lists the platform and channel pairs you may use. Every operation is limited
-to journeys on those.
+Your key lists the platform and channel pairs you may register journeys on.
+
+### Your journeys
+
+Once a journey is registered, it can be read, managed and followed only with the API
+keys of the person who registered it:
+
+- Keys are issued to a named user. If you hold several keys, they all see the journeys
+  registered with any of them. A replacement for a lost key carries on where the old
+  one left off.
+- Keys issued to someone else do not see your journeys, even for the same organisation
+  and the same channel. To your key, their journeys do not exist, and the reverse.
+- Journeys that were not registered through this API, for example by a user directly
+  in your WhatsApp channel, are not visible through it.
 
 ### User
 
@@ -74,6 +90,7 @@ When you register a journey you identify the user by their address on the channe
 
 Journey Alerts finds or creates the user and gives them a `userId`. You will see it on
 every journey you read, and you need it for `userJourneys` and `updateUserOptOut`.
+`userJourneys` lists only the journeys you registered for that user.
 
 **Consent.** Registering a journey causes Journey Alerts to send messages to that user
 on the channel. Only register journeys for users who have agreed to receive them.
@@ -261,7 +278,9 @@ Notes:
 - You may add your own string values to `customData`, on the journey or on a leg's
   `schedule` entry. They are stored with the journey and returned with it and with its
   events. Use this for your own references, such as a booking id.
-- The journey's `customData` also gets `apiKeyId`, the id of the key that created it.
+- The journey's `customData` also gets `apiKeyId` and `apiOwnerId`, which record the
+  key that registered it and whose it is. Those two names are reserved: values you
+  give under them are replaced.
 - Leave walking and other non-public-transport legs out.
 
 The result is the id of each leg created, in order:
@@ -280,6 +299,9 @@ departure time of each leg. To have each leg matched to a specific service, find
 the planner first and include its `legId` or `tripId`, as above.
 
 ### Regular journeys
+
+> **Not available yet.** `createRegularJourney` currently answers with the error
+> `NOT_AVAILABLE`. What follows describes how it will work.
 
 A regular journey is one the user makes on chosen days of the week, at the same time.
 Journey Alerts checks it ahead of each occasion.
@@ -404,25 +426,29 @@ delay in minutes, cancellations, and details such as platforms. See
 
 `muteUntil` and `startTime` are seconds since 1 January 1970 UTC.
 
+`updateUserOptOut` affects every active journey the user has. It is refused, as
+`NOT_FOUND`, unless all of them were registered with your API keys.
+
 ## Events
 
-To receive a journey's events as they happen, open the `journeyEvents` subscription:
+Your journeys' events are published on your **events channel**, which `apiClient`
+gives you as `eventsChannel`. Connect to the events endpoint with your key and
+subscribe to:
 
-```graphql
-subscription {
-  journeyEvents(platform: "whatsapp", channelId: "YOUR_CHANNEL_ID") {
-    id
-    detailType
-    time
-    userId
-    journeyId
-    journeyStatus {
-      originEstimatedDepartureTime
-      originDepartureVariation
-      originCancelled
-      liveLegData { additionalData { origin destination trip } }
-    }
-  }
+| Channel | You receive |
+|---------|-------------|
+| `{eventsChannel}/*` | The events of every journey registered with your API keys |
+| `{eventsChannel}/{journey}` | One journey's events. `{journey}` is the part of a leg's id before the `\|` |
+
+Each event is a JSON object:
+
+```json
+{
+  "id": "f1c2…",
+  "source": "com.journey-alerts.nowandnext.realtime",
+  "detail-type": "legdepart_realtime",
+  "time": "2026-12-02T08:41:07Z",
+  "detail": { "journeyId": "11111111-…|66666666-…", "originDepartureVariation": 12, "…": "…" }
 }
 ```
 
@@ -444,13 +470,15 @@ GraphQL API errors are returned in `errors`, with a code in `errorType`:
 | `errorType` | Meaning |
 |-------------|---------|
 | `BAD_REQUEST` | An argument is missing or not valid |
-| `FORBIDDEN` | Your key may not use that platform and channel |
-| `NOT_FOUND` | No such journey or user on a channel your key may use |
+| `FORBIDDEN` | Your key may not register journeys on that platform and channel |
+| `NOT_FOUND` | No such journey or user among those registered with your API keys |
+| `NOT_AVAILABLE` | The operation is not switched on yet (regular journeys) |
 | `RATE_LIMITED` | Too many requests. Wait and try again |
 | `UPSTREAM_UNAVAILABLE` | Temporarily unavailable. Try again |
 | `INTERNAL` | Something went wrong on our side |
 
-A missing or invalid key is HTTP `401` with `UnauthorizedException`.
+A missing or invalid key is HTTP `401` with `UnauthorizedException`. The events
+endpoint refuses a connection or a subscription with `UnauthorizedException` too.
 
 The journey planner returns the planner's own answers, including its own GraphQL
 errors. Requests the endpoint itself refuses are JSON in the same shape, with the code
@@ -473,7 +501,8 @@ Each key has a budget per minute, 120 units unless agreed otherwise:
 - Register a journey soon after planning it. A planner leg id stops being valid when
   timetables are updated.
 - Delivery of events is at least once. Use the event's `id` to discard duplicates.
-- Reconnect a dropped events connection and subscribe again.
+- Reconnect a dropped events connection and subscribe again. A connection lasts at
+  most 24 hours.
 - Ask the planner only for the fields and the number of itineraries you need.
 
 ## Changelog
