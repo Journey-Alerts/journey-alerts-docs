@@ -107,6 +107,11 @@ Registering does not itself send a message. The user's first message is the jour
 next scheduled update (see [Event Types](event-types.md#events-at-set-points-in-a-journey)),
 so tell them yourself that they are signed up.
 
+The user is messaged exactly as if they had registered the journey themselves on that
+channel. As well as updates about the journey, that includes Journey Alerts' own
+follow-ups: for example, after they arrive, an invitation to set up a regular journey.
+Let your users know to expect these.
+
 ### Journey and legs
 
 A journey is one or more **legs**, each a single service between two stops. Every leg
