@@ -1,0 +1,121 @@
+# Step 1: Getting access
+
+Every request to the API carries an API key. This page explains how to get one, what comes with it, and how to check that it works.
+
+## Ask for a key
+
+API keys are issued by Journey Alerts on request. Write to api-support@journey-alerts.com with:
+
+| What we need | Why |
+|--------------|-----|
+| Your organisation | So that the key is set up for the right account |
+| The name and email address of the person the key is for | A key belongs to one named person, who is responsible for it |
+| Which environment you want: test, production, or both | Each environment has its own keys |
+| The messaging channels you will register journeys on | A key can only register journeys on the channels it has been given. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
+| Roughly how many requests a minute you expect | Each key has a rate limit |
+
+You will receive, for each environment:
+
+| What you get | Example | Used for |
+|--------------|---------|----------|
+| An API key | Begins `ja_test_` (test) or `ja_live_` (production) | The `Authorization` header of every request |
+| Your client id | `1234` | Information only. It is returned by `apiClient` |
+| One or more platform and channel pairs | `whatsapp` and a channel id | The `platform` and `channelId` arguments when you register a journey |
+
+The key is shown to you once and cannot be recovered. If you lose it, ask for a new one.
+
+> **Coming later.** You will be able to create and revoke your own keys by signing in to Journey Alerts. Until then, keys are issued by hand as described here.
+
+## Environments
+
+| | Test | Production |
+|---|---|---|
+| Keys begin | `ja_test_` | `ja_live_` |
+| GraphQL API | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` |
+| Journey planner API | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
+| Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
+| Journeys are monitored | No | Yes |
+| Users are messaged | No | Yes |
+| Events are produced | No | Yes |
+
+A test key does not work in production, and a production key does not work in test.
+
+**Use the test environment to build your integration.** You can plan journeys, register them, read their status and manage them, and nobody is messaged. Journeys registered there are not monitored, so they produce no messages and no events.
+
+**Use production to see messages and events.** Register a journey for your own phone number, on your own channel, before you register one for a customer.
+
+## Send the key with every request
+
+Put the key in the `Authorization` header, after the word `Bearer`:
+
+```
+Authorization: Bearer YOUR_API_KEY
+```
+
+The same header is used for all three endpoints.
+
+## Check that your key works
+
+The `apiClient` query describes the key you are using. It is the simplest request there is, so it makes a good first test.
+
+The GraphQL API takes a `POST` request whose body is JSON with two members: `query`, the GraphQL operation as a string, and (when the operation has variables) `variables`.
+
+```bash
+curl https://staging-client-api.journey-alerts.com/graphql \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"query": "{ apiClient { keyId clientId channels { platform channelId } eventsChannel } }"}'
+```
+
+The response:
+
+```json
+{
+  "data": {
+    "apiClient": {
+      "keyId": "AbCdEfGhIjKl",
+      "clientId": "1234",
+      "channels": [
+        {
+          "platform": "whatsapp",
+          "channelId": "YOUR_CHANNEL_ID"
+        }
+      ],
+      "eventsChannel": "/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01"
+    }
+  }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `keyId` | The public id of your key. It is not a secret, and is safe to quote when you contact support |
+| `clientId` | Your client id |
+| `channels` | The platform and channel pairs you may register journeys on |
+| `eventsChannel` | Where your journeys' events are published. You will use it in [step 5](05-following-a-journey.md#receiving-events) |
+
+If the key is missing or wrong, the response has HTTP status `401`:
+
+```json
+{
+  "errors": [
+    {
+      "errorType": "UnauthorizedException",
+      "message": "You are not authorized to make this call."
+    }
+  ]
+}
+```
+
+## Looking after your key
+
+- **Keep it on your servers.** Never put a key in a mobile app, a web page, or anything else that is sent to a user's device.
+- **Keep it out of source control**, tickets and chat. Load it from your secrets store or an environment variable.
+- **If a key may have been exposed, tell us straight away.** We will revoke it and issue a new one.
+- **A replacement key carries on where the old one left off.** Keys issued to the same person see the same journeys. See [Your journeys](02-key-concepts.md#your-journeys).
+
+## Rate limits
+
+Each key has a budget of requests per minute. If you exceed it, requests are refused until the next minute starts. The details are in [Errors and limits](../reference/errors-and-limits.md#rate-limits).
+
+Next: [Key concepts](02-key-concepts.md)

@@ -1,57 +1,60 @@
 # Journey Alerts Client API
 
-Documentation for developers integrating with the Journey Alerts platform.
+The Journey Alerts Client API lets your systems register journeys for your users. Journey Alerts then monitors each journey and keeps the user informed, on a messaging channel you provide, from before they set off until after they arrive.
 
 With an API key you can:
 
-- plan journeys with realtime information, in Great Britain, France and Germany
-- register a journey for one of your users, so that Journey Alerts monitors it and
-  keeps the user informed on your messaging channel
+- find stops, plan journeys and read departure boards, with live information
+- register a journey for one of your users, once or as a regular journey on chosen days of the week
 - read a journey's live status
-- mute or delete a journey, and opt a user out
-- receive the journey's events as they happen
+- receive a journey's events as they happen
+- pause, change or stop a journey's notifications
 
-**Status: beta.** The test environment is live. Production is not yet available.
-Regular journeys (the same journey on chosen days of the week) are documented but not
-yet switched on.
+```mermaid
+flowchart LR
+    Y[Your system]
+    P[Journey planner API]
+    G[GraphQL API]
+    M((Journey Alerts<br/>monitors<br/>the journey))
+    E[Events API]
+    U[Your user]
+
+    Y -- "1. find a journey" --> P
+    Y -- "2. register it" --> G
+    G --> M
+    M -- "3. events" --> E
+    E -- "as they happen" --> Y
+    M -- "3. messages on your channel" --> U
+```
+
+## How this documentation is organised
+
+| | What it is | Start here |
+|---|---|---|
+| **Guides** | Step-by-step instructions, with complete examples, for each stage of an integration | [Integration guide](guides/README.md) |
+| **Reference** | Every operation, argument, type and field, for looking things up | [API reference](reference/README.md) |
+| **Examples** | Two scripts you can run: one that receives events, and one that plans, registers and follows a journey | [Complete example](guides/07-complete-example.md), [`examples/`](examples) |
+
+If you are new to the API, read the guides in order. They take about half an hour.
 
 ## Endpoints
 
-| | Test | Production |
-|---|---|---|
-| GraphQL API | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` (not yet available) |
-| Events (WebSocket) | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` (not yet available) |
-| Journey planner | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` (not yet available) |
+There are three endpoints. All three use the same API key.
 
-Every request carries your API key:
+| Endpoint | Test | Production |
+|----------|------|------------|
+| GraphQL API | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` |
+| Journey planner API | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
+| Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
+
+Every request carries your key:
 
 ```
 Authorization: Bearer YOUR_API_KEY
 ```
 
-Check that a key works:
-
-```bash
-curl https://staging-client-api.journey-alerts.com/graphql \
-  -H "Authorization: Bearer $API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"query":"{ apiClient { keyId clientId channels { platform channelId } eventsChannel } }"}'
-```
-
-## Documentation
-
-- [API Integration Guide](api-integration-guide.md): authentication, concepts and every operation
-- [Integration Flow Diagram](integration-flow-diagram.md): the three ways to integrate, at a glance
-- [Example Journey Flow](example-journey-flow.md): a worked example from plan to events
-- [Data Models](data-models.md): the fields of every type
-- [Event Types](event-types.md): the events, and how to receive them
-
-The GraphQL schema itself can be read from the API by introspection, with any GraphQL
-tool, using your key.
+To get a key, see [Getting access](guides/01-getting-access.md).
 
 ## Support
 
-For help with an integration, or to request an API key, contact
-api-support@journey-alerts.com.
-
-Last updated: December 2026
+For help with an integration, or to ask for an API key, contact api-support@journey-alerts.com.
