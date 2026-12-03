@@ -1031,7 +1031,7 @@ A piece of live information about a service, or about a service at one of its st
 | Field | Type | Description |
 |-------|------|-------------|
 | `alertHeaderText` | `String` | The kind of alert, for example `platform`. See the next table |
-| `alertDescriptionText(language: String)` | `String!` | The alert's value. Its form depends on the kind. Always give `language`, for example `"en"`, to choose the language of a reason. Without it, or with a language the reason is not published in, the language is whichever the planner picks, which is not necessarily English |
+| `alertDescriptionText(language: String)` | `String!` | The alert's value. Its form depends on the kind. Always give `language`, for example `"en"`: without it, the language of a reason may not be the one you expect |
 | `effectiveStartDate`, `effectiveEndDate` | `Long` | When the alert applies from and to, in seconds since 1 January 1970 UTC. The end can be `null` |
 | `alertSeverityLevel` | `AlertSeverityLevelType` | `INFO`, `WARNING`, `SEVERE` or `UNKNOWN_SEVERITY` |
 | `alertCause`, `alertEffect` | `AlertCauseType`, `AlertEffectType` | The cause and the effect, where they are known |

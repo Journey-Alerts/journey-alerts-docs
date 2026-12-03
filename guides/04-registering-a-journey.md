@@ -181,7 +181,7 @@ curl https://staging-client-api.journey-alerts.com/graphql \
 }
 ```
 
-The result is a list with one **leg id** for each leg that was registered, in travelling order. A leg id is in two parts joined by a `|`: the journey id, which all the legs of the journey share, and the leg's own part ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)). This journey has one leg, so there is one leg id.
+The result is a list with one **leg id** for each leg that was registered. A leg id is in two parts joined by a `|`: the journey id, which all the legs of the journey share, and the leg's own part ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)). This journey has one leg, so there is one leg id.
 
 **Keep these ids.** You need one of them for every later operation on the journey.
 
@@ -249,7 +249,7 @@ A multi-leg journey is registered in the same way, with one `service` entry for 
 }
 ```
 
-The response has one leg id for each leg. Both begin with the same journey id, `33333333-4444-4555-8666-777777777777`, the part before the `|`:
+The response has one leg id for each leg. Both begin with the same journey id, `33333333-4444-4555-8666-777777777777`, the part before the `|`. **The leg ids are not necessarily in travelling order**, so do not assume that the first is the first leg. To find out which leg an id belongs to, read the legs back and look at `legIndex` ([Reading every leg of a multi-leg journey](#reading-every-leg-of-a-multi-leg-journey)).
 
 ```json
 {
@@ -652,7 +652,7 @@ query ($userId: ID!, $journeyId: ID) {
 
 The legs are not returned in any particular order. Use `legIndex` to put them in travelling order.
 
-A journey's live status is also read for all of its legs at once. See [step 5](05-following-a-journey.md#reading-live-status).
+A journey's live status can be read for all of its legs at once in the same way, with the journey id and the `userId`. See [step 5](05-following-a-journey.md#reading-live-status).
 
 ## If it goes wrong
 

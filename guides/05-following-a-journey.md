@@ -15,9 +15,16 @@ Neither depends on Journey Alerts' messaging. Whether or not Journey Alerts mess
 
 ## Reading live status
 
-The `journeyStatus` query returns the live status of **every leg** of a journey, in travelling order.
+The `journeyStatus` query returns the live status of a journey's legs. What you give it decides which legs you get ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)):
 
-Give it a leg id: the whole `journeyId` value of any one of the journey's legs, with both parts, as returned when the journey was registered ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)). It does not matter which leg's id you give. The answer always covers all of them. The journey id on its own, without a leg's part after the `|`, is not accepted.
+| Give | You get |
+|------|---------|
+| A **leg id** in `journeyId`: the whole value, with both parts, as returned when the journey was registered | The status of that one leg |
+| A **journey id** in `journeyId` (the part of a leg id before the `\|`), and the user's id in `userId` | The status of every leg of the journey, in travelling order |
+
+The `userId` is on every leg you read with the `journey` query ([step 4](04-registering-a-journey.md#checking-what-you-registered)). A journey id without a `userId` is refused, with the error `BAD_REQUEST`.
+
+### One leg
 
 ```graphql
 query ($id: ID!) {
@@ -51,7 +58,16 @@ query ($id: ID!) {
     trigger { journeyId legIndex isFinalLeg platform channelId notification customData }
     _updated
     _createTriggerEvent
-    _updatedDiff
+    _updatedDiff {
+      eventType
+      timedEvent
+      _updated
+      _updatedDateTime
+      _createTriggerEvent
+      _triggerReason
+      _triggerDecision
+      _updatedDiff
+    }
   }
 }
 ```
@@ -60,7 +76,7 @@ query ($id: ID!) {
 { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
 ```
 
-The response is a list with one status for each leg. This journey has one leg. This is its status a few minutes before it leaves: the train is on time and its platforms have been announced.
+The response is a list holding that leg's status. This is the status a few minutes before the leg leaves: the train is on time and its platforms have been announced.
 
 ```json
 {
@@ -118,12 +134,118 @@ The response is a list with one status for each leg. This journey has one leg. T
         },
         "_updated": 1796288473,
         "_createTriggerEvent": true,
-        "_updatedDiff": "[{\"eventType\":\"legdepart\",\"timedEvent\":true,\"_updated\":1796288473,\"_updatedDateTime\":\"2026-12-03T09:01:13+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"realtimeDepartureDateTime\":1796288760,\"originDelayed\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"destinationDelayed\":false,\"originCancelled\":false,\"destinationArrivalVariation\":0,\"destinationCancelled\":false,\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"originDepartureVariation\":0}},{\"eventType\":\"journeydepart\",\"timedEvent\":true,\"_updated\":1796286972,\"_updatedDateTime\":\"2026-12-03T08:36:12+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}},{\"eventType\":\"journeycreate\",\"timedEvent\":true,\"_updated\":1796286065,\"_createTriggerEvent\":true,\"_updatedDiff\":{}}]"
+        "_updatedDiff": [
+          {
+            "eventType": "legdepart",
+            "timedEvent": true,
+            "_updated": 1796288473,
+            "_updatedDateTime": "2026-12-03T09:01:13+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{\"realtimeDepartureDateTime\":1796288760,\"originDelayed\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"destinationDelayed\":false,\"originCancelled\":false,\"destinationArrivalVariation\":0,\"destinationCancelled\":false,\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"originDepartureVariation\":0}"
+          },
+          {
+            "eventType": "journeydepart",
+            "timedEvent": true,
+            "_updated": 1796286972,
+            "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}"
+          },
+          {
+            "eventType": "journeycreate",
+            "timedEvent": true,
+            "_updated": 1796286065,
+            "_updatedDateTime": null,
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{}"
+          }
+        ]
       }
     ]
   }
 }
 ```
+
+### Every leg of a journey
+
+To read every leg of a multi-leg journey in one request, give the journey id and the `userId`. The fields you can ask for are the same. This reads the multi-leg journey registered in [step 4](04-registering-a-journey.md#a-multi-leg-journey), whose leg ids both begin `33333333-4444-4555-8666-777777777777`:
+
+```graphql
+query ($journeyId: ID!, $userId: ID) {
+  journeyStatus(journeyId: $journeyId, userId: $userId) {
+    journeyId
+    tripId
+    originKey
+    originDepartureTime
+    originEstimatedDepartureTime
+    originDepartureVariation
+    originCancelled
+    destinationKey
+    destinationArrivalTime
+    destinationEstimatedArrivalTime
+    destinationArrivalVariation
+    destinationCancelled
+    trigger { legIndex isFinalLeg }
+  }
+}
+```
+
+```json
+{ "journeyId": "33333333-4444-4555-8666-777777777777", "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }
+```
+
+```json
+{
+  "data": {
+    "journeyStatus": [
+      {
+        "journeyId": "33333333-4444-4555-8666-777777777777|88888888-9999-4aaa-8bbb-222222222222",
+        "tripId": "GB|rail:W34260_P_2026-05-18_2026-12-11",
+        "originKey": "GB|GTFS|RAIL:COVNTRY",
+        "originDepartureTime": "2026-12-03T09:27:00+00:00",
+        "originEstimatedDepartureTime": "2026-12-03T09:27:00+00:00",
+        "originDepartureVariation": 0.0,
+        "originCancelled": false,
+        "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+        "destinationArrivalTime": "2026-12-03T09:48:00+00:00",
+        "destinationEstimatedArrivalTime": "2026-12-03T09:48:00+00:00",
+        "destinationArrivalVariation": 0.0,
+        "destinationCancelled": false,
+        "trigger": {
+          "legIndex": 0,
+          "isFinalLeg": false
+        }
+      },
+      {
+        "journeyId": "33333333-4444-4555-8666-777777777777|99999999-aaaa-4bbb-8ccc-333333333333",
+        "tripId": "GB|rail:C16990_P_2026-05-18_2026-12-11",
+        "originKey": "GB|GTFS|RAIL:BHAMNWS",
+        "originDepartureTime": "2026-12-03T09:52:00+00:00",
+        "originEstimatedDepartureTime": "2026-12-03T09:52:00+00:00",
+        "originDepartureVariation": 0.0,
+        "originCancelled": false,
+        "destinationKey": "GB|GTFS|RAIL:SHRWBY",
+        "destinationArrivalTime": "2026-12-03T10:56:00+00:00",
+        "destinationEstimatedArrivalTime": "2026-12-03T10:56:00+00:00",
+        "destinationArrivalVariation": 0.0,
+        "destinationCancelled": false,
+        "trigger": {
+          "legIndex": 1,
+          "isFinalLeg": true
+        }
+      }
+    ]
+  }
+}
+```
+
+The statuses are in travelling order. A journey that has been removed cannot be read this way: use a leg id.
 
 ### Reading a status
 
@@ -137,11 +259,11 @@ The response is a list with one status for each leg. This journey has one leg. T
 | Whether it is delayed by an unknown amount | `originDelayed`, `destinationDelayed`: `true` when the departure, or the arrival, has been reported as delayed without saying by how long. A delay of known length shows in the variation instead, and these stay `false` |
 | Whether it is cancelled | `originCancelled`, `destinationCancelled` |
 | The platform, the number of carriages, and the reasons for a delay or cancellation | `liveLegData.additionalData`. See [Platforms, carriages and reasons](#platforms-carriages-and-reasons) |
-| The leg as you registered it, with your own `customData` | `trigger` |
+| The leg as you registered it, with its position in the journey (`legIndex`) and your own `customData` | `trigger` |
 | When the status last changed | `_updated`, in seconds since 1 January 1970 UTC |
 | Everything that has happened to the leg so far | `_updatedDiff`. See [Catching up on missed events](#catching-up-on-missed-events) |
 
-This is what the same status looks like at 08:50 on a morning when the train is running twelve minutes late, and a reason has been given:
+This is what the status of the same leg looks like at 08:50 on a morning when the train is running twelve minutes late, and a reason has been given:
 
 ```json
 {
@@ -199,7 +321,48 @@ This is what the same status looks like at 08:50 on a morning when the train is 
         },
         "_updated": 1796287705,
         "_createTriggerEvent": true,
-        "_updatedDiff": "[{\"eventType\":\"legdepart_realtime\",\"timedEvent\":false,\"_updated\":1796287705,\"_updatedDateTime\":\"2026-12-03T08:48:25+00:00\",\"_createTriggerEvent\":true,\"_triggerReason\":\"Disruption reason published\",\"_triggerDecision\":\"Triggered — first reason received for this disruption\",\"_updatedDiff\":{\"liveLegData\":{\"additionalData\":{\"trip\":{\"delay_reason\":\"{\\\"version\\\":\\\"1.0\\\",\\\"source\\\":\\\"DARWIN\\\",\\\"summary\\\":\\\"This service has been delayed by a fault with the signalling system\\\"}\"}}}}},{\"eventType\":\"legdepart_realtime\",\"timedEvent\":false,\"_updated\":1796287700,\"_updatedDateTime\":\"2026-12-03T08:48:20+00:00\",\"_createTriggerEvent\":true,\"_triggerReason\":\"Train running 12 min late\",\"_triggerDecision\":\"Triggered — first departure delay reported\",\"_updatedDiff\":{\"originDepartureVariation\":12,\"originEstimatedDepartureTime\":\"2026-12-03T09:18:00+00:00\",\"realtimeDepartureDateTime\":1796289480,\"destinationArrivalVariation\":12,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:39:00+00:00\",\"realtimeArrivalDateTime\":1796290740}},{\"eventType\":\"journeydepart\",\"timedEvent\":true,\"_updated\":1796286972,\"_updatedDateTime\":\"2026-12-03T08:36:12+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}},{\"eventType\":\"journeycreate\",\"timedEvent\":true,\"_updated\":1796286065,\"_createTriggerEvent\":true,\"_updatedDiff\":{}}]"
+        "_updatedDiff": [
+          {
+            "eventType": "legdepart_realtime",
+            "timedEvent": false,
+            "_updated": 1796287705,
+            "_updatedDateTime": "2026-12-03T08:48:25+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": "Disruption reason published",
+            "_triggerDecision": "Triggered — first reason received for this disruption",
+            "_updatedDiff": "{\"liveLegData\":{\"additionalData\":{\"trip\":{\"delay_reason\":\"{\\\"version\\\":\\\"1.0\\\",\\\"source\\\":\\\"DARWIN\\\",\\\"summary\\\":\\\"This service has been delayed by a fault with the signalling system\\\"}\"}}}}"
+          },
+          {
+            "eventType": "legdepart_realtime",
+            "timedEvent": false,
+            "_updated": 1796287700,
+            "_updatedDateTime": "2026-12-03T08:48:20+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": "Train running 12 min late",
+            "_triggerDecision": "Triggered — first departure delay reported",
+            "_updatedDiff": "{\"originDepartureVariation\":12,\"originEstimatedDepartureTime\":\"2026-12-03T09:18:00+00:00\",\"realtimeDepartureDateTime\":1796289480,\"destinationArrivalVariation\":12,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:39:00+00:00\",\"realtimeArrivalDateTime\":1796290740}"
+          },
+          {
+            "eventType": "journeydepart",
+            "timedEvent": true,
+            "_updated": 1796286972,
+            "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}"
+          },
+          {
+            "eventType": "journeycreate",
+            "timedEvent": true,
+            "_updated": 1796286065,
+            "_updatedDateTime": null,
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{}"
+          }
+        ]
       }
     ]
   }
@@ -218,7 +381,7 @@ Note that `originDelayed` is `false`: the delay is of known length, so it is in 
 | `destination` | The stop where the leg ends |
 | `trip` | The service as a whole, and the other stops it calls at |
 
-In the GraphQL API each part is a string containing a JSON object, so parse it. The names in the object say what kind of information it is. These are the ones you are most likely to meet:
+In the GraphQL API each part is a string containing a JSON object, so parse it. In an event each part is the object itself. The names in the object say what kind of information it is. These are the ones you are most likely to meet:
 
 | Name | Value | Meaning |
 |------|-------|---------|
@@ -669,7 +832,7 @@ When live information changes there are further events between these, such as `l
 
 Events are delivered only while you are subscribed. An event produced while you are disconnected is not sent to you later. Nothing is lost, though, because **every leg's status keeps its own history**, in `_updatedDiff`: a list with one entry for every change to the leg, newest first. Each event about the leg has an entry there, so you can replay the ones you missed.
 
-In an event, `_updatedDiff` is a list. In the GraphQL API it is a string containing that list as JSON, so parse it. This is the `_updatedDiff` of the late-running status in [Reading a status](#reading-a-status), parsed:
+`_updatedDiff` is a list, both in an event and in the answer to `journeyStatus`. The one difference is each entry's own inner `_updatedDiff`, which holds the fields that changed: in an event it is a JSON object, and in the GraphQL API it is a string containing that object as JSON, so parse it. This is the history of the late-running status in [Reading a status](#reading-a-status), with each inner `_updatedDiff` parsed:
 
 ```json
 [
@@ -756,15 +919,14 @@ Reading from the bottom, the oldest first: the journey was registered at 08:21, 
 | `_createTriggerEvent` | `true` when the change produced an event. `false` when the change was recorded without one, for example a small change to a delay soon after the last event |
 | `_updated`, `_updatedDateTime` | When the change happened, in seconds since 1 January 1970 UTC and as a date and time. The event's own `detail._updated` has the same value |
 | `timedEvent` | `true` for a set point in the journey, such as `legdepart`. `false` for a change in live information |
-| `_updatedDiff` | The fields of the status that changed, with their new values. For a set point in the journey, the main fields as they stood at that moment |
+| `_updatedDiff` | The fields of the status that changed, with their new values: only those, so it is different for each entry. For a set point in the journey, the main fields as they stood at that moment |
 | `_triggerReason`, `_triggerDecision` | On changes in live information: a sentence saying what was noticed, and a sentence saying why it did or did not produce an event |
 
 To catch up after a gap:
 
-1. Read `journeyStatus` for each journey you are following. One request returns every leg.
-2. Parse each leg's `_updatedDiff`.
-3. Keep the entries where `_createTriggerEvent` is `true` and `_updated` is later than the last event you handled for that leg.
-4. Handle them oldest first, as you would have handled the events. `eventType` says which event it was, and the inner `_updatedDiff` says what changed. The status itself gives the leg's current values.
+1. Read `journeyStatus` for each journey you are following, asking for `_updatedDiff` and its members. With the journey id and the `userId`, one request returns every leg.
+2. From each leg's `_updatedDiff`, keep the entries where `_createTriggerEvent` is `true` and `_updated` is later than the last event you handled for that leg.
+3. Handle them oldest first, as you would have handled the events. `eventType` says which event it was, and the inner `_updatedDiff`, once parsed, says what changed. The status itself gives the leg's current values.
 
 Two things to bear in mind:
 

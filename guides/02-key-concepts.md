@@ -100,7 +100,8 @@ Which of the two to give, and what the operation then applies to:
 | Where | Give | Applies to |
 |-------|------|------------|
 | `journey` | A leg id | That leg only |
-| `journeyStatus` | The leg id of any leg of the journey | Every leg of the journey |
+| `journeyStatus` | A leg id | That leg only |
+| `journeyStatus` | A journey id, together with the user's `userId` | Every leg of the journey |
 | `updateJourneyNotification`, `deleteJourney` | The leg id of any leg of the journey | Every leg of the journey |
 | `updateRegularJourney` | A leg id | That leg only |
 | `userJourneys`, in its optional `journeyId` argument | A journey id, or a leg id | Every leg of the journey |

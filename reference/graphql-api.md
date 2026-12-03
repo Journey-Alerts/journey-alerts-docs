@@ -17,7 +17,7 @@ The schema can also be read from the endpoint by introspection, with any GraphQL
 | [`apiClient`](#apiclient) | The API key in use and what it may do |
 | [`journey`](#journey) | One leg of a journey, by its leg id |
 | [`userJourneys`](#userjourneys) | The legs of a user's active journeys, or of one of them |
-| [`journeyStatus`](#journeystatus) | The live status of every leg of a journey |
+| [`journeyStatus`](#journeystatus) | The live status of one leg, or of every leg of a journey |
 | [`locations`](#locations) | Stops, looked up by code |
 
 | Mutations | |
@@ -43,7 +43,8 @@ Several operations take a `journeyId`. Two different values are meant by it, and
 | Operation | Takes | Applies to |
 |-----------|-------|------------|
 | [`journey`](#journey) | A leg id | That leg |
-| [`journeyStatus`](#journeystatus) | The leg id of any leg of the journey | Every leg of the journey |
+| [`journeyStatus`](#journeystatus) | A leg id | That leg |
+| [`journeyStatus`](#journeystatus) | A journey id, together with `userId` | Every leg of the journey |
 | [`userJourneys`](#userjourneys), optional `journeyId` | A journey id, or a leg id | Every leg of the journey |
 | [`updateRegularJourney`](#updateregularjourney) | A leg id | That leg |
 | [`updateJourneyNotification`](#updatejourneynotification) | The leg id of any leg of the journey | Every leg of the journey |
@@ -108,7 +109,7 @@ query {
 journey(journeyId: ID!): Journey
 ```
 
-Returns one leg of a journey: the leg with the leg id given. It does not return the journey's other legs. To read them all, use [`userJourneys`](#userjourneys) with the journey id, or [`journeyStatus`](#journeystatus).
+Returns one leg of a journey: the leg with the leg id given. It does not return the journey's other legs. To read them all, use [`userJourneys`](#userjourneys) with the journey id.
 
 **Arguments**
 
@@ -271,26 +272,36 @@ query ($userId: ID!) {
 ### journeyStatus
 
 ```graphql
-journeyStatus(journeyId: ID!): [JourneyStatus]!
+journeyStatus(journeyId: ID!, userId: ID): [JourneyStatus]!
 ```
 
-Returns the live status of every leg of a journey, in travelling order. Whichever leg's id is given, the answer covers all of the journey's legs.
+Returns the live status of one leg of a journey, or of every leg.
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | The leg id of any one leg of the journey: the whole value, with both parts. A journey id on its own is not accepted, and is answered with `NOT_FOUND` |
+| `journeyId` | `ID!` | A leg id, for the status of that leg: the whole value, with both parts, as returned when the journey was registered. Or a journey id (the part of a leg id before the `\|`), for the status of every leg of the journey |
+| `userId` | `ID` | The user the journey is for. Required with a journey id. Optional with a leg id, where, if given, it must be that leg's user |
 
-**Returns**: [`[JourneyStatus]!`](graphql-types.md#journeystatus), one for each leg of the journey.
+| `journeyId` | `userId` | Returns |
+|-------------|----------|---------|
+| A leg id | Not given, or the leg's user | The status of that leg |
+| A journey id | The journey's user | The status of every leg of the journey, in travelling order |
+| A journey id | Not given | Nothing: the request is refused with `BAD_REQUEST` |
+
+A journey that has been removed with `deleteJourney` can still be read with a leg id, but not with its journey id.
+
+**Returns**: [`[JourneyStatus]!`](graphql-types.md#journeystatus).
 
 **Errors**
 
 | `errorType` | When |
 |-------------|------|
-| `NOT_FOUND` | There is no such journey among those registered with your API keys |
+| `NOT_FOUND` | There is no such leg or journey among those registered with your API keys, or `userId` is not its user |
+| `BAD_REQUEST` | A journey id was given without a `userId` |
 
-**Example**
+**Example**: one leg, by its leg id.
 
 ```graphql
 query ($id: ID!) {
@@ -324,7 +335,16 @@ query ($id: ID!) {
     trigger { journeyId legIndex isFinalLeg platform channelId notification customData }
     _updated
     _createTriggerEvent
-    _updatedDiff
+    _updatedDiff {
+      eventType
+      timedEvent
+      _updated
+      _updatedDateTime
+      _createTriggerEvent
+      _triggerReason
+      _triggerDecision
+      _updatedDiff
+    }
   }
 }
 ```
@@ -333,7 +353,7 @@ query ($id: ID!) {
 { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
 ```
 
-The status of a one-leg journey a few minutes before it leaves. `liveLegData.additionalData`'s three parts, `trigger.customData` and `_updatedDiff` are strings containing JSON.
+The status of the leg a few minutes before it leaves. `liveLegData.additionalData`'s three parts, `trigger.customData`, and the inner `_updatedDiff` of each entry in the history are strings containing JSON.
 
 ```json
 {
@@ -391,7 +411,91 @@ The status of a one-leg journey a few minutes before it leaves. `liveLegData.add
         },
         "_updated": 1796288473,
         "_createTriggerEvent": true,
-        "_updatedDiff": "[{\"eventType\":\"legdepart\",\"timedEvent\":true,\"_updated\":1796288473,\"_updatedDateTime\":\"2026-12-03T09:01:13+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"realtimeDepartureDateTime\":1796288760,\"originDelayed\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"destinationDelayed\":false,\"originCancelled\":false,\"destinationArrivalVariation\":0,\"destinationCancelled\":false,\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"originDepartureVariation\":0}},{\"eventType\":\"journeydepart\",\"timedEvent\":true,\"_updated\":1796286972,\"_updatedDateTime\":\"2026-12-03T08:36:12+00:00\",\"_createTriggerEvent\":true,\"_updatedDiff\":{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}},{\"eventType\":\"journeycreate\",\"timedEvent\":true,\"_updated\":1796286065,\"_createTriggerEvent\":true,\"_updatedDiff\":{}}]"
+        "_updatedDiff": [
+          {
+            "eventType": "legdepart",
+            "timedEvent": true,
+            "_updated": 1796288473,
+            "_updatedDateTime": "2026-12-03T09:01:13+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{\"realtimeDepartureDateTime\":1796288760,\"originDelayed\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"destinationDelayed\":false,\"originCancelled\":false,\"destinationArrivalVariation\":0,\"destinationCancelled\":false,\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"originDepartureVariation\":0}"
+          },
+          {
+            "eventType": "journeydepart",
+            "timedEvent": true,
+            "_updated": 1796286972,
+            "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{\"destinationEstimatedArrivalTime\":\"2026-12-03T09:27:00+00:00\",\"liveLegData\":{\"additionalData\":{\"origin\":{\"platform\":\"COVNTRY:3\"},\"destination\":{\"platform\":\"BHAMNWS:6\"},\"trip\":{}}},\"originDepartureVariation\":0,\"destinationArrivalVariation\":0,\"originDelayed\":false,\"originEstimatedDepartureTime\":\"2026-12-03T09:06:00+00:00\",\"destinationCancelled\":false,\"realtimeArrivalDateTime\":1796290020,\"destinationDelayed\":false,\"originCancelled\":false,\"realtimeDepartureDateTime\":1796288760}"
+          },
+          {
+            "eventType": "journeycreate",
+            "timedEvent": true,
+            "_updated": 1796286065,
+            "_updatedDateTime": null,
+            "_createTriggerEvent": true,
+            "_triggerReason": null,
+            "_triggerDecision": null,
+            "_updatedDiff": "{}"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Example**: every leg of a multi-leg journey, by its journey id and user.
+
+```graphql
+query ($journeyId: ID!, $userId: ID) {
+  journeyStatus(journeyId: $journeyId, userId: $userId) {
+    journeyId
+    tripId
+    originDepartureTime
+    originDepartureVariation
+    destinationArrivalTime
+    destinationArrivalVariation
+    trigger { legIndex isFinalLeg }
+  }
+}
+```
+
+```json
+{ "journeyId": "33333333-4444-4555-8666-777777777777", "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }
+```
+
+```json
+{
+  "data": {
+    "journeyStatus": [
+      {
+        "journeyId": "33333333-4444-4555-8666-777777777777|88888888-9999-4aaa-8bbb-222222222222",
+        "tripId": "GB|rail:W34260_P_2026-05-18_2026-12-11",
+        "originDepartureTime": "2026-12-03T09:27:00+00:00",
+        "originDepartureVariation": 0.0,
+        "destinationArrivalTime": "2026-12-03T09:48:00+00:00",
+        "destinationArrivalVariation": 0.0,
+        "trigger": {
+          "legIndex": 0,
+          "isFinalLeg": false
+        }
+      },
+      {
+        "journeyId": "33333333-4444-4555-8666-777777777777|99999999-aaaa-4bbb-8ccc-333333333333",
+        "tripId": "GB|rail:C16990_P_2026-05-18_2026-12-11",
+        "originDepartureTime": "2026-12-03T09:52:00+00:00",
+        "originDepartureVariation": 0.0,
+        "destinationArrivalTime": "2026-12-03T10:56:00+00:00",
+        "destinationArrivalVariation": 0.0,
+        "trigger": {
+          "legIndex": 1,
+          "isFinalLeg": true
+        }
       }
     ]
   }
@@ -514,7 +618,7 @@ Registers a one-off journey for a user. Journey Alerts then monitors it and prod
 | `userChannelId` | `String!` | The user's address on the channel. For a phone-based platform: the phone number in international format, digits only |
 | `journey` | [`JourneyServiceObjectInput!`](graphql-types.md#journeyserviceobjectinput) | The journey. `journey.service` must hold between 1 and 20 legs |
 
-**Returns**: `[ID]!`. One leg id for each leg registered, in travelling order. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. An empty list means that nothing was registered.
+**Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered.
 
 **Errors**
 
@@ -599,7 +703,7 @@ Registers a regular journey: one the user makes on chosen days of the week at th
 | `userChannelId` | `String!` | As for [`createJourney`](#createjourney) |
 | `journey` | [`RegularJourneyRequestInput!`](graphql-types.md#regularjourneyrequestinput) | The regular journey |
 
-**Returns**: `[ID]!`. One leg id for each leg registered, in travelling order. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. An empty list means that nothing was registered.
+**Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered.
 
 **Errors**
 

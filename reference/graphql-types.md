@@ -10,8 +10,9 @@ Every object, input object and scalar used by the [GraphQL API](graphql-api.md).
 | [`JourneySchedule`](#journeyschedule) | [`RegularJourneyRequestInput`](#regularjourneyrequestinput) | [Stop code types](#stop-code-types) |
 | [`Stop`](#stop) | [`RegularJourneyLegInput`](#regularjourneyleginput) | |
 | [`JourneyStatus`](#journeystatus) | [`RegularJourneyOutboundInput`](#regularjourneyoutboundinput) | |
-| [`LiveLegData`](#livelegdata) | [`StopInput`](#stopinput) | |
-| [`LiveLegAdditionalData`](#livelegadditionaldata) | [`LocationInput`](#locationinput) | |
+| [`JourneyStatusChange`](#journeystatuschange) | [`StopInput`](#stopinput) | |
+| [`LiveLegData`](#livelegdata) | [`LocationInput`](#locationinput) | |
+| [`LiveLegAdditionalData`](#livelegadditionaldata) | | |
 | [`TransportNode`](#transportnode) | | |
 | [`AdditionalCode`](#additionalcode) | | |
 
@@ -26,7 +27,7 @@ Two terms are used throughout for the value of a field called `journeyId`:
 | **Leg id** | The whole id of one leg: the journey id, a `\|`, and the leg's own part | `11111111-2222-4333-8444-555555555555\|66666666-7777-4888-8999-000000000000` |
 | **Journey id** | The first part of a leg id, before the `\|`. The same for every leg of a journey | `11111111-2222-4333-8444-555555555555` |
 
-The same objects appear in events from the [Events API](events-api.md). There, fields of type `AWSJSON` are JSON objects and lists, not strings.
+The same objects appear in events from the [Events API](events-api.md). There, fields of type `AWSJSON` are JSON objects, not strings.
 
 ## Objects
 
@@ -38,6 +39,7 @@ flowchart LR
     JourneyStatus -- trigger --> Journey
     JourneyStatus -- "origin, destination" --> Stop
     JourneyStatus -- liveLegData --> LiveLegData
+    JourneyStatus -- _updatedDiff --> JourneyStatusChange
     LiveLegData -- additionalData --> LiveLegAdditionalData
     Journey -- "origin, destination" --> Stop
     Journey -- schedule --> JourneySchedule
@@ -180,25 +182,25 @@ The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-a
 | `trigger` | [`Journey`](#journey) | The leg as it was registered, with your `customData`. In a regular journey's update event it describes the service instead. |
 | `_updated` | `AWSTimestamp` | When the status last changed, in seconds since 1 January 1970 UTC. `null` until the first change. |
 | `_createTriggerEvent` | `Boolean` | `true` when the latest change to the status produced an event. `false` when it was recorded without one. |
-| `_updatedDiff` | `AWSJSON` | The leg's history: every change to the status, newest first, as a string containing a JSON list. See [`_updatedDiff`](#_updateddiff) below. |
+| `_updatedDiff` | [`[JourneyStatusChange]`](#journeystatuschange) | The leg's history: every change to the status, newest first. `null` until the first change. |
 | `_expiry` | `AWSTimestamp` | When the record will be removed, in seconds since 1 January 1970 UTC. |
 
-#### `_updatedDiff`
+### JourneyStatusChange
 
-`_updatedDiff` is a list with one entry for every change to the leg's status, newest first. Every event about the leg has an entry, so the list can be used to replay events that were missed ([Catching up on missed events](../guides/05-following-a-journey.md#catching-up-on-missed-events)). Its entries always have the same shape:
+One change to a leg's status. A status's `_updatedDiff` is a list of them, newest first: the leg's history. Every event about the leg has an entry, so the list can be used to replay events that were missed ([Catching up on missed events](../guides/05-following-a-journey.md#catching-up-on-missed-events)).
 
-| Member of an entry | Type | Description |
-|--------------------|------|-------------|
-| `eventType` | String | The event's type: the `detail-type` of the event the change produced, or would have produced |
-| `timedEvent` | Boolean | `true` for a set point in the journey, `false` for a change in live information |
-| `_updated` | Number | When the change happened, in seconds since 1 January 1970 UTC |
-| `_updatedDateTime` | String | The same moment, as an ISO 8601 date and time. Not on every entry |
-| `_createTriggerEvent` | Boolean | `true` when the change produced an event |
-| `_updatedDiff` | Object | The fields of `JourneyStatus` that changed, with their new values |
-| `_triggerReason` | String | A sentence saying what was noticed. On changes in live information |
-| `_triggerDecision` | String | A sentence saying why the change did, or did not, produce an event. On changes in live information |
+| Field | Type | Description |
+|-------|------|-------------|
+| `eventType` | `String` | The event's type: the `detail-type` of the event the change produced, or would have produced. |
+| `timedEvent` | `Boolean` | `true` for a set point in the journey, `false` for a change in live information. |
+| `_updated` | `AWSTimestamp` | When the change happened, in seconds since 1 January 1970 UTC. |
+| `_updatedDateTime` | `String` | The same moment, as an ISO 8601 date and time. `null` on some entries. |
+| `_createTriggerEvent` | `Boolean` | `true` when the change produced an event. `false` when it was recorded without one. |
+| `_triggerReason` | `String` | A sentence saying what was noticed. On changes in live information. |
+| `_triggerDecision` | `String` | A sentence saying why the change did, or did not, produce an event. On changes in live information. |
+| `_updatedDiff` | `AWSJSON` | The fields of [`JourneyStatus`](#journeystatus) that changed, with their new values, as a string containing a JSON object. It holds only what changed, so it has no fixed set of fields. |
 
-There is an example, and more on each member, in the [Events API reference](events-api.md#_updateddiff).
+There is an example in the [Events API reference](events-api.md#_updateddiff), where the same entries appear in events.
 
 ### LiveLegData
 
@@ -442,10 +444,10 @@ Fields of type `AWSJSON` hold a string that contains JSON. This is what each of 
 |-------|----------|-----------|
 | `customData` on [`Journey`](#journey) and on the input objects | An object of named string values | Open. Six names have a meaning, listed under [`customData`](#customdata). Any other name is yours |
 | `origin`, `destination` and `trip` on [`LiveLegAdditionalData`](#livelegadditionaldata) | An object of named string values, one for each kind of live information | Open. The names in use are listed under [`LiveLegAdditionalData`](#livelegadditionaldata), and new ones are added |
-| `_updatedDiff` on [`JourneyStatus`](#journeystatus) | A list of the changes to the leg | Fixed. Every entry has the members listed under [`_updatedDiff`](#_updateddiff) |
+| `_updatedDiff` on [`JourneyStatusChange`](#journeystatuschange) | An object holding the fields of the status that one change affected | Open. It holds only the fields that changed, each a field of [`JourneyStatus`](#journeystatus) |
 | `data` on [`TransportNode`](#transportnode) | The full record held for the stop | Not fixed. It depends on the kind of code that was looked up |
 
-In events from the [Events API](events-api.md) the same data is given as JSON objects and lists, not as strings.
+In events from the [Events API](events-api.md) the same data is given as JSON objects, not as strings.
 
 ## `customData`
 

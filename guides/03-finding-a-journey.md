@@ -1051,7 +1051,7 @@ Parsing `alertDescriptionText` gives:
 
 Other members can be present. Ignore any you do not recognise.
 
-Reasons can be published in more than one language. **Always say which you want** with the `language` argument, as in `alertDescriptionText(language: "en")`. Do not rely on a default: if you leave the argument out, or ask for a language the reason is not published in, you are given whichever language the planner picks, which is not necessarily English. In Great Britain, for example, a reason that is published in English and Welsh comes back in Welsh.
+Reasons can be published in more than one language. **Always say which language you want** with the `language` argument, as in `alertDescriptionText(language: "en")`. If you leave it out, the language you are given may not be the one you expect.
 
 ### Live information for a whole service
 

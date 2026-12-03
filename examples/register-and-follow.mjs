@@ -175,16 +175,19 @@ console.log(`4. Registered. Leg ids:\n   ${legIds.join("\n   ")}`);
 
 // --- 5. Read its live status --------------------------------------------------------------
 
+// A leg id is the journey id, a "|", and the leg's own part. The journey id, with the
+// id of the user the journey is for, reads the status of every leg at once.
+const { journey: registeredLeg } = await request(GRAPHQL, "query ($id: ID!) { journey(journeyId: $id) { userId } }", { id: legIds[0] });
 const { journeyStatus } = await request(
   GRAPHQL,
-  `query ($id: ID!) {
-    journeyStatus(journeyId: $id) {
+  `query ($journeyId: ID!, $userId: ID) {
+    journeyStatus(journeyId: $journeyId, userId: $userId) {
       journeyId tripId
       originDepartureTime originEstimatedDepartureTime originDepartureVariation originCancelled
       destinationArrivalTime destinationEstimatedArrivalTime destinationArrivalVariation destinationCancelled
     }
   }`,
-  { id: legIds[0] },
+  { journeyId: legIds[0].split("|")[0], userId: registeredLeg.userId },
 );
 console.log("5. Live status:");
 for (const status of journeyStatus) {

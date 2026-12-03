@@ -392,7 +392,7 @@ An entry for a change in live information, from a leg whose train became twelve 
 }
 ```
 
-In the GraphQL API, [`JourneyStatus._updatedDiff`](graphql-types.md#journeystatus) is the same list as a string containing JSON.
+In the GraphQL API, [`JourneyStatus._updatedDiff`](graphql-types.md#journeystatus) is the same list, with the type [`JourneyStatusChange`](graphql-types.md#journeystatuschange). There the inner `_updatedDiff` of each entry is a string containing JSON.
 
 ### Events about a whole journey
 
