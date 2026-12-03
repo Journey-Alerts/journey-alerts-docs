@@ -1,20 +1,33 @@
 # Examples
 
-Things you can run. All of them need [Node.js](https://nodejs.org/) 22 or later and nothing else, and all of them take your API key from the environment: none has a key written into it.
+Programs you can run against the Journey Alerts Client API, and sample events to test with. Each program needs [Node.js](https://nodejs.org/) 22 or later and nothing else, and each reads your API key from its environment: none contains a key.
 
-| Example | What it is | Described in |
-|---------|------------|--------------|
-| [`ticket-desk/`](ticket-desk/README.md) | **A demo to run in your browser.** A pretend ticket retailer on your own machine: search, sell a ticket, and watch the journey's events arrive, with every request and event shown in full. Works in any region, in test and in production | [Ticket desk](ticket-desk/README.md) |
-| [`register-and-follow.mjs`](register-and-follow.mjs) | One script that checks the key, plans a journey, registers it, reads its status and listens for its events | [Step 7: Complete example](../guides/07-complete-example.md) |
-| [`events.mjs`](events.mjs) | A client for the Events API that stays connected and prints each event | [Step 5: A complete client](../guides/05-following-a-journey.md#a-complete-client) |
-| [`notifications.mjs`](notifications.mjs) | Turns an event into a sentence for a passenger. Run it on the sample events below | [Building notifications from events](../guides/building-notifications.md) |
-| [`events/`](events) | Sample events: recordings of real journeys, one that runs late and one that is cancelled, with their identifiers replaced | [About the sample events](../guides/building-notifications.md#about-the-sample-events) |
+**On this page**
 
-## Which to start with
+- [Available examples](#available-examples)
+- [Choose an example](#choose-an-example)
+- [Next steps](#next-steps)
 
-| You want to | Use |
-|-------------|-----|
-| See the whole API working, and look at real requests, responses and events, before writing anything | The [ticket desk](ticket-desk/README.md) |
+## Available examples
+
+| Example | Description | Documentation |
+|---------|-------------|---------------|
+| [`ticket-desk/`](ticket-desk/README.md) | A web application for your own machine that simulates a ticket retailer: search, sell a ticket, and watch the journey's events arrive, with each request and event shown in full. Works in every region, in the test environment and in production | [Ticket desk demo](ticket-desk/README.md) |
+| [`register-and-follow.mjs`](register-and-follow.mjs) | Checks the key, plans a journey, registers it, reads its status, and receives its events | [Step 7: Run the complete example](../guides/07-complete-example.md) |
+| [`events.mjs`](events.mjs) | Connects to the Events API, stays connected, and prints each event | [A complete client](../guides/05-following-a-journey.md#a-complete-client) |
+| [`notifications.mjs`](notifications.mjs) | Turns an event into a sentence for a passenger. Runs on the sample events without a network connection | [Build notifications from events](../guides/building-notifications.md) |
+| [`events/`](events) | Sample events: recordings of two real journeys, one delayed and one cancelled, with their identifiers replaced | [Sample events](../guides/building-notifications.md#sample-events) |
+
+## Choose an example
+
+| Goal | Example |
+|------|---------|
+| See the whole API working, and inspect real requests, responses and events, before writing code | [Ticket desk demo](ticket-desk/README.md) |
 | Read the shortest complete integration, in one file | [`register-and-follow.mjs`](register-and-follow.mjs) |
 | Build the part of your system that receives events | [`events.mjs`](events.mjs) |
-| Build the part that tells your users, and test it without waiting for a journey | [`notifications.mjs`](notifications.mjs) and the sample events |
+| Build and test the part that informs your users, without registering a journey | [`notifications.mjs`](notifications.mjs) with the [sample events](events) |
+
+## Next steps
+
+- [Integration guide](../guides/README.md): the step-by-step explanation behind these programs.
+- [API reference](../reference/README.md): every operation, type, event and error.

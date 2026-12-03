@@ -105,6 +105,8 @@ button.danger, button.ghost.danger, .bin.danger { background: var(--red); color:
 .towards { font-weight: 500; color: var(--muted); }
 .train.selected { border-color: var(--green); background: var(--green-soft); }
 .train time { font-weight: 700; line-height: 1.2; }
+.train time .expected { display: block; color: var(--amber); font-weight: 650; font-size: 11px; }
+.train:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .train small { display: block; color: var(--muted); font-weight: 500; }
 .change { color: var(--muted); padding-left: 54px; }
 .buy { justify-self: end; font-size: 11px; line-height: 1.2; padding: 3px 8px; }

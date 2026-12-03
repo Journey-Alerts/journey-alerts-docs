@@ -1,25 +1,57 @@
-# Step 4: Registering a journey
+# Step 4: Register a journey
 
-Registering a journey tells Journey Alerts to monitor it. From then on Journey Alerts produces events about the journey, each carrying its live status, and, if you use Journey Alerts' messaging, messages the user. This page covers one-off journeys first, then regular journeys.
+Registering a journey tells Journey Alerts to monitor it. From then on, Journey Alerts produces events about the journey, each carrying its live status, and, if you use Journey Alerts' messaging, messages the user. This page explains how to register one-off journeys and regular journeys, and how to check what you registered.
 
-All the operations on this page are on the **GraphQL API**:
+**On this page**
 
-```
-POST https://staging-client-api.journey-alerts.com/graphql
-```
+- [Before you begin](#before-you-begin)
+- [Register a one-off journey](#register-a-one-off-journey)
+  - [Build a `service` entry from a leg](#build-a-service-entry-from-a-leg)
+  - [The complete request](#the-complete-request)
+  - [The response](#the-response)
+  - [Register a multi-leg journey](#register-a-multi-leg-journey)
+  - [Register a return journey](#register-a-return-journey)
+  - [Register from a departure board](#register-from-a-departure-board)
+  - [Register a journey you already know](#register-a-journey-you-already-know)
+  - [Check that the right service is followed](#check-that-the-right-service-is-followed)
+  - [A journey registered well ahead](#a-journey-registered-well-ahead)
+  - [Avoid registering a journey twice](#avoid-registering-a-journey-twice)
+  - [Use other stop codes](#use-other-stop-codes)
+  - [Your own data](#your-own-data)
+- [Register a regular journey](#register-a-regular-journey)
+  - [The complete request for a regular journey](#the-complete-request-for-a-regular-journey)
+  - [The response for a regular journey](#the-response-for-a-regular-journey)
+  - [Events produced by a regular journey](#events-produced-by-a-regular-journey)
+- [Check what you registered](#check-what-you-registered)
+  - [Read every leg of a multi-leg journey](#read-every-leg-of-a-multi-leg-journey)
+- [Troubleshooting](#troubleshooting)
+- [Next steps](#next-steps)
 
-## Registering a one-off journey
+> [!NOTE]
+> The examples on this page were recorded on 3 December 2026 and follow the 09:06 from Coventry to Birmingham New Street. Identifiers such as leg ids and `tripId` change with the timetable, so plan again for a departure that is still ahead before you send any of these requests. See [About the examples](README.md#about-the-examples).
+
+## Before you begin
+
+- Find the journey to register, with the journey planner API or from your own system, as described in [Step 3](03-finding-a-journey.md).
+- Know which platform and channel pairs your API key was given ([Platform and channel](02-key-concepts.md#platform-and-channel)).
+- Send every operation on this page to the **GraphQL API**:
+
+  ```text
+  POST https://staging-client-api.journey-alerts.com/graphql
+  ```
+
+## Register a one-off journey
 
 Use the `createJourney` mutation. It takes four arguments:
 
-| Argument | What to give | Example |
-|----------|--------------|---------|
+| Argument | Value | Example |
+|----------|-------|---------|
 | `platform` | The platform to register the journey on. With `channelId`, it must be one of the pairs your key was given. See [Platform and channel](02-key-concepts.md#platform-and-channel) | `whatsapp` |
 | `channelId` | The channel on that platform | `YOUR_CHANNEL_ID` |
 | `userChannelId` | The user's address on the channel. See [User](02-key-concepts.md#user) | `447700900123` |
 | `journey` | The journey: its region and its legs | See below |
 
-The examples on this page register on a messaging channel. For an events-only integration, the same requests are sent with these three values instead:
+The examples on this page register on a messaging channel. For an events-only integration, send the same requests with these three values instead:
 
 | Argument | Events-only value | Example |
 |----------|-------------------|---------|
@@ -27,7 +59,7 @@ The examples on this page register on a messaging channel. For an events-only in
 | `channelId` | The channel id given to you with your events-only key | `YOUR_CHANNEL_ID` |
 | `userChannelId` | Your own identifier for the user | `customer-0042` |
 
-Everything else on this page is the same for both.
+Everything else on this page is the same for both kinds of integration.
 
 ```graphql
 mutation ($platform: String!, $channelId: String!, $userChannelId: String!, $journey: JourneyServiceObjectInput!) {
@@ -35,11 +67,11 @@ mutation ($platform: String!, $channelId: String!, $userChannelId: String!, $jou
 }
 ```
 
-### How a leg becomes a `service` entry
+### Build a `service` entry from a leg
 
-`journey.service` is a list with one entry for each leg, in travelling order. **Every entry is built from one leg of the journey planner's answer in [step 3](03-finding-a-journey.md).** Nothing has to be looked up anywhere else.
+`journey.service` is a list with one entry for each leg, in travelling order. **Build every entry from one leg of the journey planner's answer in [Step 3](03-finding-a-journey.md).** You do not need to look anything up elsewhere.
 
-The tables below show where each value comes from. They use the leg chosen in [step 3, option A](03-finding-a-journey.md#option-a-plan-a-journey): the 09:06 from Coventry to Birmingham New Street. This is that leg, exactly as the planner returned it:
+The tables below show where each value comes from. They use the leg chosen in [Step 3, option A](03-finding-a-journey.md#option-a-plan-a-journey): the 09:06 from Coventry to Birmingham New Street. This is that leg, exactly as the planner returned it:
 
 ```json
 {
@@ -99,8 +131,8 @@ The `service` entry for it:
 | `destinationName` | The leg's `to.stop.name` | `Birmingham New Street` |
 | `destinationCodeType` | Not from the planner. `GTFS`, because the code is a `gtfsId` | `GTFS` |
 | `isdeparture` | Not from the planner. A fixed value: always `true`. It is reserved and changes nothing, but it has to be sent | `true` |
-| `isoutbound` | Not from the planner. A fixed value: always `true`. See [Return journeys](#return-journeys) | `true` |
-| `schedule` | A list with one entry, described next | |
+| `isoutbound` | Not from the planner. A fixed value: always `true`. See [Register a return journey](#register-a-return-journey) | `true` |
+| `schedule` | A list with one entry, described next | See the next table |
 
 The one entry in `schedule`:
 
@@ -111,22 +143,22 @@ The one entry in `schedule`:
 | `originCodeType` | As on the `service` entry | `GTFS` |
 | `destinationCode` | The leg's `to.stop.gtfsId`, as on the `service` entry | `rail:BHAMNWS` |
 | `destinationCodeType` | As on the `service` entry | `GTFS` |
-| `customData` | The ids that tie the leg to its service, described next | |
+| `customData` | The ids that tie the leg to its service, described next | See the next table |
 
 `schedule.customData` holds four of the planner's ids. Build an object with these names, then convert it to a JSON string ([Free-form fields](02-key-concepts.md#free-form-fields)). Every value is a string.
 
-| Name in `customData` | Where the value comes from | Value in this example | Needed? |
-|----------------------|----------------------------|-----------------------|---------|
+| Name in `customData` | Where the value comes from | Value in this example | When to send it |
+|----------------------|----------------------------|-----------------------|-----------------|
 | `legId` | The leg's `id` | `rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=` | Give it when you have one. It ties the journey to the exact service |
 | `tripId` | The leg's `trip.gtfsId` | `rail:W33945_P_2026-05-18_2026-12-11` | Always give it when you know the service |
 | `legReference` | The leg's `trip.gtfsId` again | `rail:W33945_P_2026-05-18_2026-12-11` | Always give it when you know the service |
 | `routeId` | The leg's `route.gtfsId` | `rail:452230` | Always give it when you know the service |
 
-`tripId` and `legReference` carry the same value and do different jobs, so send both:
+`tripId` and `legReference` carry the same value but have different purposes, so send both:
 
-| | What it does | If you leave it out |
-|---|---|---|
-| `tripId` | Decides which service is followed | Journey Alerts looks for the service by its stops and time instead ([step 3](03-finding-a-journey.md#if-you-register-without-the-planners-ids)) |
+| Name in `customData` | What it does | If you leave it out |
+|----------------------|--------------|---------------------|
+| `tripId` | Decides which service is followed | Journey Alerts looks for the service by its stops and time instead ([Step 3](03-finding-a-journey.md#registering-without-the-planners-ids)) |
 | `legReference` | Labels the leg. It comes back as `legReference` in the leg's status and in every event about it, and Journey Alerts' messaging looks legs up by it | The same service is still followed, at the same times. `legReference` is `null` in the status and in events. On a messaging platform, the messaging may not recognise a leg that has none |
 
 Around the `service` list, the `journey` itself has:
@@ -200,15 +232,16 @@ curl https://staging-client-api.journey-alerts.com/graphql \
 
 The result is a list with one **leg id** for each leg that was registered. A leg id is in two parts joined by a `|`: the journey id, which all the legs of the journey share, and the leg's own part ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)). This journey has one leg, so there is one leg id.
 
-**Keep these ids.** You need one of them for every later operation on the journey.
+> [!IMPORTANT]
+> Keep these ids. You need one of them for every later operation on the journey.
 
-An empty list means that nothing was registered: Journey Alerts could not find or create a user for that `userChannelId`. It does not mean that a stop or a time was wrong. Those do not stop a journey being registered ([If it goes wrong](#if-it-goes-wrong)).
+An empty list means that nothing was registered: Journey Alerts could not find or create a user for that `userChannelId`. It does not mean that a stop or a time was wrong. Those do not prevent a journey from being registered ([Troubleshooting](#troubleshooting)).
 
-From this moment, in production, Journey Alerts monitors the journey and produces events about it. [Step 5](05-following-a-journey.md) shows how to receive them. If you use Journey Alerts' messaging, the user is also messaged on the channel, with nothing more needed from you.
+From this moment, in production, Journey Alerts monitors the journey and produces events about it. [Step 5](05-following-a-journey.md) shows how to receive them. If you use Journey Alerts' messaging, the user is also messaged on the channel, with no further action from you.
 
-### A multi-leg journey
+### Register a multi-leg journey
 
-A multi-leg journey is registered in the same way, with one `service` entry for each leg, in travelling order. Each entry is built from its own leg of the planner's answer, as above. This registers the 09:27 from Coventry to Birmingham New Street, then the 09:52 from there to Shrewsbury:
+Register a multi-leg journey in the same way, with one `service` entry for each leg, in travelling order. Build each entry from its own leg of the planner's answer, as above. This registers the 09:27 from Coventry to Birmingham New Street, then the 09:52 from there to Shrewsbury:
 
 ```json
 {
@@ -266,7 +299,7 @@ A multi-leg journey is registered in the same way, with one `service` entry for 
 }
 ```
 
-The response has one leg id for each leg. Both begin with the same journey id, `33333333-4444-4555-8666-777777777777`, the part before the `|`. **The leg ids are not necessarily in travelling order**, so do not assume that the first is the first leg. To find out which leg an id belongs to, read the legs back and look at `legIndex` ([Reading every leg of a multi-leg journey](#reading-every-leg-of-a-multi-leg-journey)).
+The response has one leg id for each leg. Both begin with the same journey id, `33333333-4444-4555-8666-777777777777`, the part before the `|`. **The leg ids are not necessarily in travelling order**, so do not assume that the first is the first leg. To find out which leg an id belongs to, read the legs back and look at `legIndex` ([Read every leg of a multi-leg journey](#read-every-leg-of-a-multi-leg-journey)).
 
 ```json
 {
@@ -281,15 +314,15 @@ The response has one leg id for each leg. Both begin with the same journey id, `
 
 Leave walking legs out. Only legs on public transport are registered.
 
-### Return journeys
+### Register a return journey
 
-Register a return as a journey of its own: one `createJourney` request for the way out, and another for the way back. Send `isoutbound: true` on every leg of both.
+Register a return as a journey of its own: one `createJourney` request for the outward journey, and another for the return. Send `isoutbound: true` on every leg of both.
 
-Each then has its own journey id, its own leg ids and its own events, and each can be changed or removed without touching the other. To keep the two together in your own system, put the same reference in each one's `journey.customData` ([Your own data](#your-own-data)).
+Each then has its own journey id, its own leg ids and its own events, and each can be changed or removed without affecting the other. To link the two in your own system, put the same reference in the `journey.customData` of each ([Your own data](#your-own-data)).
 
-### Registering from a departure board
+### Register from a departure board
 
-When the journey came from a departure board ([step 3, option B](03-finding-a-journey.md#option-b-read-a-departure-board)), the entry is built the same way, with these differences:
+When the journey came from a departure board ([Step 3, option B](03-finding-a-journey.md#option-b-read-a-departure-board)), build the entry in the same way, with these differences:
 
 | Field | Value |
 |-------|-------|
@@ -297,7 +330,7 @@ When the journey came from a departure board ([step 3, option B](03-finding-a-jo
 | `originCode`, `originName` | The stop the user is boarding at |
 | `destinationCode`, `destinationName` | The stop the user chose to get off at |
 | `schedule[0].time` | The scheduled departure from the boarding stop: `serviceDay + scheduledDeparture`, written as a date and time with an offset |
-| `schedule[0].customData` | `tripId`, `legReference` and `routeId`. There is no `legId` on this path, except for a service that leaves after midnight, which needs one ([step 3](03-finding-a-journey.md#what-to-keep-1)) |
+| `schedule[0].customData` | `tripId`, `legReference` and `routeId`. There is no `legId` on this path, except for a service that leaves after midnight, which needs one ([Step 3](03-finding-a-journey.md#values-to-keep-for-registration-1)) |
 
 Variables for a user boarding the same 09:06 at Coventry and getting off at Birmingham International:
 
@@ -346,7 +379,7 @@ Variables for a user boarding the same 09:06 at Coventry and getting off at Birm
 }
 ```
 
-Journey Alerts works out the arrival time at the stop the user gets off at from the service itself. Reading the status afterwards ([step 5](05-following-a-journey.md#reading-live-status)) shows it:
+Journey Alerts works out the arrival time at the stop the user gets off at from the service itself. Reading the status afterwards ([Step 5](05-following-a-journey.md#read-live-status)) shows it:
 
 ```json
 {
@@ -368,13 +401,13 @@ Journey Alerts works out the arrival time at the stop the user gets off at from 
 }
 ```
 
-### Registering a journey you already know
+### Register a journey you already know
 
-When the journey came from your own system, such as a ticket sale ([step 3, option C](03-finding-a-journey.md#option-c-you-already-know-the-service)), there are two ways to register it.
+When the journey came from your own system, such as a ticket sale ([Step 3, option C](03-finding-a-journey.md#option-c-confirm-a-service-you-already-know)), there are two ways to register it.
 
-**Recommended: confirm the service with the planner, then register it with its ids.** Use the planner as [step 3](03-finding-a-journey.md#confirm-the-service-with-the-planner) describes, then build the entry exactly as for a planned journey or a departure board, above. Put your own reference, such as the booking reference, in `journey.customData` ([Your own data](#your-own-data)).
+**Recommended: confirm the service with the planner, then register it with its ids.** Use the planner as [Step 3](03-finding-a-journey.md#confirm-the-service-with-the-planner) describes, then build the entry exactly as for a planned journey or a departure board, above. Put your own reference, such as the booking reference, in `journey.customData` ([Your own data](#your-own-data)).
 
-**Without the planner's ids.** Build the entry in the same way and leave `schedule[0].customData` out, or put only your own values in it. These are then all that identify the service:
+**Without the planner's ids.** Build the entry in the same way and leave `schedule[0].customData` out, or put only your own values in it. The service is then identified only by these fields:
 
 | Field | What to give |
 |-------|--------------|
@@ -383,11 +416,11 @@ When the journey came from your own system, such as a ticket sale ([step 3, opti
 | `mode` | The kind of transport, for example `RAIL` |
 | `schedule[0].time` | The service's scheduled departure from the first stop, exact to the minute, as a date and time with an offset |
 
-Journey Alerts looks for a service that fits. It does not always find one, and it does not tell you when it has not. [Step 3](03-finding-a-journey.md#if-you-register-without-the-planners-ids) explains how the service is found and when it is not.
+Journey Alerts looks for a service that matches. It does not always find one, and it does not tell you when it has not. [Step 3](03-finding-a-journey.md#registering-without-the-planners-ids) explains how the service is found and when it is not.
 
-### Checking that the right service is followed
+### Check that the right service is followed
 
-A journey is registered whether or not a service was found for it, so **check every journey straight after registering it**, whichever way you registered. Read its status with any of its leg ids ([step 5](05-following-a-journey.md#reading-live-status)):
+A journey is registered whether or not a service was found for it, so **check every journey immediately after registering it**, whichever way you registered it. Read its status with any of its leg ids ([Step 5](05-following-a-journey.md#read-live-status)):
 
 ```graphql
 query ($id: ID!) {
@@ -421,16 +454,18 @@ query ($id: ID!) {
 
 | Check | If it fails |
 |-------|-------------|
-| `tripId` is not `null` | No service was found. The leg will produce no events |
+| `tripId` is not `null` | No service was found. The leg produces no events |
 | `originDepartureTime` is the departure you meant, on the right date | A different service, or the wrong day, is being followed |
 
-If either check fails, remove the journey ([step 6](06-managing-journeys.md#remove-a-journey)), confirm the service with the planner, and register it again with the planner's ids. Do not tell your user that they will be kept informed until both checks pass.
+In a status, `tripId` is the region, a `|` and the service's id. For example, the planner's `trip.gtfsId` `rail:W33945_P_2026-05-18_2026-12-11` appears in the status as `GB|rail:W33945_P_2026-05-18_2026-12-11`. Remove the prefix before you compare it with the id you sent.
 
-These checks tell you that the right service was found when you registered. They do not tell you that the timetable has changed since. For that, see the next section.
+If either check fails, remove the journey ([Step 6](06-managing-journeys.md#remove-a-journey)), confirm the service with the planner, and register it again with the planner's ids. Do not tell your user that they will be kept informed until both checks pass.
+
+These checks confirm that the right service was found when you registered. They do not tell you whether the timetable has changed since. For that, see [A journey registered well ahead](#a-journey-registered-well-ahead).
 
 ### A journey registered well ahead
 
-A journey can be registered as far ahead as the timetable reaches, and the timetable can change before the day of travel. This is what Journey Alerts does about it. It is the same however the journey was registered: with all of the planner's ids, with some of them, or with none.
+A journey can be registered as far ahead as the timetable reaches, and the timetable can change before the day of travel. This section describes how Journey Alerts handles such a change. The behaviour is the same however the journey was registered: with all of the planner's ids, with some of them, or with none.
 
 About two hours before the journey's first departure, every leg is looked up again in the timetable as it then stands. The lookup is by the leg's two stops and the scheduled departure time it was registered with. The ids you sent when you registered are not used for it.
 
@@ -440,11 +475,11 @@ About two hours before the journey's first departure, every leg is looked up aga
 | The timetable has been reissued. The service has a new id, and still leaves at the same time | The service, under its new id | The leg moves to it, and `tripId` in its status changes. You do nothing |
 | The service has been retimed, even by a minute, or withdrawn | No service at the registered time | The leg is left as it was registered. It is **not** moved to the retimed service. Its events at set points still arrive, at the old times, but no live information reaches it |
 
-In the last case there is no error and no event to say so, and `journeyStatus` still shows the old service and the old time, so the checks above still pass.
+In the last case there is no error and no event to indicate it, and `journeyStatus` still shows the old service and the old time, so the checks in [Check that the right service is followed](#check-that-the-right-service-is-followed) still pass.
 
 The lookup happens once. It is skipped if the journey's notifications are switched off at that moment, and for a journey registered less than two hours before its first departure.
 
-**An example.** On 10 September you sell a ticket for the 09:06 from Coventry to Birmingham New Street on 3 December. You confirm the service with the planner and register it with the planner's `legId`, `tripId`, `legReference` and `routeId`. In November the timetable is reissued, and the train now leaves at 09:14.
+**Example.** On 10 September you sell a ticket for the 09:06 from Coventry to Birmingham New Street on 3 December. You confirm the service with the planner and register it with the planner's `legId`, `tripId`, `legReference` and `routeId`. In November the timetable is reissued, and the train now leaves at 09:14.
 
 ```mermaid
 flowchart TB
@@ -453,33 +488,34 @@ flowchart TB
     L --> X[The leg stays as the 09:06.<br/>Events arrive for a 09:06 departure,<br/>with no delay and no platform.<br/>The 09:14 is not followed]
 ```
 
-You do not still follow that train. To follow the 09:14 you have to plan again and register again.
+The journey no longer follows the train your user will take. To follow the 09:14, plan the journey again and register it again.
 
-**Noticing a retimed service, and moving the journey to it, is your system's job.** Journey Alerts does not do it for you: which service replaces the one your user booked depends on what their ticket is valid for, and only you know that.
+> [!IMPORTANT]
+> Your system is responsible for noticing a retimed service and moving the journey to it. Journey Alerts does not do this for you: which service replaces the one your user booked depends on what their ticket is valid for, and only you know that.
 
-**What to do.** For every journey registered more than a few days ahead, confirm the service with the planner again shortly before travel, in the same way as when you registered it ([Confirm the service with the planner](03-finding-a-journey.md#confirm-the-service-with-the-planner)). It is one planner request for each leg. The nearer to travel you check, the more changes you catch: the day before is a reasonable minimum.
+**What to do.** For every journey registered more than a few days ahead, confirm the service with the planner again shortly before travel, in the same way as when you registered it ([Confirm the service with the planner](03-finding-a-journey.md#confirm-the-service-with-the-planner)). This takes one planner request for each leg. The nearer to travel you check, the more changes you catch. As a minimum, check on the day before travel.
 
-| The planner | Do this |
-|-------------|---------|
-| Still has a service between the leg's stops at the registered time | Nothing. If its id has changed, the lookup two hours before departure moves the leg to it |
-| Has no service at that time | Find the service your user will now take, remove the journey, and register the new one ([Changing a one-off journey](06-managing-journeys.md#changing-a-one-off-journey)). Tell your user that the time has changed. Remove the journey even when there is nothing to replace it with: until you do, its events keep arriving |
+| What the planner returns | Action |
+|--------------------------|--------|
+| A service between the leg's stops at the registered time | Nothing. If its id has changed, the lookup two hours before departure moves the leg to it |
+| No service at that time | Find the service your user will now take, remove the journey, and register the new one ([Change a one-off journey](06-managing-journeys.md#change-a-one-off-journey)). Tell your user that the time has changed. Remove the journey even when there is nothing to replace it with: until you do, its events keep arriving |
 
 **Withdrawn is not the same as cancelled.** A service that is retimed or withdrawn from the timetable before the day, and a service that is cancelled on the day, behave in opposite ways:
 
-| | Retimed or withdrawn from the timetable before the day | Cancelled on the day of travel |
-|---|---|---|
-| What tells you | Nothing from Journey Alerts. You find out from the planner | An event with `originCancelled` or `destinationCancelled` set to `true` ([Which events to pass on](building-notifications.md#which-events-to-pass-on)) |
+| Aspect | Retimed or withdrawn from the timetable before the day | Cancelled on the day of travel |
+|--------|--------------------------------------------------------|--------------------------------|
+| How you find out | Nothing from Journey Alerts tells you. You find out from the planner | An event with `originCancelled` or `destinationCancelled` set to `true` ([Choose which events to forward](building-notifications.md#choose-which-events-to-forward)) |
 | What arrives afterwards | Every set-point event, at the old times, showing no delay and no platform, for a service that does not run at that time | Nothing. That event is the last for the leg and for the legs after it |
-| The mistake to avoid | Passing those events on: "your 09:06 is on time". And waiting for a cancellation event: none will come | Waiting for a later event to confirm the cancellation: none will come |
+| The mistake to avoid | Passing those events on ("your 09:06 is on time"), and waiting for a cancellation event: none will come | Waiting for a later event to confirm the cancellation: none will come |
 | What to do | Remove the journey, which stops its events, and register the service your user will take | Tell your user at once |
 
-### Registering the same journey twice
+### Avoid registering a journey twice
 
 Journey Alerts does not recognise a journey it has been given before. If you send the same registration twice, two journeys are registered: each has its own leg ids, and each produces its own events. A booking reference in `customData` does not prevent this.
 
-Guard against it in your own system: record the leg ids you are given against your own record of the journey, and do not register a journey that already has them. If a request fails in a way that leaves you unsure whether it worked, see [Retrying](../reference/errors-and-limits.md#retrying).
+Guard against this in your own system: record the leg ids you are given against your own record of the journey, and do not register a journey that already has them. If a request fails in a way that leaves you unsure whether it succeeded, see [Retrying](../reference/errors-and-limits.md#retrying).
 
-### Using other stop codes
+### Use other stop codes
 
 Stops can be given by another kind of code instead of a stop id (`gtfsId`), where the region has one. Set the code and its code type together, on both the `service` entry and its `schedule` entry, and use the same code type for both ends of a leg.
 
@@ -509,7 +545,7 @@ For rail in Great Britain, stations can be given by their three-letter station c
 }
 ```
 
-A journey registered either way is followed in the same way.
+A journey registered with either kind of code is followed in the same way.
 
 ### Your own data
 
@@ -520,13 +556,15 @@ A journey registered either way is followed in the same way.
 - Every value must be a string. Convert numbers and other values to strings first.
 - Two names are reserved: `apiKeyId` and `apiOwnerId`. They are added to every journey to record the key that registered it. If you send values under those names they are replaced.
 
-## Registering a regular journey
+## Register a regular journey
 
 A regular journey is one the user makes on chosen days of the week at the same time, such as a commute. On each of those days, ahead of the journey's time, Journey Alerts produces an event about the upcoming journey. If the services the user could take are then disrupted, it produces further events that carry the live status of those services.
 
-What you do with those events is up to you, as for a one-off journey. If you use Journey Alerts' messaging, the user is also messaged at the same points.
+As for a one-off journey, you decide what to do with those events. If you use Journey Alerts' messaging, the user is also messaged at the same points.
 
 Use the `createRegularJourney` mutation. Its first three arguments are the same as for `createJourney`.
+
+A regular journey does not carry values of your own: its `customData` holds only the two names that the API sets, `apiKeyId` and `apiOwnerId`. To link a regular journey to a record in your own system, keep its leg ids in that record.
 
 ```graphql
 mutation ($platform: String!, $channelId: String!, $userChannelId: String!, $journey: RegularJourneyRequestInput!) {
@@ -558,7 +596,7 @@ Each entry in `legs`:
 | `travelMode` | The kind of transport, for example `RAIL` |
 | `startTime` | The next time this leg will depart, in seconds since 1 January 1970 UTC |
 
-### The complete request
+### The complete request for a regular journey
 
 Variables for a user who travels from Coventry to Birmingham New Street at 08:05 on weekdays, starting on Monday 7 December 2026:
 
@@ -613,7 +651,7 @@ Variables for a user who travels from Coventry to Birmingham New Street at 08:05
 }
 ```
 
-### The response
+### The response for a regular journey
 
 ```json
 {
@@ -627,7 +665,7 @@ Variables for a user who travels from Coventry to Birmingham New Street at 08:05
 
 As with a one-off journey, the result is one leg id for each leg. Keep them.
 
-### What you get
+### Events produced by a regular journey
 
 ```mermaid
 flowchart LR
@@ -643,9 +681,9 @@ flowchart LR
 | `journeyhealthcheck` | Once on each chosen day, ahead of the journey's time. How far ahead depends on the region: typically between half an hour and two hours | The regular journey as you registered it, and the date and time of that day's journey |
 | `journeyhealthcheck_update` | After that, each time something significant changes for a service the user could take that day: a cancellation, a delay, a reason. Not after the journey's time has passed | The same, plus the live status of the services around that time, and what changed |
 
-Both are described, with complete examples, in [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys). [Step 5](05-following-a-journey.md#receiving-events) shows how to receive events.
+Both are described, with complete examples, in [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys). [Step 5](05-following-a-journey.md#receive-events) shows how to receive events.
 
-## Checking what you registered
+## Check what you registered
 
 The `journey` query reads back one leg: the leg whose leg id you give. It does not return the other legs of a multi-leg journey.
 
@@ -712,9 +750,9 @@ query ($id: ID!) {
 }
 ```
 
-Note `userId`: it is the id Journey Alerts has given this user. `customData` is a string containing JSON, holding the ids you sent, your own values, and the two reserved names.
+`userId` is the id Journey Alerts has given this user. `customData` is a string containing JSON, holding the ids you sent, your own values, and the two reserved names.
 
-### Reading every leg of a multi-leg journey
+### Read every leg of a multi-leg journey
 
 To read all the legs of a journey in one request, use `userJourneys`. Give it the `userId` from the answer above, and in `journeyId` the journey id: the part of any of its leg ids before the `|`. This reads the multi-leg journey registered above:
 
@@ -782,21 +820,21 @@ query ($userId: ID!, $journeyId: ID) {
 
 The legs are not returned in any particular order. Use `legIndex` to put them in travelling order.
 
-A journey's live status can be read for all of its legs at once in the same way, with the journey id and the `userId`. See [step 5](05-following-a-journey.md#reading-live-status).
+A journey's live status can be read for all of its legs at once in the same way, with the journey id and the `userId`. See [Step 5](05-following-a-journey.md#read-live-status).
 
-## If it goes wrong
+## Troubleshooting
 
-| What you see | What it means | What to do |
-|--------------|---------------|------------|
-| `errorType: "FORBIDDEN"` | Your key has not been given that `platform` and `channelId` | Use a pair that `apiClient` lists. They must match exactly |
-| `errorType: "BAD_REQUEST"` | Part of the request is not valid. The `message` says which | A common cause is a `customData` value that is not a string |
+| Symptom | Cause | Resolution |
+|---------|-------|------------|
+| `errorType: "FORBIDDEN"` | Your key has not been given that `platform` and `channelId` | Use a pair that `apiClient` lists. The `channelId` must match exactly; the platform is matched regardless of case |
+| `errorType: "BAD_REQUEST"` | Part of the request is not valid. The `message` says which part | Correct that part of the request. A common cause is a `customData` value that is not a string |
 | An empty list, with no error | Journey Alerts could not find or create a user for that `userChannelId`. Nothing was registered | Check `userChannelId`. Because nothing was registered, it is safe to send the request again. If it keeps happening, contact support |
-| Leg ids are returned, but the leg's `tripId` in `journeyStatus` is `null` | The journey was registered, but no service was found for that leg. There is nothing for Journey Alerts to follow | See [Checking that the right service is followed](#checking-that-the-right-service-is-followed) |
-| Two journeys exist for one booking | The registration was sent twice | See [Registering the same journey twice](#registering-the-same-journey-twice) |
+| Leg ids are returned, but the leg's `tripId` in `journeyStatus` is `null` | The journey was registered, but no service was found for that leg. There is nothing for Journey Alerts to follow | See [Check that the right service is followed](#check-that-the-right-service-is-followed) |
+| Two journeys exist for one booking | The registration was sent twice | See [Avoid registering a journey twice](#avoid-registering-a-journey-twice) |
 | `errorType: "RATE_LIMITED"` | You have used this minute's budget | Wait for the next minute |
-| `errorType: "UPSTREAM_UNAVAILABLE"` | Journey Alerts could not complete the request just now | Try again |
+| `errorType: "UPSTREAM_UNAVAILABLE"` | Journey Alerts could not complete the request at that moment | Try again |
 
-A refused request looks like this:
+A refused request returns a response like this:
 
 ```json
 {
@@ -824,4 +862,8 @@ A refused request looks like this:
 
 All the error codes are in [Errors and limits](../reference/errors-and-limits.md).
 
-Next: [Following a journey](05-following-a-journey.md)
+## Next steps
+
+- [Step 5: Follow a journey](05-following-a-journey.md): read the live status of the journeys you registered, and receive their events.
+- [Step 6: Manage journeys](06-managing-journeys.md): list, pause, change and remove journeys after registering them.
+- [Errors and limits](../reference/errors-and-limits.md): every error code, the rate limits, and how to retry a request.

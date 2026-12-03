@@ -95,6 +95,7 @@ let timeZone = process.env.TIMEZONE || ""; // the region's time zone
 let problem = ""; // why the desk is not ready, if it is not
 let listening = false; // true while subscribed to events
 let retrySeconds = 1;
+let refused = false; // true once the Events API has refused the key
 
 loadSession();
 
@@ -177,6 +178,7 @@ function plainError(httpStatus, body) {
   if (code === "FORBIDDEN") return "This key is not allowed to register journeys on that platform and channel.";
   if (code === "RATE_LIMITED" || httpStatus === 429) return "Too many requests this minute. Wait a moment, then try again.";
   if (code === "NOT_FOUND") return error?.message || "Journey Alerts could not find that.";
+  if (code === "RESPONSE_TOO_LARGE") return "The journey planner's response was too large. Search a shorter period, or for fewer journeys.";
   if (httpStatus === 502 || code === "UPSTREAM_UNAVAILABLE") return "Journey Alerts did not answer in time. Try again.";
   if (error?.message && error.message.length < 240) return error.message;
   return "Journey Alerts could not complete that step.";
@@ -214,14 +216,15 @@ async function graphql(url, query, variables, label, attempt = 1) {
   if (ok) return body.data;
 
   const errors = body && typeof body === "object" ? body.errors ?? [] : [];
-  const passing = response.status === 502 || errors.some((error) => error.errorType === "UPSTREAM_UNAVAILABLE");
+  // RESPONSE_TOO_LARGE, also status 502, would fail again, so only these are retried.
+  const passing = response.status === 500 || errors.some((error) => (error.errorType ?? error.extensions?.code) === "UPSTREAM_UNAVAILABLE");
   const repeatable = !query.trimStart().startsWith("mutation");
   if (passing && repeatable && attempt < 3) {
     await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
     return graphql(url, query, variables, label, attempt + 1);
   }
   const failure = new Error(plainError(response.status, body && typeof body === "object" ? body : {}));
-  failure.code = errors[0]?.errorType;
+  failure.code = errors[0]?.errorType ?? errors[0]?.extensions?.code;
   throw failure;
 }
 
@@ -359,8 +362,8 @@ async function findJourneys(fromId, toId, whenLocal) {
       ) {
         edges { node { legs {
           id mode transitLeg
-          start { scheduledTime }
-          end { scheduledTime }
+          start { scheduledTime estimated { time } }
+          end { scheduledTime estimated { time } }
           from { stop { gtfsId name } }
           to { stop { gtfsId name } }
           headsign
@@ -388,11 +391,16 @@ async function findJourneys(fromId, toId, whenLocal) {
       to: legs.at(-1).to.stop.name,
       depart: legs[0].start.scheduledTime,
       arrive: legs.at(-1).end.scheduledTime,
+      // Live information, where the planner has it. Results come in order of expected
+      // departure, so a delayed service scheduled before the time asked for can come first.
+      expectedDepart: legs[0].start.estimated?.time || null,
       operator: [...new Set(legs.map((leg) => leg.route?.agency?.name).filter(Boolean))].join(" · "),
       changes: legs.length - 1,
       legs: legs.map((leg) => ({
         depart: leg.start.scheduledTime,
         arrive: leg.end.scheduledTime,
+        expectedDepart: leg.start.estimated?.time || null,
+        expectedArrive: leg.end.estimated?.time || null,
         from: leg.from.stop.name,
         to: leg.to.stop.name,
         mode: leg.mode,
@@ -659,6 +667,12 @@ function connectEvents() {
     } else if (message.type === "connection_error" || message.type === "subscribe_error") {
       log(message.type, false, null, message);
       console.error("The Events API refused:", JSON.stringify(message.errors));
+      // A refused key is refused again: stop reconnecting, and say so on the page.
+      if (message.errors?.some((error) => error.errorType === "UnauthorizedException")) {
+        refused = true;
+        problem = "The Events API did not accept the API key. Check the key, then restart the desk.";
+        socket.close();
+      }
     } else {
       log(message.type || "Events message", true, null, message);
     }
@@ -669,6 +683,7 @@ function connectEvents() {
     clearTimeout(watchdog);
     if (listening) broadcast({ type: "connection", listening: false });
     listening = false;
+    if (refused) return;
     const wait = retrySeconds;
     retrySeconds = Math.min(retrySeconds * 2, 60);
     setTimeout(connectEvents, wait * 1000);

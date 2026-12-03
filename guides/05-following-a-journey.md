@@ -1,30 +1,58 @@
-# Step 5: Following a journey
+# Step 5: Follow a journey
 
-Once a journey is registered there are two ways to know how it is going:
+After you register a journey, you can follow it in two ways: read its live status with the `journeyStatus` query, or receive its events over the Events API. This page explains both, and how to catch up on events produced while you were disconnected.
 
-| | How it works | Use it when |
-|---|---|---|
-| [Reading live status](#reading-live-status) | You ask, with the `journeyStatus` query on the GraphQL API | You want the latest position at a moment of your choosing, for example when a user opens a page |
-| [Receiving events](#receiving-events) | Journey Alerts tells you, over a WebSocket connection to the Events API | You want to react as things happen |
+**On this page**
 
-They carry the same information. Most integrations use both: events to know that something has changed, and status, which also records everything that has happened to the journey so far, to catch up after being disconnected.
+- [Choose how to follow a journey](#choose-how-to-follow-a-journey)
+- [Read live status](#read-live-status)
+  - [Read the status of one leg](#read-the-status-of-one-leg)
+  - [Read the status of every leg of a journey](#read-the-status-of-every-leg-of-a-journey)
+  - [Interpret a status](#interpret-a-status)
+  - [Platforms, carriages and reasons](#platforms-carriages-and-reasons)
+  - [Polling frequency](#polling-frequency)
+- [Receive events](#receive-events)
+  - [1. Find your events channel](#1-find-your-events-channel)
+  - [2. Choose what to subscribe to](#2-choose-what-to-subscribe-to)
+  - [3. Connect and subscribe](#3-connect-and-subscribe)
+  - [A complete client](#a-complete-client)
+  - [Event structure](#event-structure)
+  - [The events of a journey](#the-events-of-a-journey)
+  - [Catch up on missed events](#catch-up-on-missed-events)
+  - [Delivery behaviour](#delivery-behaviour)
+- [Next steps](#next-steps)
 
-Neither depends on Journey Alerts' messaging. Whether or not Journey Alerts messages the user, the status and the events are yours to use: to update your own app, to send your own messages, or both.
+> [!NOTE]
+> The examples on this page were recorded on 3 December 2026 and follow the 09:06 from Coventry to Birmingham New Street. Identifiers such as leg ids and `tripId` change with the timetable, so plan again for a departure that is still ahead before you send any of these requests. See [About the examples](README.md#about-the-examples).
 
-> In the test environment journeys are not monitored. Status can be read there, but it does not change after registering, it has no history (`_updated`, `_createTriggerEvent` and `_updatedDiff` are `null`), and no events are produced. See [Environments](01-getting-access.md#environments).
+## Choose how to follow a journey
 
-## Reading live status
+Once a journey is registered, there are two ways to know how it is going:
+
+| Method | How it works | Use it when |
+|--------|--------------|-------------|
+| [Read live status](#read-live-status) | You ask, with the `journeyStatus` query on the GraphQL API | You want the latest position at a moment of your choosing, for example when a user opens a page |
+| [Receive events](#receive-events) | Journey Alerts tells you, over a WebSocket connection to the Events API | You want to react as things happen |
+
+Both carry the same information. Most integrations use both: events to know that something has changed, and status, which also records everything that has happened to the journey so far, to catch up after being disconnected.
+
+Neither depends on Journey Alerts' messaging. Whether or not Journey Alerts messages the user, you can use the status and the events as you choose: to update your own app, to send your own messages, or both.
+
+> [!IMPORTANT]
+> In the test environment, journeys are not monitored. You can read status there, but it does not change after registering, it has no history (`_updated`, `_createTriggerEvent` and `_updatedDiff` are `null`), and no events are produced. See [Environments](01-getting-access.md#environments).
+
+## Read live status
 
 The `journeyStatus` query returns the live status of a journey's legs. What you give it decides which legs you get ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)):
 
-| Give | You get |
-|------|---------|
+| Arguments | Result |
+|-----------|--------|
 | A **leg id** in `journeyId`: the whole value, with both parts, as returned when the journey was registered | The status of that one leg |
 | A **journey id** in `journeyId` (the part of a leg id before the `\|`), and the user's id in `userId` | The status of every leg of the journey, in travelling order |
 
-The `userId` is on every leg you read with the `journey` query ([step 4](04-registering-a-journey.md#checking-what-you-registered)). A journey id without a `userId` is refused, with the error `BAD_REQUEST`.
+The `userId` is on every leg you read with the `journey` query ([Step 4](04-registering-a-journey.md#check-what-you-registered)). A journey id without a `userId` is refused, with the error `BAD_REQUEST`.
 
-### One leg
+### Read the status of one leg
 
 ```graphql
 query ($id: ID!) {
@@ -172,9 +200,9 @@ The response is a list holding that leg's status. This is the status a few minut
 }
 ```
 
-### Every leg of a journey
+### Read the status of every leg of a journey
 
-To read every leg of a multi-leg journey in one request, give the journey id and the `userId`. The fields you can ask for are the same. This reads the multi-leg journey registered in [step 4](04-registering-a-journey.md#a-multi-leg-journey), whose leg ids both begin `33333333-4444-4555-8666-777777777777`:
+To read every leg of a multi-leg journey in one request, give the journey id and the `userId`. The fields you can request are the same. This reads the multi-leg journey registered in [Step 4](04-registering-a-journey.md#register-a-multi-leg-journey), whose leg ids both begin `33333333-4444-4555-8666-777777777777`:
 
 ```graphql
 query ($journeyId: ID!, $userId: ID) {
@@ -247,7 +275,7 @@ query ($journeyId: ID!, $userId: ID) {
 
 The statuses are in travelling order. A journey that has been removed cannot be read this way: use a leg id.
 
-### Reading a status
+### Interpret a status
 
 | To find out | Look at |
 |-------------|---------|
@@ -261,9 +289,9 @@ The statuses are in travelling order. A journey that has been removed cannot be 
 | The platform, the number of carriages, and the reasons for a delay or cancellation | `liveLegData.additionalData`. See [Platforms, carriages and reasons](#platforms-carriages-and-reasons) |
 | The leg as you registered it, with its position in the journey (`legIndex`) and your own `customData` | `trigger` |
 | When the status last changed | `_updated`, in seconds since 1 January 1970 UTC |
-| Everything that has happened to the leg so far | `_updatedDiff`. See [Catching up on missed events](#catching-up-on-missed-events) |
+| Everything that has happened to the leg so far | `_updatedDiff`. See [Catch up on missed events](#catch-up-on-missed-events) |
 
-This is what the status of the same leg looks like at 08:50 on a morning when the train is running twelve minutes late, and a reason has been given:
+This is the status of the same leg at 08:50 on a morning when the train is running twelve minutes late, and a reason has been given:
 
 ```json
 {
@@ -394,7 +422,7 @@ In the GraphQL API each part is a string containing a JSON object, so parse it. 
 
 `{stop}` is the stop's id without the part up to its first colon: `COVNTRY` for `rail:COVNTRY`.
 
-So in the status above, parsing `trip` gives an object whose `delay_reason` is itself a string containing JSON. Parsing that gives:
+In the status above, parsing `trip` gives an object whose `delay_reason` is itself a string containing JSON. Parsing that gives:
 
 ```json
 {
@@ -404,17 +432,17 @@ So in the status above, parsing `trip` gives an object whose `delay_reason` is i
 }
 ```
 
-These are the same kinds of information, under the same names, as the journey planner's alerts ([step 3](03-finding-a-journey.md#kinds-of-alert)). The complete list is in [`LiveLegAdditionalData`](../reference/graphql-types.md#livelegadditionaldata). What appears depends on the region and the operator, and new names are added over time. Ignore any you do not recognise.
+These are the same kinds of information, under the same names, as the journey planner's alerts ([Step 3](03-finding-a-journey.md#kinds-of-alert)). The complete list is in [`LiveLegAdditionalData`](../reference/graphql-types.md#livelegadditionaldata). What appears depends on the region and the operator, and new names are added over time. Ignore any you do not recognise.
 
 All the fields of a status are described in [`JourneyStatus`](../reference/graphql-types.md#journeystatus).
 
-### How often to ask
+### Polling frequency
 
-Status changes when live information changes, and at set points before and during the journey. Asking more than once a minute for the same journey gains nothing. If you want to know the moment something changes, use events instead.
+Status changes when live information changes, and at set points before and during the journey. Requesting the status of the same journey more than once a minute gains nothing. To know the moment something changes, use events instead.
 
-## Receiving events
+## Receive events
 
-Journey Alerts produces an event whenever something worth knowing happens to a journey: at set points before, during and after it, and whenever its live information changes. Each event carries the live status at that moment. The Events API delivers the events of your journeys to you over a WebSocket connection.
+Journey Alerts produces an event whenever something significant happens to a journey: at set points before, during and after it, and whenever its live information changes. Each event carries the live status at that moment. The Events API delivers the events of your journeys to you over a WebSocket connection.
 
 ```mermaid
 sequenceDiagram
@@ -437,7 +465,7 @@ sequenceDiagram
 
 ### 1. Find your events channel
 
-Events are published on channels. Yours are all beneath one channel, which `apiClient` gives you:
+Events are published on channels. All of yours are beneath one channel, which `apiClient` returns:
 
 ```graphql
 { apiClient { eventsChannel } }
@@ -457,12 +485,12 @@ Every key you hold has the same events channel.
 
 ### 2. Choose what to subscribe to
 
-| Subscribe to | You receive |
-|--------------|-------------|
+| Channel | Events received |
+|---------|-----------------|
 | `{eventsChannel}/*` | The events of every journey registered with your API keys |
 | `{eventsChannel}/{journey id}` | One journey's events, for all of its legs. `{journey id}` is the first part of any of its leg ids: the part before the `\|` |
 
-The journey registered in step 4 has the leg id `11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000`. Its journey id is `11111111-2222-4333-8444-555555555555`, so the second form for it is `/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01/11111111-2222-4333-8444-555555555555`.
+The journey registered in [Step 4](04-registering-a-journey.md) has the leg id `11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000`. Its journey id is `11111111-2222-4333-8444-555555555555`, so the second form for it is `/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01/11111111-2222-4333-8444-555555555555`.
 
 These are the only channels a key can subscribe to.
 
@@ -502,20 +530,22 @@ The connection is a WebSocket that follows the [AWS AppSync Events protocol](htt
    { "type": "data", "id": "1", "event": "{\"id\":\"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d\",\"source\":\"com.journey-alerts.nowandnext.trigger\",\"detail-type\":\"legdepart\",\"time\":\"2026-12-03T09:01:16Z\",\"detail\":{}}" }
    ```
 
-   (`detail` is shown empty here to keep the message short. A complete event is below.)
+   Here `detail` is shown empty to keep the message short. A complete event is shown in [Event structure](#event-structure).
 
 5. **Watch the keep-alives.** `{"type":"ka"}` arrives once a minute. If none has arrived for a few minutes, the connection has been lost: open a new one and subscribe again.
 
 Every message type is described in the [Events API reference](../reference/events-api.md).
 
-> **To watch events arrive before you build anything**, run the [ticket desk demo](../examples/ticket-desk/README.md). It keeps this connection open for you, and shows each event, and each message of the connection, exactly as it is delivered.
+> [!TIP]
+> To watch events arrive before you build anything, run the [ticket desk demo](../examples/ticket-desk/README.md). It keeps this connection open for you, and shows each event, and each message of the connection, exactly as it is delivered.
 
 ### A complete client
 
-A Node.js client that does all of the above (Node 22 or later, nothing to install). It is [`examples/events.mjs`](../examples/events.mjs). Run it with `API_KEY=YOUR_API_KEY node examples/events.mjs`.
+[`examples/events.mjs`](../examples/events.mjs) is a Node.js client that performs all of the steps above. It needs Node.js 22 or later, and nothing else to be installed. Run it with `API_KEY=YOUR_API_KEY node examples/events.mjs`.
 
-It reconnects when the connection closes or the keep-alives stop, waiting longer after each failure, and ignores an event it has already had.
+It reconnects when the connection closes or the keep-alives stop, waiting longer after each failure, and ignores an event it has already received.
 
+<!-- embed: examples/events.mjs -->
 ```javascript
 // Receives the events of every journey registered with your API keys.
 //
@@ -575,6 +605,8 @@ function connect() {
       case "connection_error":
       case "subscribe_error":
         console.error("Refused:", JSON.stringify(message.errors));
+        // A refused key or channel is refused again: stop instead of reconnecting.
+        if (message.errors?.some((error) => error.errorType === "UnauthorizedException")) process.exit(1);
         break;
     }
   };
@@ -612,13 +644,13 @@ function handle(event) {
 connect();
 ```
 
-### What an event looks like
+### Event structure
 
 Every event has the same five members:
 
 | Member | Meaning |
 |--------|---------|
-| `id` | Unique to the event. Use it to ignore an event you have already had |
+| `id` | Unique to the event. Use it to ignore an event you have already received |
 | `detail-type` | What happened, for example `legdepart` |
 | `source` | Which part of Journey Alerts produced the event. For information only |
 | `time` | When the event was produced |
@@ -809,7 +841,7 @@ For an event about one leg, `detail` is that leg's status at that moment, with t
 
 Compared with `journeyStatus` on the GraphQL API, the free-form parts (`customData` and the three parts of `liveLegData.additionalData`) are JSON objects here, not strings.
 
-`_updatedDiff` is the leg's history, newest first: one entry for each time its status changed, with what changed. It is how you catch up on events you missed. See [Catching up on missed events](#catching-up-on-missed-events).
+`_updatedDiff` is the leg's history, newest first: one entry for each time its status changed, with what changed. It is how you catch up on events you missed. See [Catch up on missed events](#catch-up-on-missed-events).
 
 ### The events of a journey
 
@@ -830,11 +862,11 @@ flowchart LR
 
 When live information changes there are further events between these, such as `legdepart_realtime` for a delay before departure. Every event type is listed in the [Events API reference](../reference/events-api.md#event-types).
 
-### Catching up on missed events
+### Catch up on missed events
 
-Events are delivered only while you are subscribed. An event produced while you are disconnected is not sent to you later. Nothing is lost, though, because **every leg's status keeps its own history**, in `_updatedDiff`: a list with one entry for every change to the leg, newest first. Each event about the leg has an entry there, so you can replay the ones you missed.
+Events are delivered only while you are subscribed. An event produced while you are disconnected is not sent to you later. No information is lost, however, because **every leg's status keeps its own history**, in `_updatedDiff`: a list with one entry for every change to the leg, newest first. Each event about the leg has an entry there, so you can replay the ones you missed.
 
-`_updatedDiff` is a list, both in an event and in the answer to `journeyStatus`. The one difference is each entry's own inner `_updatedDiff`, which holds the fields that changed: in an event it is a JSON object, and in the GraphQL API it is a string containing that object as JSON, so parse it. This is the history of the late-running status in [Reading a status](#reading-a-status), with each inner `_updatedDiff` parsed:
+`_updatedDiff` is a list, both in an event and in the answer to `journeyStatus`. The one difference is each entry's own inner `_updatedDiff`, which holds the fields that changed: in an event it is a JSON object, and in the GraphQL API it is a string containing that object as JSON, so parse it. This is the history of the late-running status in [Interpret a status](#interpret-a-status), with each inner `_updatedDiff` parsed:
 
 ```json
 [
@@ -930,21 +962,27 @@ To catch up after a gap:
 2. From each leg's `_updatedDiff`, keep the entries where `_createTriggerEvent` is `true` and `_updated` is later than the last event you handled for that leg.
 3. Handle them oldest first, as you would have handled the events. `eventType` says which event it was, and the inner `_updatedDiff`, once parsed, says what changed. The status itself gives the leg's current values.
 
-Two things to bear in mind:
+Bear in mind two points:
 
 - An entry is not a copy of the event. It records what changed, not the whole status at that moment.
 - An entry has no event `id`. To avoid handling the same thing twice, compare `eventType` and `_updated` with the `detail-type` and `detail._updated` of the events you have already handled.
 
-### Things to allow for
+### Delivery behaviour
+
+Allow for the following when you receive events:
 
 - **An event can arrive twice.** Keep the `id` of each event you have handled and ignore repeats.
-- **Events are not sent again.** Those produced while you are not connected are not delivered later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read `journeyStatus` and replay what you missed, as described in [Catching up on missed events](#catching-up-on-missed-events).
+- **Events are not sent again.** Those produced while you are not connected are not delivered later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read `journeyStatus` and replay what you missed, as described in [Catch up on missed events](#catch-up-on-missed-events).
 - **Events can arrive out of order.** It is rare, but two produced close together can swap. `time`, and `_updated` in a status, say which is later.
 - **Connections end.** A connection lasts at most 24 hours, and some networks (VPNs, proxies, mobile connections) drop a quiet connection without telling either end. Reconnect when the connection closes, and when the keep-alives stop.
 - **Not every event produces a message.** If you use Journey Alerts' messaging, the user is messaged about some events and not about others, so do not use events to count messages. If you do not use it, no event produces a message.
 - **Not every change produces an event.** Small changes, such as a delay moving by a minute, are recorded in the status without an event. `_createTriggerEvent` says which: it is `true` when the latest change produced an event.
-- **A cancellation is the last news of a leg.** Once a leg is cancelled, no further events follow for it or for the legs after it, and its status is no longer brought up to date. See [Things to get right](building-notifications.md#things-to-get-right).
+- **A cancellation is the last news of a leg.** Once a leg is cancelled, no further events follow for it or for the legs after it, and its status is no longer brought up to date. See [Build notifications from events: Best practices](building-notifications.md#best-practices).
 - **A journey registered well ahead is not moved to a retimed service.** If the timetable changes after you register, check the service again before travel. See [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead).
 - **New event types and fields are added.** Ignore any you do not recognise.
 
-Next: [Managing journeys](06-managing-journeys.md)
+## Next steps
+
+- [Step 6: Manage journeys](06-managing-journeys.md): list, pause, change and remove the journeys you registered.
+- [Build notifications from events](building-notifications.md): decide which events to pass on to your users, and how to word them.
+- [Events API reference](../reference/events-api.md): every message type, event type and field of the Events API.

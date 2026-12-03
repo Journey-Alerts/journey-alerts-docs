@@ -1,20 +1,44 @@
-# Step 6: Managing journeys
+# Step 6: Manage journeys
 
-After a journey is registered you can find it again, pause or stop its notifications, change a regular journey, and remove it. Every operation on this page is on the **GraphQL API**.
+After a journey is registered, you can find it again, pause or stop its notifications, change a regular journey, and remove it. Every operation on this page is on the **GraphQL API**.
+
+**On this page**
+
+- [Before you begin](#before-you-begin)
+- [Operations and notification states](#operations-and-notification-states)
+- [List a user's journeys](#list-a-users-journeys)
+- [Stop and restart notifications](#stop-and-restart-notifications)
+- [Pause a regular journey until a date](#pause-a-regular-journey-until-a-date)
+- [Change a regular journey's days and time](#change-a-regular-journeys-days-and-time)
+- [Change a one-off journey](#change-a-one-off-journey)
+- [Remove a journey](#remove-a-journey)
+- [Stop all notifications for a user](#stop-all-notifications-for-a-user)
+- [Troubleshooting](#troubleshooting)
+- [Next steps](#next-steps)
+
+> [!NOTE]
+> The examples on this page were recorded on 3 December 2026 and follow the 09:06 from Coventry to Birmingham New Street. Identifiers such as leg ids and `tripId` change with the timetable, so plan again for a departure that is still ahead before you send any of these requests. See [About the examples](README.md#about-the-examples).
+
+## Before you begin
+
+- A journey registered as described in [step 4](04-registering-a-journey.md), and the leg ids returned when it was registered. Wherever an operation on this page takes a `journeyId`, give a leg id: the whole value, with both parts ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)).
+- For `userJourneys` and `updateUserOptOut`, the user's `userId`, which is on every journey you read.
+
+## Operations and notification states
 
 A journey's **notifications** are its events and, if you use Journey Alerts' messaging, the messages sent to its user ([Events and messages](02-key-concepts.md#events-and-messages)). Switching them off stops both.
 
-| To | Use |
-|----|-----|
+| Task | Operation |
+|------|-----------|
 | [List a user's journeys](#list-a-users-journeys) | `userJourneys` |
 | [Stop and restart a journey's notifications](#stop-and-restart-notifications) | `updateJourneyNotification` |
 | [Pause a regular journey until a date](#pause-a-regular-journey-until-a-date) | `updateJourneyNotification` with `muteUntil` |
 | [Change a regular journey's days and time](#change-a-regular-journeys-days-and-time) | `updateRegularJourney` |
-| [Change a one-off journey](#changing-a-one-off-journey), for example when a booking is amended | `deleteJourney`, then `createJourney` |
+| [Change a one-off journey](#change-a-one-off-journey), for example when a booking is amended | `deleteJourney`, then `createJourney` |
 | [Remove a journey](#remove-a-journey) | `deleteJourney` |
 | [Stop all notifications for a user](#stop-all-notifications-for-a-user) | `updateUserOptOut` |
 
-What each one does to a journey's notifications:
+The following diagram shows what each operation does to a journey's notifications:
 
 ```mermaid
 stateDiagram-v2
@@ -30,13 +54,11 @@ stateDiagram-v2
     Paused --> [*]: deleteJourney
 ```
 
-While a journey's notifications are off or paused, or its user has opted out, Journey Alerts stops following it. No events are produced for it, its status is not kept up to date, and, if you use Journey Alerts' messaging, its user gets no messages. All of these start again when notifications are switched back on.
-
-Wherever an operation on this page takes a `journeyId`, give a leg id: the whole value, with both parts, that was returned when the journey was registered ([Journey ids and leg ids](02-key-concepts.md#journey-ids-and-leg-ids)).
+While a journey's notifications are off or paused, or its user has opted out, Journey Alerts stops following the journey. No events are produced for it, its status is not kept up to date, and, if you use Journey Alerts' messaging, its user receives no messages. All of these start again when notifications are switched back on.
 
 ## List a user's journeys
 
-`userJourneys` returns the active legs of the journeys you have registered for a user. Give it the user's `userId`, which is on every journey you read ([step 4](04-registering-a-journey.md#checking-what-you-registered)).
+`userJourneys` returns the active legs of the journeys that you have registered for a user. Give it the user's `userId`, which is on every journey you read ([step 4](04-registering-a-journey.md#check-what-you-registered)).
 
 ```graphql
 query ($userId: ID!) {
@@ -107,7 +129,7 @@ This user has the two journeys registered in step 4:
 
 The legs are not returned in any particular order.
 
-To narrow the list to one journey, add the `journeyId` argument, with the journey id: the part of any of its leg ids before the `|`. A whole leg id is accepted too, and also returns every leg of that journey. There is an example in [step 4](04-registering-a-journey.md#reading-every-leg-of-a-multi-leg-journey).
+To narrow the list to one journey, add the `journeyId` argument, with the journey id: the part of any of its leg ids before the `|`. A whole leg id is also accepted, and also returns every leg of that journey. There is an example in [step 4](04-registering-a-journey.md#read-every-leg-of-a-multi-leg-journey).
 
 ## Stop and restart notifications
 
@@ -119,7 +141,7 @@ mutation ($id: ID!, $notification: Boolean!) {
 }
 ```
 
-To stop them:
+To stop the notifications:
 
 ```json
 { "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000", "notification": false }
@@ -133,7 +155,7 @@ To stop them:
 }
 ```
 
-The result is the leg id you gave. Reading that leg with the `journey` query shows the change:
+The result is the leg id that you gave. Reading that leg with the `journey` query shows the change:
 
 ```json
 {
@@ -147,11 +169,11 @@ The result is the leg id you gave. Reading that leg with the `journey` query sho
 }
 ```
 
-To restart them, send the same mutation with `"notification": true`.
+To restart the notifications, send the same mutation with `"notification": true`.
 
 ## Pause a regular journey until a date
 
-For a regular journey, notifications can be paused until a moment you choose, for example while the user is on holiday. Add `muteUntil`, in seconds since 1 January 1970 UTC, and set `notification` to `false`.
+For a regular journey, you can pause notifications until a moment that you choose, for example while the user is on holiday. Add `muteUntil`, in seconds since 1 January 1970 UTC, and set `notification` to `false`.
 
 ```graphql
 mutation ($id: ID!, $until: AWSTimestamp) {
@@ -159,7 +181,7 @@ mutation ($id: ID!, $until: AWSTimestamp) {
 }
 ```
 
-Pausing until midnight at the start of Monday 4 January 2027:
+To pause notifications until midnight at the start of Monday 4 January 2027:
 
 ```json
 { "id": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444", "until": 1799020800 }
@@ -173,7 +195,7 @@ Pausing until midnight at the start of Monday 4 January 2027:
 }
 ```
 
-Notifications start again by themselves once that moment has passed. To restart them sooner, send `"notification": true`.
+Notifications start again automatically once that moment has passed. To restart them sooner, send `"notification": true`.
 
 A paused journey reads back with `muteUntil` set and `notification` still `true`:
 
@@ -199,7 +221,7 @@ mutation ($id: ID!, $regularity: [Boolean!]!, $startTime: AWSTimestamp!) {
 }
 ```
 
-Changing the journey to Saturdays and Sundays at 10:15, starting on Saturday 12 December 2026:
+To change the journey to Saturdays and Sundays at 10:15, starting on Saturday 12 December 2026:
 
 ```json
 {
@@ -225,9 +247,9 @@ Changing the journey to Saturdays and Sundays at 10:15, starting on Saturday 12 
 }
 ```
 
-`regularity` is seven values, Monday first. `startTime` is the next time the leg will depart, in seconds since 1 January 1970 UTC.
+`regularity` is seven values, Monday first. `startTime` is the next time the leg departs, in seconds since 1 January 1970 UTC.
 
-## Changing a one-off journey
+## Change a one-off journey
 
 A registered one-off journey cannot be moved to a different service, a different time or different stops. To change it, remove it and register the new journey:
 
@@ -245,13 +267,13 @@ sequenceDiagram
     Note over Y: Replace the leg ids you hold for the booking
 ```
 
-1. Call `deleteJourney` with one of the old journey's leg ids, as below.
-2. Call `createJourney` for the new journey ([step 4](04-registering-a-journey.md#registering-a-one-off-journey)), and check that the right service is followed.
-3. Replace the leg ids you hold against the booking with the new ones. The new journey has a new journey id, so if you subscribe to single journeys' events, subscribe to the new one.
+1. Call `deleteJourney` with one of the old journey's leg ids, as described in [Remove a journey](#remove-a-journey).
+2. Call `createJourney` for the new journey ([step 4](04-registering-a-journey.md#register-a-one-off-journey)), and check that the correct service is followed.
+3. Replace the leg ids that you hold against the booking with the new ones. The new journey has a new journey id, so if you subscribe to the events of single journeys, subscribe to the new one.
 
-When a booking is cancelled or refunded, do step 1 only.
+When a booking is cancelled or refunded, complete step 1 only.
 
-Do the same when a service you registered has since been retimed. Journey Alerts does not move the journey to the new time for you ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead)).
+Follow the same steps when a service that you registered has since been retimed. Journey Alerts does not move the journey to the new time for you ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead)).
 
 Remove the old journey before you register the new one. If the new registration then fails, your user has no journey for a moment, which is better than having two.
 
@@ -281,11 +303,11 @@ The result is the leg ids of the legs that were removed:
 }
 ```
 
-No further events are produced for the journey, its user gets no further messages about it, and it no longer appears in `userJourneys`. There is no need to remove a one-off journey once it is over.
+No further events are produced for the journey, its user receives no further messages about it, and it no longer appears in `userJourneys`. You do not need to remove a one-off journey once it is over.
 
 ## Stop all notifications for a user
 
-`updateUserOptOut` stops, or restarts, the notifications for **all** of a user's active journeys at once: their events and, if you use Journey Alerts' messaging, their messages. Use it when a user tells you they no longer want updates about their journeys.
+`updateUserOptOut` stops, or restarts, the notifications for **all** of a user's active journeys at once: their events and, if you use Journey Alerts' messaging, their messages. Use it when a user tells you that they no longer want updates about their journeys.
 
 ```graphql
 mutation ($userId: ID!, $optOut: Boolean!) {
@@ -320,16 +342,19 @@ Each leg of each of the user's journeys then shows `optedOut` as `true`:
 
 To opt the user back in, send `"optOut": false`.
 
-> Because this affects every journey the user has, it is refused, with the error `NOT_FOUND`, unless all of the user's active journeys were registered with your API keys.
+> [!IMPORTANT]
+> Because `updateUserOptOut` affects every journey the user has, it is refused with the error `NOT_FOUND` unless all of the user's active journeys were registered with your API keys.
 
-## If it goes wrong
+## Troubleshooting
 
-| What you see | What it means |
-|--------------|---------------|
-| `errorType: "NOT_FOUND"` | There is no such journey or user among those registered with your API keys. Check the id. A journey registered by somebody else's key cannot be seen or changed by yours |
-| `journey` returns `null` | The same, for the `journey` query, which answers `null` rather than an error |
-| `errorType: "RATE_LIMITED"` | You have used this minute's budget. Wait for the next minute |
-| `errorType: "UPSTREAM_UNAVAILABLE"` | Journey Alerts could not complete the request just now. Try again |
+| Symptom | Cause | Resolution |
+|---------|-------|------------|
+| `errorType: "NOT_FOUND"` | There is no such journey or user among those registered with your API keys. A journey registered with somebody else's key cannot be seen or changed with yours | Check the id |
+| `journey` returns `null` | There is no such journey among those registered with your API keys. The `journey` query returns `null` rather than an error | Check the id |
+| `errorType: "RATE_LIMITED"` | You have used this minute's budget of requests | Wait for the next minute |
+| `errorType: "UPSTREAM_UNAVAILABLE"` | Journey Alerts could not complete the request at that moment | Try again |
+
+A `NOT_FOUND` error, in full, as returned for a `journeyStatus` query:
 
 ```json
 {
@@ -355,4 +380,8 @@ To opt the user back in, send `"optOut": false`.
 }
 ```
 
-Next: [Complete example](07-complete-example.md)
+## Next steps
+
+- [Step 7: Run the complete example](07-complete-example.md): one program that checks the key, plans a journey, registers it, reads its status and listens for its events.
+- [GraphQL API reference](../reference/graphql-api.md): every operation on this page, with its arguments and results.
+- [Errors and limits](../reference/errors-and-limits.md): the errors on each endpoint, and the limits on requests.

@@ -1,26 +1,44 @@
 # GraphQL types
 
-Every object, input object and scalar used by the [GraphQL API](graphql-api.md).
+This page describes every object, input object and scalar that the [GraphQL API](graphql-api.md) uses, with the type and meaning of each field. It also describes the free-form fields, the names used in `customData`, and the stop code types.
 
-| Objects (in responses) | Input objects (in requests) | Other |
-|------------------------|-----------------------------|-------|
-| [`ApiClient`](#apiclient) | [`JourneyServiceObjectInput`](#journeyserviceobjectinput) | [Scalars](#scalars) |
-| [`Channel`](#channel) | [`JourneyServiceLegInput`](#journeyserviceleginput) | [Free-form fields](#free-form-fields) |
-| [`Journey`](#journey) | [`JourneyServiceScheduleInput`](#journeyservicescheduleinput) | [`customData`](#customdata) |
-| [`JourneySchedule`](#journeyschedule) | [`RegularJourneyRequestInput`](#regularjourneyrequestinput) | [Stop code types](#stop-code-types) |
-| [`Stop`](#stop) | [`RegularJourneyLegInput`](#regularjourneyleginput) | |
-| [`JourneyStatus`](#journeystatus) | [`RegularJourneyOutboundInput`](#regularjourneyoutboundinput) | |
-| [`JourneyStatusChange`](#journeystatuschange) | [`StopInput`](#stopinput) | |
-| [`LiveLegData`](#livelegdata) | [`LocationInput`](#locationinput) | |
-| [`LiveLegAdditionalData`](#livelegadditionaldata) | | |
-| [`TransportNode`](#transportnode) | | |
-| [`AdditionalCode`](#additionalcode) | | |
+**On this page**
+
+- [Conventions](#conventions)
+- [Objects](#objects)
+  - [ApiClient](#apiclient)
+  - [Channel](#channel)
+  - [Journey](#journey)
+  - [JourneySchedule](#journeyschedule)
+  - [Stop](#stop)
+  - [JourneyStatus](#journeystatus)
+  - [JourneyStatusChange](#journeystatuschange)
+  - [LiveLegData](#livelegdata)
+  - [LiveLegAdditionalData](#livelegadditionaldata)
+  - [TransportNode](#transportnode)
+  - [AdditionalCode](#additionalcode)
+- [Input objects](#input-objects)
+  - [JourneyServiceObjectInput](#journeyserviceobjectinput)
+  - [JourneyServiceLegInput](#journeyserviceleginput)
+  - [JourneyServiceScheduleInput](#journeyservicescheduleinput)
+  - [RegularJourneyRequestInput](#regularjourneyrequestinput)
+  - [RegularJourneyLegInput](#regularjourneyleginput)
+  - [RegularJourneyOutboundInput](#regularjourneyoutboundinput)
+  - [StopInput](#stopinput)
+  - [LocationInput](#locationinput)
+- [Scalars](#scalars)
+- [Free-form fields](#free-form-fields)
+- [`customData`](#customdata)
+- [Stop code types](#stop-code-types)
+- [See also](#see-also)
+
+## Conventions
 
 Fields marked "Reserved" are used by Journey Alerts itself. Do not rely on them.
 
-Every field of an object can be `null` unless its type ends in `!`. In particular, a field is `null` when it does not apply: the fields for regular journeys are `null` on a one-off journey, for example.
+Every field of an object can be `null` unless its type ends in `!`. In particular, a field is `null` when it does not apply. For example, the fields for regular journeys are `null` on a one-off journey.
 
-Two terms are used throughout for the value of a field called `journeyId`:
+This page uses two terms for the value of a field named `journeyId`:
 
 | Term | Meaning | Example |
 |------|---------|---------|
@@ -31,7 +49,7 @@ The same objects appear in events from the [Events API](events-api.md). There, f
 
 ## Objects
 
-How the objects fit together:
+Objects appear in responses. The following diagram shows how they fit together.
 
 ```mermaid
 flowchart LR
@@ -187,7 +205,7 @@ The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-a
 
 ### JourneyStatusChange
 
-One change to a leg's status. A status's `_updatedDiff` is a list of them, newest first: the leg's history. Every event about the leg has an entry, so the list can be used to replay events that were missed ([Catching up on missed events](../guides/05-following-a-journey.md#catching-up-on-missed-events)).
+One change to a leg's status. A status's `_updatedDiff` is a list of them, newest first: the leg's history. Every event about the leg has an entry, so the list can be used to replay events that were missed ([Catch up on missed events](../guides/05-following-a-journey.md#catch-up-on-missed-events)).
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -200,7 +218,7 @@ One change to a leg's status. A status's `_updatedDiff` is a list of them, newes
 | `_triggerDecision` | `String` | A sentence saying why the change did, or did not, produce an event. On changes in live information. |
 | `_updatedDiff` | `AWSJSON` | The fields of [`JourneyStatus`](#journeystatus) that changed, with their new values, as a string containing a JSON object. It holds only what changed, so it has no fixed set of fields. |
 
-There is an example in the [Events API reference](events-api.md#_updateddiff), where the same entries appear in events.
+For an example, see [`_updatedDiff`](events-api.md#_updateddiff) in the Events API reference, where the same entries appear in events.
 
 ### LiveLegData
 
@@ -220,7 +238,7 @@ Live information about a leg that is not in the fields of [`JourneyStatus`](#jou
 | `destination` | `AWSJSON` | What is known about the stop where the leg ends. |
 | `trip` | `AWSJSON` | What is known about the service as a whole, and about the other stops it calls at. |
 
-Each field is a string containing a JSON object. Every value in that object is a string. The names in it say what kind of information each value is. They are the same names as the `alertHeaderText` of the journey planner's alerts ([Alert](planner-api.md#alert)), and the values are the alerts' `alertDescriptionText`.
+Each field is a string that contains a JSON object. Every value in that object is a string, and its name says what kind of information the value is. The names are the same as the `alertHeaderText` of the journey planner's alerts ([Alert](planner-api.md#alert)), and the values are the alerts' `alertDescriptionText`.
 
 | Name | Value | Meaning | Usually in |
 |------|-------|---------|------------|
@@ -231,7 +249,7 @@ Each field is a string containing a JSON object. Every value in that object is a
 | `cancellation` | `{stop}`, for example `COVNTRY` | The service's call at that stop is cancelled. Sets `originCancelled` or `destinationCancelled` | `origin`, `destination` |
 | `cancellation_v2` | A string containing JSON: `stopId`, and where they exist `prevStop` and `nextStop`, the nearest stops before and after it that are not cancelled | The same cancellation, with the stops either side | `origin`, `destination` |
 | `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all | `origin`, `destination` |
-| `delay_reason` | A string containing JSON. See below | Why the service is delayed | `trip` |
+| `delay_reason` | A string containing JSON, described after this table | Why the service is delayed | `trip` |
 | `cancel_reason` | A string containing JSON | Why the service is cancelled | `trip` |
 | `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON | A disruption planned in advance, such as engineering work | `trip` |
 | `delay_reason_closed`, `cancel_reason_closed` | A string containing JSON | A reason that no longer applies | `trip` |
@@ -240,7 +258,7 @@ Each field is a string containing a JSON object. Every value in that object is a
 
 Information about a stop that is neither the leg's first nor its last, such as the platform at a stop in between, is put in `trip`.
 
-The reason values are themselves strings containing a JSON object:
+The reason values are themselves strings that contain a JSON object:
 
 | Member of a reason | Type | Description |
 |--------------------|------|-------------|
@@ -267,7 +285,8 @@ Parsed once, it is an object with one name, `delay_reason`, whose value is a str
 }
 ```
 
-**This is not a complete list.** Which names appear depends on the region and the operator, and new ones are added over time. That is why these fields are free-form rather than having a fixed set of fields. Ignore any name you do not recognise.
+> [!IMPORTANT]
+> The names listed in this section are not a complete list. Which names appear depends on the region and the operator, and new ones are added over time. That is why these fields are free-form rather than having a fixed set of fields. Ignore any name you do not recognise.
 
 ### TransportNode
 
@@ -298,7 +317,7 @@ Another code held for a stop.
 
 ## Input objects
 
-How the input objects fit together:
+Input objects appear in requests. The following diagram shows how they fit together.
 
 ```mermaid
 flowchart LR
@@ -313,7 +332,7 @@ flowchart LR
     end
 ```
 
-A field marked "Yes" under Required must be given.
+You must give every field whose **Required** column says "Yes".
 
 ### JourneyServiceObjectInput
 
@@ -426,6 +445,8 @@ The stops to look up with [`locations`](graphql-api.md#locations).
 
 ## Scalars
 
+The fields and arguments of the GraphQL API use the following scalars.
+
 | Scalar | Description | Example |
 |--------|-------------|---------|
 | `ID` | An identifier, sent and returned as a string | `"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"` |
@@ -438,10 +459,10 @@ The stops to look up with [`locations`](graphql-api.md#locations).
 
 ## Free-form fields
 
-Fields of type `AWSJSON` hold a string that contains JSON. This is what each of them contains, and how far its contents are fixed:
+Fields of type `AWSJSON` hold a string that contains JSON. The following table describes what each of them contains, and how far its contents are fixed.
 
-| Field | Contains | Its shape |
-|-------|----------|-----------|
+| Field | Contains | Shape |
+|-------|----------|-------|
 | `customData` on [`Journey`](#journey) and on the input objects | An object of named string values | Open. Six names have a meaning, listed under [`customData`](#customdata). Any other name is yours |
 | `origin`, `destination` and `trip` on [`LiveLegAdditionalData`](#livelegadditionaldata) | An object of named string values, one for each kind of live information | Open. The names in use are listed under [`LiveLegAdditionalData`](#livelegadditionaldata), and new ones are added |
 | `_updatedDiff` on [`JourneyStatusChange`](#journeystatuschange) | An object holding the fields of the status that one change affected | Open. It holds only the fields that changed, each a field of [`JourneyStatus`](#journeystatus) |
@@ -451,7 +472,7 @@ In events from the [Events API](events-api.md) the same data is given as JSON ob
 
 ## `customData`
 
-`customData` holds named string values that are kept with a journey. It appears in three places:
+`customData` holds named string values that are kept with a journey. It appears in three places.
 
 | Where | Type | Holds |
 |-------|------|-------|
@@ -461,7 +482,7 @@ In events from the [Events API](events-api.md) the same data is given as JSON ob
 
 It must be a JSON object, and every value in it must be a string.
 
-These names have a meaning:
+The following six names have a defined meaning.
 
 | Name | Set by | Value |
 |------|--------|-------|
@@ -472,15 +493,23 @@ These names have a meaning:
 | `apiKeyId` | The API | The id of the key that registered the journey. Reserved: a value you send under this name is replaced |
 | `apiOwnerId` | The API | Identifies the holder of that key. Reserved: a value you send under this name is replaced |
 
-Any other name is yours to use.
+Any other name is yours to use. A regular journey does not carry values of your own: its `customData` holds only `apiKeyId` and `apiOwnerId`.
 
 ## Stop code types
 
-When you give a stop, you give its code and say what kind of code it is. The kinds available depend on the region. These are examples:
+When you give a stop, you give its code and its code type: the kind of code it is. The code types available depend on the region. The following table gives examples.
 
-| Code type | The code is | Where | Example code |
-|-----------|-------------|-------|--------------|
+| Code type | Description | Available in | Example code |
+|-----------|-------------|--------------|--------------|
 | `GTFS` | The stop's id in the journey planner (`gtfsId`) | Every region | `rail:COVNTRY` |
 | `CRS` | A three-letter railway station code | Rail in Great Britain | `COV` |
 
-`GTFS` works for every stop in every region, so use it unless you have a reason not to. Ask us about other code types for your region.
+Use `GTFS` unless you need another code type: it works for every stop in every region. Ask your Journey Alerts account manager about other code types for your region.
+
+## See also
+
+- [GraphQL API](graphql-api.md): the queries and mutations that use these types
+- [Events API](events-api.md): the events in which the same objects appear
+- [Journey planner API](planner-api.md): finding the stops, services and stop ids to register
+- [Errors and limits](errors-and-limits.md): error codes, HTTP statuses, rate limits and size limits
+- [API reference conventions](README.md#conventions): the notation, identifiers, and dates and times used across the reference
