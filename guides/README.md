@@ -19,6 +19,12 @@ Two further pages cover what comes after a first working integration:
 | [Building notifications from events](building-notifications.md) | Which events to pass on to your users, where the words come from, and a tested example with sample events |
 | [Running in production](running-in-production.md) | Keys for a service, receiving events without losing any, higher volumes, and coverage |
 
+And there is a demo to run alongside the guide:
+
+| Demo | What it is |
+|------|------------|
+| [Ticket desk](../examples/ticket-desk/README.md) | A small web app for your own machine that does every step of this guide with your key: it finds a journey, registers it, shows its events as they arrive, and logs each request and response. It works in any region, in test and in production |
+
 ## Which parts you need
 
 | Your situation | Read |
@@ -69,6 +75,6 @@ You need:
 - an API key (step 1)
 - a way to send HTTPS requests with a JSON body. Every example uses `curl`, and the complete example uses Node.js
 
-No software from Journey Alerts has to be installed.
+No software from Journey Alerts has to be installed. The examples, and the [ticket desk demo](../examples/ticket-desk/README.md), need only Node.js 22 or later.
 
 Next: [Getting access](01-getting-access.md)

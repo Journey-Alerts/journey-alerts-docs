@@ -4,6 +4,8 @@ One script that does everything in this guide, in order: checks the key, plans a
 
 The script is [`examples/register-and-follow.mjs`](../examples/register-and-follow.mjs). It needs Node.js 22 or later and nothing else.
 
+To see the same steps in a browser, with each request, response and event on show, run the [ticket desk demo](../examples/ticket-desk/README.md). It does what this script does, for journeys you choose, and lets you stop and remove them too.
+
 ```mermaid
 sequenceDiagram
     participant S as The script
@@ -283,6 +285,7 @@ console.log("6. Waiting for events. Press Ctrl+C to stop.");
 
 - The [API reference](../reference/README.md) describes every operation and field.
 - [Errors and limits](../reference/errors-and-limits.md) lists what can go wrong and the limits on requests.
+- The [ticket desk demo](../examples/ticket-desk/README.md) is a fuller worked example: a web app for your own machine that registers journeys and shows their events.
 - [Building notifications from events](building-notifications.md) shows what to do with the events once they arrive.
 - [Running in production](running-in-production.md) covers keys for a service, queueing and volume.
 - For help, contact api-support@journey-alerts.com.

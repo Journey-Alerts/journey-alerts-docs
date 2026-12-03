@@ -1,0 +1,14 @@
+{
+  "name": "journey-alerts-ticket-desk",
+  "version": "1.0.0",
+  "description": "A local demo of the Journey Alerts Client API: sell a pretend ticket, and watch the journey's events arrive.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node setup.mjs",
+    "start": "node server.mjs"
+  }
+}

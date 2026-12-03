@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ticket desk: a Journey Alerts Client API demo</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <strong>Ticket desk</strong>
+    <span class="where" id="where" hidden></span>
+    <span class="pill" id="pill" hidden><span class="dot" aria-hidden="true"></span><span id="pill-text"></span></span>
+    <span class="notice" id="setup" hidden></span>
+    <span class="notice warn" id="mode" hidden></span>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="sell-title">
+      <h2 id="sell-title">Sell a ticket</h2>
+      <form id="ticket-form">
+        <label>
+          <span id="passenger-caption">Passenger</span>
+          <input id="passenger" name="passenger" autocomplete="off" value="Alex Morgan" required>
+        </label>
+        <div class="pair">
+          <div class="station">
+            <label for="from-input">From</label>
+            <input id="from-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-list" placeholder="Type a stop's name" autocomplete="off" required>
+            <ul id="from-list" class="suggestions" hidden></ul>
+          </div>
+          <div class="station">
+            <label for="to-input">To</label>
+            <input id="to-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-list" placeholder="Type a stop's name" autocomplete="off" required>
+            <ul id="to-list" class="suggestions" hidden></ul>
+          </div>
+        </div>
+        <label>
+          <span id="when-caption">Leaving</span>
+          <input id="when" type="datetime-local" required>
+        </label>
+        <p class="form-error" id="form-error" hidden></p>
+        <button type="submit" id="find" disabled>Find journeys</button>
+      </form>
+      <div id="train-list" class="train-list"></div>
+    </section>
+
+    <section class="card tickets" aria-labelledby="desk-title">
+      <h2 id="desk-title">Tickets sold <span id="ticket-count"></span></h2>
+      <div class="samples-row">
+        <span>Play a recording of real events:</span>
+        <span id="samples" class="samples"></span>
+      </div>
+      <p class="empty" id="desk-empty">No tickets yet. Sell one, or play a recording.</p>
+      <div id="desk"></div>
+    </section>
+  </main>
+
+  <div id="dock" class="dock">
+    <div id="dock-resize" title="Drag to resize"></div>
+    <div class="dock-bar">
+      <button type="button" id="dock-toggle" aria-expanded="false">
+        <span class="chevron" id="dock-chevron" aria-hidden="true">▸</span>
+        API log <span id="dock-count">0</span>
+      </button>
+      <button type="button" id="dock-clear">Clear</button>
+      <button type="button" id="dock-top">Top</button>
+    </div>
+    <div id="dock-panel">
+      <div id="traces"></div>
+    </div>
+  </div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

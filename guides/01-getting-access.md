@@ -47,6 +47,8 @@ A test key does not work in production, and a production key does not work in te
 
 To build and test your handling of events before that, use the sample events in [`examples/events/`](../examples/events) ([Building notifications from events](building-notifications.md#about-the-sample-events)).
 
+**To see either environment at work without writing anything**, run the [ticket desk demo](../examples/ticket-desk/README.md) with your key. It registers journeys from a page in your browser, shows their events as they arrive, and plays the sample events when there are no live ones.
+
 ## Send the key with every request
 
 Put the key in the `Authorization` header, after the word `Bearer`:
