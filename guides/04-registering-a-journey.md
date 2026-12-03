@@ -455,6 +455,8 @@ flowchart TB
 
 You do not still follow that train. To follow the 09:14 you have to plan again and register again.
 
+**Noticing a retimed service, and moving the journey to it, is your system's job.** Journey Alerts does not do it for you: which service replaces the one your user booked depends on what their ticket is valid for, and only you know that.
+
 **What to do.** For every journey registered more than a few days ahead, confirm the service with the planner again shortly before travel, in the same way as when you registered it ([Confirm the service with the planner](03-finding-a-journey.md#confirm-the-service-with-the-planner)). It is one planner request for each leg. The nearer to travel you check, the more changes you catch: the day before is a reasonable minimum.
 
 | The planner | Do this |
