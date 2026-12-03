@@ -619,9 +619,9 @@ Three things to know:
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `platform` | `String!` | The platform to register the journey on, for example `whatsapp`. With `channelId`, it must be one of the pairs your key was given |
+| `platform` | `String!` | The platform to register the journey on: `crm` for events only, or a messaging platform such as `whatsapp`. With `channelId`, it must be one of the pairs your key was given |
 | `channelId` | `String!` | The channel on that platform |
-| `userChannelId` | `String!` | The user's address on the channel. For a phone-based platform: the phone number in international format, digits only |
+| `userChannelId` | `String!` | Who the journey is for. On `crm`: your own identifier for the user. On a phone-based messaging platform: the phone number in international format, digits only |
 | `journey` | [`JourneyServiceObjectInput!`](graphql-types.md#journeyserviceobjectinput) | The journey. `journey.service` must hold between 1 and 20 legs |
 
 **Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered, because no user could be found or created for `userChannelId`.

@@ -63,7 +63,7 @@ A platform and a channel on it, on which journeys can be registered.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `platform` | `String!` | The platform, for example `whatsapp`. |
+| `platform` | `String!` | The platform: `crm` for events only, or a messaging platform such as `whatsapp`. |
 | `channelId` | `String!` | The channel on that platform. |
 
 ### Journey
@@ -80,8 +80,8 @@ One leg of a registered journey. A multi-leg journey is several `Journey` object
 | `optedOut` | `Boolean` | `true` while the user is opted out of notifications. See [`updateUserOptOut`](graphql-api.md#updateuseroptout). |
 | `notification` | `Boolean` | `false` while the journey's notifications (its events and, if you use Journey Alerts' messaging, its messages) are switched off. See [`updateJourneyNotification`](graphql-api.md#updatejourneynotification). |
 | `muteUntil` | `AWSTimestamp` | Notifications are paused until this time, in seconds since 1 January 1970 UTC. Regular journeys. |
-| `isReturn` | `Boolean` | `true` for a leg of a return journey. |
-| `isOutbound` | `Boolean` | `true` for a leg of an outward journey. |
+| `isReturn` | `Boolean` | `false` on every journey registered as these pages describe. |
+| `isOutbound` | `Boolean` | `true` on every journey registered as these pages describe. |
 | `region` | `String` | The region's code, for example `GB`. |
 | `originKey` | `String` | The stop where the leg starts, as `{region}\|{code type}\|{code}` in upper case, for example `GB\|GTFS\|RAIL:COVNTRY`. |
 | `destinationKey` | `String` | The stop where the leg ends, in the same form as `originKey`. |
@@ -321,7 +321,7 @@ A one-off journey to register with [`createJourney`](graphql-api.md#createjourne
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `version` | `String!` | Yes | The version of the request format. Use `"2.1"`. |
+| `version` | `String!` | Yes | A fixed value: always `"2.1"`. Reserved. It has no effect, but must be sent. |
 | `userGUID` | `String` | No | Reserved. Leave out. |
 | `clickGUID` | `String` | No | Reserved. Leave out. |
 | `button_id` | `String` | No | Reserved. Leave out. |
@@ -342,8 +342,8 @@ One leg of a one-off journey.
 | `destinationCode` | `String!` | Yes | The code of the stop where the leg ends. |
 | `destinationName` | `String!` | Yes | The name of the stop where the leg ends. |
 | `destinationCodeType` | `String!` | Yes | The kind of code `destinationCode` is. Use the same code type as for the origin. |
-| `isdeparture` | `Boolean!` | Yes | Use `true`. |
-| `isoutbound` | `Boolean!` | Yes | Use `true`. |
+| `isdeparture` | `Boolean!` | Yes | A fixed value: always `true`. Reserved. It has no effect, but must be sent. |
+| `isoutbound` | `Boolean!` | Yes | A fixed value: always `true`. Register a return journey as a journey of its own. |
 | `schedule` | [`[JourneyServiceScheduleInput!]!`](#journeyservicescheduleinput) | Yes | When the leg departs. Give one entry. |
 
 ### JourneyServiceScheduleInput
@@ -370,7 +370,7 @@ A regular journey to register with [`createRegularJourney`](graphql-api.md#creat
 | `destination` | [`StopInput!`](#stopinput) | Yes | Where the whole journey ends. |
 | `regularity` | `[Boolean!]!` | Yes | The days of the week the journey is made: seven values, Monday first. |
 | `startTime` | `AWSTimestamp!` | Yes | The next time the journey will be made, in seconds since 1 January 1970 UTC. |
-| `isReturn` | `Boolean!` | Yes | `true` when `legs` includes a return journey. Otherwise `false`. |
+| `isReturn` | `Boolean!` | Yes | A fixed value: always `false`. Register a return journey as a regular journey of its own. |
 | `legs` | [`[RegularJourneyLegInput!]!`](#regularjourneyleginput) | Yes | The journey's legs, in travelling order. |
 | `outboundJourney` | [`RegularJourneyOutboundInput!`](#regularjourneyoutboundinput) | Yes | The journey's time of day. |
 
@@ -387,7 +387,7 @@ One leg of a regular journey.
 | `stopCodeDestination` | `String!` | Yes | The code of the stop where the leg ends. |
 | `stopCodeTypeDestination` | `String!` | Yes | The kind of code `stopCodeDestination` is. |
 | `legIndex` | `Int!` | Yes | The leg's position in the journey, starting from `0`. |
-| `isOutbound` | `Boolean!` | Yes | `true` for a leg of the outward journey, `false` for a leg of a return journey. |
+| `isOutbound` | `Boolean!` | Yes | A fixed value: always `true`. |
 | `travelMode` | `String!` | Yes | The kind of transport, for example `RAIL` or `BUS`. |
 | `startTime` | `AWSTimestamp!` | Yes | The next time the leg will depart, in seconds since 1 January 1970 UTC. |
 

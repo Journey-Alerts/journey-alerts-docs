@@ -23,7 +23,16 @@ Once a journey is registered, Journey Alerts monitors it. What it finds out reac
 
 Events, and the live status they carry, are what every integration is built on. Use them to update your own app, to send your own messages, or both.
 
-Journey Alerts' own messaging is optional. Say whether you want it when you ask for a key ([step 1](01-getting-access.md#ask-for-a-key)). Where this documentation says "if you use Journey Alerts' messaging", it applies only if you do.
+Journey Alerts' own messaging is optional. Say whether you want it when you ask for a key ([step 1](01-getting-access.md#ask-for-a-key)):
+
+| You want | Your key is given | What happens to a registered journey |
+|----------|-------------------|--------------------------------------|
+| Events only. You tell your users yourself | The events-only platform, `crm` | It is monitored and produces events. Journey Alerts never contacts the user |
+| Journey Alerts to message your users as well | A messaging platform, such as `whatsapp` | It is monitored, it produces events, and the user is messaged on your channel |
+
+A key can be given both, and you choose for each journey by the platform you register it on.
+
+Where this documentation says "if you use Journey Alerts' messaging", it applies only to journeys registered on a messaging platform.
 
 Together, a journey's events and its messages are called its **notifications**. Switching a journey's notifications off stops both.
 
@@ -33,30 +42,31 @@ Every journey is registered on a platform and a channel. You pass the pair each 
 
 | Term | Meaning | Examples |
 |------|---------|----------|
-| **Platform** | A kind of messaging service | `whatsapp`, `webchat`, `facebook` |
-| **Channel** | An account on that platform, identified by a `channelId`: for example your WhatsApp sender, your web chat or your Facebook page | Given to you with your key |
+| **Platform** | What kind of channel it is: the events-only platform, or a kind of messaging service | `crm` (events only), `whatsapp`, `webchat`, `facebook` |
+| **Channel** | Your own account on that platform, identified by a `channelId`. On a messaging platform that is, for example, your WhatsApp sender, your web chat or your Facebook page | Given to you with your key |
 
-If you use Journey Alerts' messaging, the platform and channel are where the user's messages are sent. If you do not, you still register every journey on a pair you were given with your key.
+On a messaging platform, the platform and channel are where the user's messages are sent. On the events-only platform, `crm`, nothing is sent to anybody: the channel simply identifies your integration.
 
 Your key comes with the platform and channel pairs you may register journeys on. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
 
 ## User
 
-A user is the person travelling. When you register a journey you identify them by `userChannelId`: their address on the channel. What that is depends on the platform:
+A user is the person travelling. When you register a journey you identify them by `userChannelId`. What that is depends on the platform:
 
 | Platform | `userChannelId` | Example |
 |----------|-----------------|---------|
+| `crm`, the events-only platform | Your own identifier for the user, such as a customer or account number. It need not be a phone number or anything else that could be used to contact them | `customer-0042` |
 | A phone-based platform, such as `whatsapp` | The user's phone number in international format, digits only: no `+`, no spaces, no leading zeros | `447700900123` |
 | `webchat` | Your own identifier for the visitor in your web chat | `visitor-42` |
 | `facebook` | The user's page-scoped id | `1234567890123456` |
 
-Write the address the same way every time. The same person written two ways (with and without a `+`, for example) is treated as two different users.
+Write it the same way every time. The same person written two ways (a phone number with and without a `+`, for example) is treated as two different users.
 
-The first time you register a journey for an address, Journey Alerts creates a user and gives them a `userId`. Later journeys for the same address on the same channel belong to the same user. You will see the `userId` on every journey you read, and you need it for two operations: `userJourneys` and `updateUserOptOut`.
+The first time you register a journey for a `userChannelId`, Journey Alerts creates a user and gives them a `userId`. Later journeys for the same `userChannelId` on the same channel belong to the same user. You will see the `userId` on every journey you read, and you need it for two operations: `userJourneys` and `updateUserOptOut`.
 
 ### If you use Journey Alerts' messaging
 
-Registering a journey then causes Journey Alerts to message that user on the channel. **Only register journeys for people who have agreed to receive those messages.**
+Registering a journey on a messaging platform causes Journey Alerts to message that user on the channel. **Only register journeys for people who have agreed to receive those messages.**
 
 - Registering does not itself send a message. The user's first message is the journey's next scheduled update. Tell them yourself that they are signed up.
 - The user is messaged exactly as if they had registered the journey themselves on that channel. As well as updates about the journey, that includes Journey Alerts' own follow-ups: for example, after they arrive, an invitation to set up a regular journey. Let your users know to expect these.

@@ -19,6 +19,16 @@ Use the `createJourney` mutation. It takes four arguments:
 | `userChannelId` | The user's address on the channel. See [User](02-key-concepts.md#user) | `447700900123` |
 | `journey` | The journey: its region and its legs | See below |
 
+The examples on this page register on a messaging channel. For an events-only integration, the same requests are sent with these three values instead:
+
+| Argument | Events-only value | Example |
+|----------|-------------------|---------|
+| `platform` | `crm` | `crm` |
+| `channelId` | The channel id given to you with your events-only key | `YOUR_CHANNEL_ID` |
+| `userChannelId` | Your own identifier for the user | `customer-0042` |
+
+Everything else on this page is the same for both.
+
 ```graphql
 mutation ($platform: String!, $channelId: String!, $userChannelId: String!, $journey: JourneyServiceObjectInput!) {
   createJourney(platform: $platform, channelId: $channelId, userChannelId: $userChannelId, journey: $journey)
@@ -88,8 +98,8 @@ The `service` entry for it:
 | `destinationCode` | The leg's `to.stop.gtfsId` | `rail:BHAMNWS` |
 | `destinationName` | The leg's `to.stop.name` | `Birmingham New Street` |
 | `destinationCodeType` | Not from the planner. `GTFS`, because the code is a `gtfsId` | `GTFS` |
-| `isdeparture` | Not from the planner. Always `true` | `true` |
-| `isoutbound` | Not from the planner. Always `true` | `true` |
+| `isdeparture` | Not from the planner. A fixed value: always `true`. It is reserved and changes nothing, but it has to be sent | `true` |
+| `isoutbound` | Not from the planner. A fixed value: always `true`. See [Return journeys](#return-journeys) | `true` |
 | `schedule` | A list with one entry, described next | |
 
 The one entry in `schedule`:
@@ -116,7 +126,7 @@ Around the `service` list, the `journey` itself has:
 
 | Field of `journey` | Where the value comes from | Value in this example |
 |--------------------|----------------------------|-----------------------|
-| `version` | Not from the planner. Always `"2.1"` | `"2.1"` |
+| `version` | Not from the planner. A fixed value: always `"2.1"`. It is reserved and changes nothing, but it has to be sent | `"2.1"` |
 | `region` | The region you asked the planner about, in upper case | `"GB"` |
 | `customData` | Optional. A JSON string of your own values to keep with the journey, for example a booking reference. See [Your own data](#your-own-data) | `"{\"bookingRef\":\"ABC123\"}"` |
 
@@ -263,6 +273,12 @@ The response has one leg id for each leg. Both begin with the same journey id, `
 ```
 
 Leave walking legs out. Only legs on public transport are registered.
+
+### Return journeys
+
+Register a return as a journey of its own: one `createJourney` request for the way out, and another for the way back. Send `isoutbound: true` on every leg of both.
+
+Each then has its own journey id, its own leg ids and its own events, and each can be changed or removed without touching the other. To keep the two together in your own system, put the same reference in each one's `journey.customData` ([Your own data](#your-own-data)).
 
 ### Registering from a departure board
 
@@ -474,7 +490,7 @@ A regular journey is not tied to particular services. It is described by where i
 | `region` | The region's code in upper case |
 | `regularity` | Seven `true` or `false` values, one for each day of the week, **Monday first** |
 | `startTime` | The next time the journey will be made, in seconds since 1 January 1970 UTC |
-| `isReturn` | `false`, unless the legs include a return journey |
+| `isReturn` | A fixed value: always `false`. Register a return commute as a regular journey of its own |
 | `legs` | One entry for each leg. See the next table |
 | `outboundJourney` | The time of day again, in three parts: `departAtTime` (`true`), `time` (hours and minutes in the region's local time) and `date` (the same value as `startTime`) |
 
@@ -486,7 +502,7 @@ Each entry in `legs`:
 | `stopCodeOrigin`, `stopCodeType` | The stop where the leg starts, and its code type |
 | `stopCodeDestination`, `stopCodeTypeDestination` | The stop where the leg ends, and its code type |
 | `legIndex` | The leg's position, starting from `0` |
-| `isOutbound` | `true` for a leg of the outward journey |
+| `isOutbound` | A fixed value: always `true` |
 | `travelMode` | The kind of transport, for example `RAIL` |
 | `startTime` | The next time this leg will depart, in seconds since 1 January 1970 UTC |
 

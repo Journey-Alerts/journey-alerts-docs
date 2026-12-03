@@ -2,7 +2,7 @@
 
 The Journey Alerts Client API lets your systems register journeys for your users. Journey Alerts then monitors each journey, from before the user sets off until after they arrive, and sends your system an event, with the live information behind it, whenever something worth knowing happens.
 
-What you do with the events is up to you: show them in your own app, send your own messages, or both. Journey Alerts can also message the user for you, on a messaging channel you provide. That part is optional.
+What you do with the events is up to you: show them in your own app, send your own messages, or both. Journey Alerts can also message the user for you, on a messaging channel you provide. That part is optional: an events-only integration never contacts the user, and needs no phone number or other contact details for them.
 
 With an API key you can:
 

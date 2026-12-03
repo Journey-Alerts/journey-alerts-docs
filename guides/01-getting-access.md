@@ -11,8 +11,8 @@ API keys are issued by Journey Alerts on request. Write to api-support@journey-a
 | Your organisation | So that the key is set up for the right account |
 | The email address the key is to be issued against | Every key issued against the same address sees the same journeys. For a system that a team looks after, give a shared, role-based address, not a person's own. See [Keys for a service](running-in-production.md#keys-for-a-service) |
 | Which environment you want: test, production, or both | Each environment has its own keys |
-| Whether you want Journey Alerts to message your users | It is optional. You can keep your users informed yourself, from the events. See [Events and messages](02-key-concepts.md#events-and-messages) |
-| If you do, the messaging channels to use | Journey Alerts sends its messages on a channel you provide. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
+| Whether you want Journey Alerts to message your users | It is optional. If you will keep your users informed yourself, from the events, ask for an events-only key. See [Events and messages](02-key-concepts.md#events-and-messages) |
+| If you do want messaging, the messaging channels to use | Journey Alerts sends its messages on a channel you provide. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
 | Roughly how many requests a minute you expect at your busiest | Each key has a budget of requests for each minute. It can be raised to fit |
 
 You will receive, for each environment:
@@ -21,7 +21,7 @@ You will receive, for each environment:
 |--------------|---------|----------|
 | An API key | Begins `ja_test_` (test) or `ja_live_` (production) | The `Authorization` header of every request |
 | Your client id | `1234` | Information only. It is returned by `apiClient` |
-| One or more platform and channel pairs | `whatsapp` and a channel id | The `platform` and `channelId` arguments when you register a journey. A key can only register journeys on the pairs it has been given |
+| One or more platform and channel pairs | `crm` and a channel id for an events-only key. `whatsapp` and a channel id for messaging | The `platform` and `channelId` arguments when you register a journey. A key can only register journeys on the pairs it has been given |
 
 The key is shown to you once and cannot be recovered. If you lose it, ask for a new one.
 
@@ -37,13 +37,15 @@ The key is shown to you once and cannot be recovered. If you lose it, ask for a 
 | Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
 | Journeys are monitored | No | Yes |
 | Events are produced | No | Yes |
-| Users are messaged | No | Only if you use Journey Alerts' messaging |
+| Users are messaged | No | Only for journeys registered on a messaging platform. Never on the events-only platform, `crm` |
 
 A test key does not work in production, and a production key does not work in test.
 
 **Use the test environment to build your integration.** You can plan journeys, register them, read their status and manage them. Journeys registered there are not monitored, so they produce no events and nobody is messaged.
 
-**Use production to see events.** Register a journey for yourself before you register one for a customer. If you use Journey Alerts' messaging, the user of that journey is messaged, so give your own phone number or address.
+**Use production to see events.** The test environment cannot show you a delay, a platform or a cancellation arriving, so the first real events you see will be in production. With an events-only key this is safe to do at any time: register a real journey on the `crm` platform, for an identifier of your own, and watch its events arrive. Nobody is messaged. On a messaging platform the user of the journey is messaged, so give your own phone number or address.
+
+To build and test your handling of events before that, use the sample events in [`examples/events/`](../examples/events) ([Building notifications from events](building-notifications.md#about-the-sample-events)).
 
 ## Send the key with every request
 
