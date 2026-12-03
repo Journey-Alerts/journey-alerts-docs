@@ -233,6 +233,8 @@ node notifications.mjs events/cancelled-journey.json
 08:41  legdepart_realtime               This service has been cancelled because of a fault on this train.
 ```
 
+The [ticket desk demo](../examples/ticket-desk/README.md) uses this same function: it shows the sentence beside each event of a journey, live or played from these sample files, with the event itself one click away.
+
 ### About the sample events
 
 The sample files are in exactly the form the Events API delivers: each entry is what you get by parsing the `event` member of a `data` message. They were made from real events, with the identifiers replaced.

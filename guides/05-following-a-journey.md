@@ -508,6 +508,8 @@ The connection is a WebSocket that follows the [AWS AppSync Events protocol](htt
 
 Every message type is described in the [Events API reference](../reference/events-api.md).
 
+> **To watch events arrive before you build anything**, run the [ticket desk demo](../examples/ticket-desk/README.md). It keeps this connection open for you, and shows each event, and each message of the connection, exactly as it is delivered.
+
 ### A complete client
 
 A Node.js client that does all of the above (Node 22 or later, nothing to install). It is [`examples/events.mjs`](../examples/events.mjs). Run it with `API_KEY=YOUR_API_KEY node examples/events.mjs`.

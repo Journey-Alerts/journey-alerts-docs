@@ -71,6 +71,8 @@ The response lists every stop whose name contains the text. For "Coventry" there
 }
 ```
 
+**Stations with several platforms.** In some regions each platform or stand of a station is a stop of its own, and they share a `parentStation`. Ask for `parentStation { gtfsId name }` with each stop to see which belong together. To plan a journey from anywhere in a station, give the station's `gtfsId` in place of a stop's. The legs of the plan name the exact stops used, and those are the ones to register.
+
 ### Look up a stop you already have an id for
 
 ```graphql

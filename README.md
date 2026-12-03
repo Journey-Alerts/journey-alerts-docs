@@ -37,9 +37,11 @@ flowchart LR
 |---|---|---|
 | **Guides** | Step-by-step instructions, with complete examples, for each stage of an integration | [Integration guide](guides/README.md) |
 | **Reference** | Every operation, argument, type and field, for looking things up | [API reference](reference/README.md) |
-| **Examples** | Scripts you can run: one that receives events, one that plans, registers and follows a journey, and one that turns events into notifications, with sample events to try it on | [Complete example](guides/07-complete-example.md), [`examples/`](examples) |
+| **Examples** | Things you can run: a demo for your browser that shows the whole API working, scripts that receive events, register and follow a journey, and turn events into notifications, and sample events to try them on | [Examples](examples/README.md), [Ticket desk demo](examples/ticket-desk/README.md) |
 
 If you are new to the API, read the guides in order. They take about half an hour.
+
+If you would sooner see it working first, run the [ticket desk](examples/ticket-desk/README.md): a demo on your own machine that sells a pretend ticket, registers the journey, and shows its events arriving, with every request and response in view.
 
 ## Endpoints
 

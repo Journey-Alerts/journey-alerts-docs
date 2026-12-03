@@ -1,0 +1,6 @@
+# The ticket desk's settings (they hold an API key) and the tickets it remembers.
+examples/ticket-desk/.env
+examples/ticket-desk/.data/
+
+node_modules/
+.DS_Store
