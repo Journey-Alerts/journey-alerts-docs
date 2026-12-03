@@ -1,47 +1,66 @@
-# Journey Alerts Platform API Documentation
+# Journey Alerts Client API
 
-Welcome to the Journey Alerts Platform API documentation. This repository contains information for third-party developers who want to integrate with our platform to provide journey alerts for their customers.
+The Journey Alerts Client API lets your systems register journeys for your users. Journey Alerts then monitors each journey, from before the user sets off until after they arrive, and sends your system an event, with the live information behind it, whenever something worth knowing happens.
 
-## Overview
+What you do with the events is up to you: show them in your own app, send your own messages, or both. Journey Alerts can also message the user for you, on a messaging channel you provide. That part is optional: an events-only integration never contacts the user, and needs no phone number or other contact details for them.
 
-The Journey Alerts Platform provides APIs for journey planning, registration, and real-time event updates. This documentation outlines how to integrate with these systems to provide valuable journey monitoring services to your customers.
+With an API key you can:
 
-## Integration Approaches
+- find stops, plan journeys and read departure boards, with live information
+- register a journey for one of your users, once or as a regular journey on chosen days of the week
+- read a journey's live status
+- receive a journey's events as they happen
+- receive an event ahead of each day a regular journey is made
+- pause, restart or stop a journey's notifications
 
-The platform supports two primary integration approaches:
+```mermaid
+flowchart LR
+    Y[Your system]
+    P[Journey planner API]
+    G[GraphQL API]
+    M((Journey Alerts<br/>monitors<br/>the journey))
+    E[Events API]
+    U[Your user]
 
-### Standard Integration Flow
+    Y -- "1. find a journey" --> P
+    Y -- "2. register it" --> G
+    G --> M
+    M -- "3. events, with<br/>live information" --> E
+    E -- "as they happen" --> Y
+    Y -- "4. your own app<br/>or messages" --> U
+    M -. "optional: Journey Alerts<br/>messages the user for you" .-> U
+```
 
-The standard approach where you use our journey planning capabilities:
-1. Request a plan containing itineraries using the GraphQL API
-2. Select an itinerary from the plan
-3. Register the selected itinerary as a journey
-4. Subscribe to events for the journey
-5. Receive real-time updates
+## How this documentation is organised
 
-### Direct Registration Flow
+| | What it is | Start here |
+|---|---|---|
+| **Guides** | Step-by-step instructions, with complete examples, for each stage of an integration | [Integration guide](guides/README.md) |
+| **Reference** | Every operation, argument, type and field, for looking things up | [API reference](reference/README.md) |
+| **Examples** | Scripts you can run: one that receives events, one that plans, registers and follows a journey, and one that turns events into notifications, with sample events to try it on | [Complete example](guides/07-complete-example.md), [`examples/`](examples) |
 
-An alternative approach when you already have journey details in your system:
-1. Extract the specific leg details from your existing journey
-2. For each leg, validate it with our platform to get necessary IDs
-3. Register the journey with the validated legs
-4. Subscribe to events for the journey
-5. Receive real-time updates
+If you are new to the API, read the guides in order. They take about half an hour.
 
-## Documentation
+## Endpoints
 
-- [API Integration Guide](api-integration-guide.md) - Overview of APIs and integration process
-- [Integration Flow Diagram](integration-flow-diagram.md) - Visual representation of integration flows
-- [Data Models](data-models.md) - Description of key data structures
-- [Event Types](event-types.md) - Details of the different event types
-- [Example Journey Flow](example-journey-flow.md) - Step-by-step example implementation
+There are three endpoints. All three use the same API key.
+
+| Endpoint | Test | Production |
+|----------|------|------------|
+| GraphQL API | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` |
+| Journey planner API | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
+| Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
+
+Every request to the GraphQL API and the journey planner API carries your key in a header:
+
+```
+Authorization: Bearer YOUR_API_KEY
+```
+
+The Events API takes the same key when you connect and subscribe ([Events API](reference/events-api.md#connecting)).
+
+To get a key, see [Getting access](guides/01-getting-access.md).
 
 ## Support
 
-For support with API integration, please contact api-support@journey-alerts.com.
-
-## Version Information
-
-This documentation describes API version `1.0.0`.
-
-Last updated: January 2026 
+For help with an integration, or to ask for an API key, contact api-support@journey-alerts.com.
