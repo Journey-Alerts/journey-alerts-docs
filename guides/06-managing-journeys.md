@@ -10,6 +10,7 @@ A journey's **notifications** are its events and, if you use Journey Alerts' mes
 | [Stop and restart a journey's notifications](#stop-and-restart-notifications) | `updateJourneyNotification` |
 | [Pause a regular journey until a date](#pause-a-regular-journey-until-a-date) | `updateJourneyNotification` with `muteUntil` |
 | [Change a regular journey's days and time](#change-a-regular-journeys-days-and-time) | `updateRegularJourney` |
+| [Change a one-off journey](#changing-a-one-off-journey), for example when a booking is amended | `deleteJourney`, then `createJourney` |
 | [Remove a journey](#remove-a-journey) | `deleteJourney` |
 | [Stop all notifications for a user](#stop-all-notifications-for-a-user) | `updateUserOptOut` |
 
@@ -225,6 +226,32 @@ Changing the journey to Saturdays and Sundays at 10:15, starting on Saturday 12 
 ```
 
 `regularity` is seven values, Monday first. `startTime` is the next time the leg will depart, in seconds since 1 January 1970 UTC.
+
+## Changing a one-off journey
+
+A registered one-off journey cannot be moved to a different service, a different time or different stops. To change it, remove it and register the new journey:
+
+```mermaid
+sequenceDiagram
+    participant B as Your booking system
+    participant Y as Your system
+    participant G as GraphQL API
+
+    B->>Y: Booking amended: a different train
+    Y->>G: deleteJourney (a leg id of the old journey)
+    G-->>Y: The leg ids removed
+    Y->>G: createJourney (the new journey)
+    G-->>Y: New leg ids
+    Note over Y: Replace the leg ids you hold for the booking
+```
+
+1. Call `deleteJourney` with one of the old journey's leg ids, as below.
+2. Call `createJourney` for the new journey ([step 4](04-registering-a-journey.md#registering-a-one-off-journey)), and check that the right service is followed.
+3. Replace the leg ids you hold against the booking with the new ones. The new journey has a new journey id, so if you subscribe to single journeys' events, subscribe to the new one.
+
+When a booking is cancelled or refunded, do step 1 only.
+
+Remove the old journey before you register the new one. If the new registration then fails, your user has no journey for a moment, which is better than having two.
 
 ## Remove a journey
 

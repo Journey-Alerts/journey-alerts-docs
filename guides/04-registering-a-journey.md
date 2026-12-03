@@ -185,7 +185,7 @@ The result is a list with one **leg id** for each leg that was registered. A leg
 
 **Keep these ids.** You need one of them for every later operation on the journey.
 
-An empty list means that nothing was registered.
+An empty list means that nothing was registered: Journey Alerts could not find or create a user for that `userChannelId`. It does not mean that a stop or a time was wrong. Those do not stop a journey being registered ([If it goes wrong](#if-it-goes-wrong)).
 
 From this moment, in production, Journey Alerts monitors the journey and produces events about it. [Step 5](05-following-a-journey.md) shows how to receive them. If you use Journey Alerts' messaging, the user is also messaged on the channel, with nothing more needed from you.
 
@@ -274,7 +274,7 @@ When the journey came from a departure board ([step 3, option B](03-finding-a-jo
 | `originCode`, `originName` | The stop the user is boarding at |
 | `destinationCode`, `destinationName` | The stop the user chose to get off at |
 | `schedule[0].time` | The scheduled departure from the boarding stop: `serviceDay + scheduledDeparture`, written as a date and time with an offset |
-| `schedule[0].customData` | `tripId`, `legReference` and `routeId`. There is no `legId` on this path |
+| `schedule[0].customData` | `tripId`, `legReference` and `routeId`. There is no `legId` on this path, except for a service that leaves after midnight, which needs one ([step 3](03-finding-a-journey.md#what-to-keep-1)) |
 
 Variables for a user boarding the same 09:06 at Coventry and getting off at Birmingham International:
 
@@ -347,7 +347,69 @@ Journey Alerts works out the arrival time at the stop the user gets off at from 
 
 ### Registering a journey you already know
 
-When the journey came from your own system ([step 3, option C](03-finding-a-journey.md#option-c-you-already-know-the-service)), build the entry in the same way and leave `schedule[0].customData` out. `time` must be the service's exact scheduled departure.
+When the journey came from your own system, such as a ticket sale ([step 3, option C](03-finding-a-journey.md#option-c-you-already-know-the-service)), there are two ways to register it.
+
+**Recommended: confirm the service with the planner, then register it with its ids.** Use the planner as [step 3](03-finding-a-journey.md#confirm-the-service-with-the-planner) describes, then build the entry exactly as for a planned journey or a departure board, above. Put your own reference, such as the booking reference, in `journey.customData` ([Your own data](#your-own-data)).
+
+**Without the planner's ids.** Build the entry in the same way and leave `schedule[0].customData` out, or put only your own values in it. These are then all that identify the service:
+
+| Field | What to give |
+|-------|--------------|
+| `originCode`, `originCodeType` | The stop where the leg starts, and the kind of code it is |
+| `destinationCode`, `destinationCodeType` | The stop where the leg ends, in the same kind of code |
+| `mode` | The kind of transport, for example `RAIL` |
+| `schedule[0].time` | The service's scheduled departure from the first stop, exact to the minute, as a date and time with an offset |
+
+Journey Alerts looks for a service that fits. It does not always find one, and it does not tell you when it has not. [Step 3](03-finding-a-journey.md#if-you-register-without-the-planners-ids) explains how the service is found and when it is not.
+
+### Checking that the right service is followed
+
+A journey is registered whether or not a service was found for it, so **check every journey straight after registering it**, whichever way you registered. Read its status with any of its leg ids ([step 5](05-following-a-journey.md#reading-live-status)):
+
+```graphql
+query ($id: ID!) {
+  journeyStatus(journeyId: $id) {
+    journeyId
+    tripId
+    originDepartureTime
+    destinationArrivalTime
+  }
+}
+```
+
+```json
+{ "id": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000" }
+```
+
+```json
+{
+  "data": {
+    "journeyStatus": [
+      {
+        "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "tripId": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+        "originDepartureTime": "2026-12-03T09:06:00+00:00",
+        "destinationArrivalTime": "2026-12-03T09:27:00+00:00"
+      }
+    ]
+  }
+}
+```
+
+| Check | If it fails |
+|-------|-------------|
+| `tripId` is not `null` | No service was found. The leg will produce no events |
+| `originDepartureTime` is the departure you meant, on the right date | A different service, or the wrong day, is being followed |
+
+If either check fails, remove the journey ([step 6](06-managing-journeys.md#remove-a-journey)), confirm the service with the planner, and register it again with the planner's ids. Do not tell your user that they will be kept informed until both checks pass.
+
+For a journey registered a long time ahead, it is worth checking again on the day, once the lookup two hours before departure has happened.
+
+### Registering the same journey twice
+
+Journey Alerts does not recognise a journey it has been given before. If you send the same registration twice, two journeys are registered: each has its own leg ids, and each produces its own events. A booking reference in `customData` does not prevent this.
+
+Guard against it in your own system: record the leg ids you are given against your own record of the journey, and do not register a journey that already has them. If a request fails in a way that leaves you unsure whether it worked, see [Retrying](../reference/errors-and-limits.md#retrying).
 
 ### Using other stop codes
 
@@ -660,7 +722,9 @@ A journey's live status can be read for all of its legs at once in the same way,
 |--------------|---------------|------------|
 | `errorType: "FORBIDDEN"` | Your key has not been given that `platform` and `channelId` | Use a pair that `apiClient` lists. They must match exactly |
 | `errorType: "BAD_REQUEST"` | Part of the request is not valid. The `message` says which | A common cause is a `customData` value that is not a string |
-| An empty list | Nothing was registered | Check the request, in particular `userChannelId` and the stops. If it looks right, contact support |
+| An empty list, with no error | Journey Alerts could not find or create a user for that `userChannelId`. Nothing was registered | Check `userChannelId`. Because nothing was registered, it is safe to send the request again. If it keeps happening, contact support |
+| Leg ids are returned, but the leg's `tripId` in `journeyStatus` is `null` | The journey was registered, but no service was found for that leg. There is nothing for Journey Alerts to follow | See [Checking that the right service is followed](#checking-that-the-right-service-is-followed) |
+| Two journeys exist for one booking | The registration was sent twice | See [Registering the same journey twice](#registering-the-same-journey-twice) |
 | `errorType: "RATE_LIMITED"` | You have used this minute's budget | Wait for the next minute |
 | `errorType: "UPSTREAM_UNAVAILABLE"` | Journey Alerts could not complete the request just now | Try again |
 

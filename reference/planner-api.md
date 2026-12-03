@@ -23,7 +23,7 @@ Content-Type: application/json
 
 | Part | Description |
 |------|-------------|
-| `{region}` | The region's code in lower case, for example `gb`, `fr` or `de`. Regions are added over time: ask us which are available to you. An unknown region is answered with status `404` |
+| `{region}` | The region's code in lower case, for example `gb`, `fr` or `de`. Regions are added over time: ask your Journey Alerts account manager which are available to you. An unknown region is answered with status `404` |
 | Body | JSON with a `query` string, and optionally `variables` and `operationName`. At most 64 KB |
 
 The same query works in every region. Only the region in the address and the stop ids change. For example, in France:

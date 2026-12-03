@@ -1,0 +1,627 @@
+[
+  {
+    "id": "5d0c7c0e-1a2b-4c3d-8e4f-a1b2c3d4e5f6",
+    "source": "com.journey-alerts.nowandnext.trigger",
+    "detail-type": "journeycreate",
+    "time": "2026-12-03T08:21:05Z",
+    "detail": {
+      "journeyId": "11111111-2222-4333-8444-555555555555",
+      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "region": "GB",
+      "trigger": {
+        "platform": "whatsapp",
+        "channelId": "YOUR_CHANNEL_ID",
+        "customData": {}
+      },
+      "journeyLegs": [
+        {
+          "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+          "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+          "active": true,
+          "region": "GB",
+          "tripId": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+          "routeId": "GB|rail:452230",
+          "legReference": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+          "originKey": "GB|GTFS|RAIL:COVNTRY",
+          "origin": {
+            "name": "Coventry",
+            "stopCode": "rail:COVNTRY",
+            "stopCodeType": "GTFS",
+            "countryCode": "GB"
+          },
+          "originDeparture": 1796288760,
+          "originDepartureTime": "2026-12-03T09:06:00+00:00",
+          "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+          "originDepartureVariation": 0,
+          "originDelayed": false,
+          "originCancelled": false,
+          "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+          "destination": {
+            "name": "Birmingham New Street",
+            "stopCode": "rail:BHAMNWS",
+            "stopCodeType": "GTFS",
+            "countryCode": "GB"
+          },
+          "destinationArrival": 1796290020,
+          "destinationArrivalTime": "2026-12-03T09:27:00+00:00",
+          "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+          "destinationArrivalVariation": 0,
+          "destinationDelayed": false,
+          "destinationCancelled": false,
+          "realtimeDepartureDate": "2026-12-03T09",
+          "realtimeDepartureDateTime": 1796288760,
+          "realtimeArrivalDate": "2026-12-03T09",
+          "realtimeArrivalDateTime": 1796290020,
+          "liveLegData": {
+            "additionalData": {
+              "origin": {
+                "platform": "COVNTRY:3"
+              },
+              "destination": {
+                "platform": "BHAMNWS:6"
+              },
+              "trip": {}
+            }
+          },
+          "trigger": {
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+            "platform": "whatsapp",
+            "channelId": "YOUR_CHANNEL_ID",
+            "active": true,
+            "optedOut": false,
+            "notification": true,
+            "isReturn": false,
+            "isOutbound": true,
+            "region": "GB",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "schedule": {
+              "departAtTime": true,
+              "scheduledDepartureDateTime": "2026-12-03T09:06:00+00:00",
+              "time": "09:06"
+            },
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "countryCode": "GB"
+            },
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "countryCode": "GB"
+            },
+            "travelMode": "RAIL",
+            "legIndex": 0,
+            "isFinalLeg": true,
+            "finalLeg": true,
+            "dateCreated": 1796286064,
+            "lastModified": 1796286064,
+            "customData": {
+              "apiKeyId": "AbCdEfGhIjKl",
+              "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01",
+              "bookingRef": "ABC123",
+              "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+              "legReference": "rail:W33945_P_2026-05-18_2026-12-11",
+              "routeId": "rail:452230",
+              "tripId": "rail:W33945_P_2026-05-18_2026-12-11"
+            },
+            "scheduledDepartureDateTime": 1796288760,
+            "scheduledDepartureDate": "2026-12-03T09",
+            "outboundTime|journeyId": "09:06|11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+            "_expiry": 1804064760
+          },
+          "_updated": 1796286065,
+          "_createTriggerEvent": true,
+          "_updatedDiff": [
+            {
+              "eventType": "journeycreate",
+              "timedEvent": true,
+              "_updated": 1796286065,
+              "_createTriggerEvent": true,
+              "_updatedDiff": {}
+            }
+          ],
+          "_expiry": 1804064760
+        }
+      ],
+      "_updated": 1796286065
+    }
+  },
+  {
+    "id": "e0000009-0000-4000-8000-000000000009",
+    "source": "com.journey-alerts.nowandnext.trigger",
+    "detail-type": "journeydepart",
+    "time": "2026-12-03T08:36:15Z",
+    "detail": {
+      "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "active": true,
+      "region": "GB",
+      "tripId": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+      "routeId": "GB|rail:452230",
+      "legReference": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+      "originKey": "GB|GTFS|RAIL:COVNTRY",
+      "origin": {
+        "name": "Coventry",
+        "stopCode": "rail:COVNTRY",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "originDeparture": 1796288760,
+      "originDepartureTime": "2026-12-03T09:06:00+00:00",
+      "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+      "originDepartureVariation": 0,
+      "originDelayed": false,
+      "originCancelled": false,
+      "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+      "destination": {
+        "name": "Birmingham New Street",
+        "stopCode": "rail:BHAMNWS",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "destinationArrival": 1796290020,
+      "destinationArrivalTime": "2026-12-03T09:27:00+00:00",
+      "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+      "destinationArrivalVariation": 0,
+      "destinationDelayed": false,
+      "destinationCancelled": false,
+      "realtimeDepartureDate": "2026-12-03T09",
+      "realtimeDepartureDateTime": 1796288760,
+      "realtimeArrivalDate": "2026-12-03T09",
+      "realtimeArrivalDateTime": 1796290020,
+      "liveLegData": {
+        "additionalData": {
+          "origin": {},
+          "destination": {},
+          "trip": {}
+        }
+      },
+      "trigger": {
+        "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "platform": "whatsapp",
+        "channelId": "YOUR_CHANNEL_ID",
+        "active": true,
+        "optedOut": false,
+        "notification": true,
+        "isReturn": false,
+        "isOutbound": true,
+        "region": "GB",
+        "originKey": "GB|GTFS|RAIL:COVNTRY",
+        "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+        "schedule": {
+          "scheduledDepartureDateTime": "2026-12-03T09:06:00+00:00",
+          "time": "09:06",
+          "departAtTime": true
+        },
+        "origin": {
+          "name": "Coventry",
+          "stopCode": "rail:COVNTRY",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "destination": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "travelMode": "RAIL",
+        "legIndex": 0,
+        "isFinalLeg": true,
+        "finalLeg": true,
+        "dateCreated": 1796286064,
+        "lastModified": 1796286064,
+        "customData": {
+          "apiKeyId": "AbCdEfGhIjKl",
+          "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01",
+          "bookingRef": "ABC123",
+          "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+          "legReference": "rail:W33945_P_2026-05-18_2026-12-11",
+          "routeId": "rail:452230",
+          "tripId": "rail:W33945_P_2026-05-18_2026-12-11"
+        },
+        "scheduledDepartureDateTime": 1796288760,
+        "scheduledDepartureDate": "2026-12-03T09",
+        "outboundTime|journeyId": "09:06|11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "_expiry": 1804064760
+      },
+      "_updated": 1796286972,
+      "_createTriggerEvent": true,
+      "_updatedDiff": [
+        {
+          "eventType": "journeydepart",
+          "timedEvent": true,
+          "_updated": 1796286972,
+          "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+          "_createTriggerEvent": true,
+          "_updatedDiff": {
+            "realtimeDepartureDateTime": 1796288760,
+            "originDelayed": false,
+            "realtimeArrivalDateTime": 1796290020,
+            "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+            "destinationDelayed": false,
+            "originCancelled": false,
+            "destinationArrivalVariation": 0,
+            "destinationCancelled": false,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+            "originDepartureVariation": 0
+          }
+        },
+        {
+          "eventType": "journeycreate",
+          "timedEvent": true,
+          "_updated": 1796286065,
+          "_createTriggerEvent": true,
+          "_updatedDiff": {}
+        }
+      ],
+      "_expiry": 1804064760
+    }
+  },
+  {
+    "id": "e000000a-0000-4000-8000-00000000000a",
+    "source": "com.journey-alerts.nowandnext.realtime",
+    "detail-type": "legdepart_realtime_cancellation",
+    "time": "2026-12-03T08:41:33Z",
+    "detail": {
+      "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "active": true,
+      "region": "GB",
+      "tripId": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+      "routeId": "GB|rail:452230",
+      "legReference": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+      "originKey": "GB|GTFS|RAIL:COVNTRY",
+      "origin": {
+        "name": "Coventry",
+        "stopCode": "rail:COVNTRY",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "originDeparture": 1796288760,
+      "originDepartureTime": "2026-12-03T09:06:00+00:00",
+      "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+      "originDepartureVariation": 0,
+      "originDelayed": false,
+      "originCancelled": true,
+      "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+      "destination": {
+        "name": "Birmingham New Street",
+        "stopCode": "rail:BHAMNWS",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "destinationArrival": 1796290020,
+      "destinationArrivalTime": "2026-12-03T09:27:00+00:00",
+      "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+      "destinationArrivalVariation": 0,
+      "destinationDelayed": false,
+      "destinationCancelled": true,
+      "realtimeDepartureDate": "2026-12-03T09",
+      "realtimeDepartureDateTime": 1796288760,
+      "realtimeArrivalDate": "2026-12-03T09",
+      "realtimeArrivalDateTime": 1796290020,
+      "liveLegData": {
+        "additionalData": {
+          "origin": {
+            "cancellation": "COVNTRY"
+          },
+          "destination": {
+            "cancellation": "BHAMNWS"
+          },
+          "trip": {}
+        }
+      },
+      "trigger": {
+        "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "platform": "whatsapp",
+        "channelId": "YOUR_CHANNEL_ID",
+        "active": true,
+        "optedOut": false,
+        "notification": true,
+        "isReturn": false,
+        "isOutbound": true,
+        "region": "GB",
+        "originKey": "GB|GTFS|RAIL:COVNTRY",
+        "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+        "schedule": {
+          "scheduledDepartureDateTime": "2026-12-03T09:06:00+00:00",
+          "time": "09:06",
+          "departAtTime": true
+        },
+        "origin": {
+          "name": "Coventry",
+          "stopCode": "rail:COVNTRY",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "destination": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "travelMode": "RAIL",
+        "legIndex": 0,
+        "isFinalLeg": true,
+        "finalLeg": true,
+        "dateCreated": 1796286064,
+        "lastModified": 1796286064,
+        "customData": {
+          "apiKeyId": "AbCdEfGhIjKl",
+          "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01",
+          "bookingRef": "ABC123",
+          "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+          "legReference": "rail:W33945_P_2026-05-18_2026-12-11",
+          "routeId": "rail:452230",
+          "tripId": "rail:W33945_P_2026-05-18_2026-12-11"
+        },
+        "scheduledDepartureDateTime": 1796288760,
+        "scheduledDepartureDate": "2026-12-03T09",
+        "outboundTime|journeyId": "09:06|11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "_expiry": 1804064760
+      },
+      "_updated": 1796287290,
+      "_createTriggerEvent": true,
+      "_updatedDiff": [
+        {
+          "eventType": "legdepart_realtime_cancellation",
+          "timedEvent": false,
+          "_updated": 1796287290,
+          "_updatedDateTime": "2026-12-03T08:41:30+00:00",
+          "_createTriggerEvent": true,
+          "_triggerReason": "Service has been cancelled",
+          "_triggerDecision": "Triggered — first cancellation alert received",
+          "_updatedDiff": {
+            "originCancelled": true,
+            "destinationCancelled": true,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {
+                  "cancellation": "COVNTRY"
+                },
+                "destination": {
+                  "cancellation": "BHAMNWS"
+                }
+              }
+            }
+          }
+        },
+        {
+          "eventType": "journeydepart",
+          "timedEvent": true,
+          "_updated": 1796286972,
+          "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+          "_createTriggerEvent": true,
+          "_updatedDiff": {
+            "realtimeDepartureDateTime": 1796288760,
+            "originDelayed": false,
+            "realtimeArrivalDateTime": 1796290020,
+            "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+            "destinationDelayed": false,
+            "originCancelled": false,
+            "destinationArrivalVariation": 0,
+            "destinationCancelled": false,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+            "originDepartureVariation": 0
+          }
+        },
+        {
+          "eventType": "journeycreate",
+          "timedEvent": true,
+          "_updated": 1796286065,
+          "_createTriggerEvent": true,
+          "_updatedDiff": {}
+        }
+      ],
+      "_expiry": 1804064760
+    }
+  },
+  {
+    "id": "e000000b-0000-4000-8000-00000000000b",
+    "source": "com.journey-alerts.nowandnext.realtime",
+    "detail-type": "legdepart_realtime",
+    "time": "2026-12-03T08:41:37Z",
+    "detail": {
+      "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "active": true,
+      "region": "GB",
+      "tripId": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+      "routeId": "GB|rail:452230",
+      "legReference": "GB|rail:W33945_P_2026-05-18_2026-12-11",
+      "originKey": "GB|GTFS|RAIL:COVNTRY",
+      "origin": {
+        "name": "Coventry",
+        "stopCode": "rail:COVNTRY",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "originDeparture": 1796288760,
+      "originDepartureTime": "2026-12-03T09:06:00+00:00",
+      "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+      "originDepartureVariation": 0,
+      "originDelayed": false,
+      "originCancelled": true,
+      "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+      "destination": {
+        "name": "Birmingham New Street",
+        "stopCode": "rail:BHAMNWS",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "destinationArrival": 1796290020,
+      "destinationArrivalTime": "2026-12-03T09:27:00+00:00",
+      "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+      "destinationArrivalVariation": 0,
+      "destinationDelayed": false,
+      "destinationCancelled": true,
+      "realtimeDepartureDate": "2026-12-03T09",
+      "realtimeDepartureDateTime": 1796288760,
+      "realtimeArrivalDate": "2026-12-03T09",
+      "realtimeArrivalDateTime": 1796290020,
+      "liveLegData": {
+        "additionalData": {
+          "origin": {
+            "cancellation": "COVNTRY"
+          },
+          "destination": {
+            "cancellation": "BHAMNWS"
+          },
+          "trip": {
+            "cancel_reason": "{\"version\":\"1.0\",\"source\":\"DARWIN\",\"summary\":\"This service has been cancelled because of a fault on this train\"}"
+          }
+        }
+      },
+      "trigger": {
+        "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "journeyId": "11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "platform": "whatsapp",
+        "channelId": "YOUR_CHANNEL_ID",
+        "active": true,
+        "optedOut": false,
+        "notification": true,
+        "isReturn": false,
+        "isOutbound": true,
+        "region": "GB",
+        "originKey": "GB|GTFS|RAIL:COVNTRY",
+        "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+        "schedule": {
+          "scheduledDepartureDateTime": "2026-12-03T09:06:00+00:00",
+          "time": "09:06",
+          "departAtTime": true
+        },
+        "origin": {
+          "name": "Coventry",
+          "stopCode": "rail:COVNTRY",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "destination": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "travelMode": "RAIL",
+        "legIndex": 0,
+        "isFinalLeg": true,
+        "finalLeg": true,
+        "dateCreated": 1796286064,
+        "lastModified": 1796286064,
+        "customData": {
+          "apiKeyId": "AbCdEfGhIjKl",
+          "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01",
+          "bookingRef": "ABC123",
+          "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzMzOTQ1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTAzAAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+          "legReference": "rail:W33945_P_2026-05-18_2026-12-11",
+          "routeId": "rail:452230",
+          "tripId": "rail:W33945_P_2026-05-18_2026-12-11"
+        },
+        "scheduledDepartureDateTime": 1796288760,
+        "scheduledDepartureDate": "2026-12-03T09",
+        "outboundTime|journeyId": "09:06|11111111-2222-4333-8444-555555555555|66666666-7777-4888-8999-000000000000",
+        "_expiry": 1804064760
+      },
+      "_updated": 1796287294,
+      "_createTriggerEvent": true,
+      "_updatedDiff": [
+        {
+          "eventType": "legdepart_realtime",
+          "timedEvent": false,
+          "_updated": 1796287294,
+          "_updatedDateTime": "2026-12-03T08:41:34+00:00",
+          "_createTriggerEvent": true,
+          "_triggerReason": "Disruption reason published",
+          "_triggerDecision": "Triggered — first reason received for this disruption",
+          "_updatedDiff": {
+            "liveLegData": {
+              "additionalData": {
+                "trip": {
+                  "cancel_reason": "{\"version\":\"1.0\",\"source\":\"DARWIN\",\"summary\":\"This service has been cancelled because of a fault on this train\"}"
+                }
+              }
+            }
+          }
+        },
+        {
+          "eventType": "legdepart_realtime_cancellation",
+          "timedEvent": false,
+          "_updated": 1796287290,
+          "_updatedDateTime": "2026-12-03T08:41:30+00:00",
+          "_createTriggerEvent": true,
+          "_triggerReason": "Service has been cancelled",
+          "_triggerDecision": "Triggered — first cancellation alert received",
+          "_updatedDiff": {
+            "originCancelled": true,
+            "destinationCancelled": true,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {
+                  "cancellation": "COVNTRY"
+                },
+                "destination": {
+                  "cancellation": "BHAMNWS"
+                }
+              }
+            }
+          }
+        },
+        {
+          "eventType": "journeydepart",
+          "timedEvent": true,
+          "_updated": 1796286972,
+          "_updatedDateTime": "2026-12-03T08:36:12+00:00",
+          "_createTriggerEvent": true,
+          "_updatedDiff": {
+            "realtimeDepartureDateTime": 1796288760,
+            "originDelayed": false,
+            "realtimeArrivalDateTime": 1796290020,
+            "destinationEstimatedArrivalTime": "2026-12-03T09:27:00+00:00",
+            "destinationDelayed": false,
+            "originCancelled": false,
+            "destinationArrivalVariation": 0,
+            "destinationCancelled": false,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "originEstimatedDepartureTime": "2026-12-03T09:06:00+00:00",
+            "originDepartureVariation": 0
+          }
+        },
+        {
+          "eventType": "journeycreate",
+          "timedEvent": true,
+          "_updated": 1796286065,
+          "_createTriggerEvent": true,
+          "_updatedDiff": {}
+        }
+      ],
+      "_expiry": 1804064760
+    }
+  }
+]

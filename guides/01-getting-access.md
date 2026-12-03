@@ -9,11 +9,11 @@ API keys are issued by Journey Alerts on request. Write to api-support@journey-a
 | What we need | Why |
 |--------------|-----|
 | Your organisation | So that the key is set up for the right account |
-| The name and email address of the person the key is for | A key belongs to one named person, who is responsible for it |
+| The email address the key is to be issued against | Every key issued against the same address sees the same journeys. For a system that a team looks after, give a shared, role-based address, not a person's own. See [Keys for a service](running-in-production.md#keys-for-a-service) |
 | Which environment you want: test, production, or both | Each environment has its own keys |
 | Whether you want Journey Alerts to message your users | It is optional. You can keep your users informed yourself, from the events. See [Events and messages](02-key-concepts.md#events-and-messages) |
 | If you do, the messaging channels to use | Journey Alerts sends its messages on a channel you provide. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
-| Roughly how many requests a minute you expect | Each key has a rate limit |
+| Roughly how many requests a minute you expect at your busiest | Each key has a budget of requests for each minute. It can be raised to fit |
 
 You will receive, for each environment:
 
@@ -53,7 +53,7 @@ Put the key in the `Authorization` header, after the word `Bearer`:
 Authorization: Bearer YOUR_API_KEY
 ```
 
-The same header is used for all three endpoints.
+The GraphQL API and the journey planner API both take the key this way. The Events API is a WebSocket, and takes the same key differently: in a subprotocol when you connect, and again in each `subscribe` message. [Step 5](05-following-a-journey.md#3-connect-and-subscribe) shows how.
 
 ## Check that your key works
 
@@ -113,10 +113,10 @@ If the key is missing or wrong, the response has HTTP status `401`:
 - **Keep it on your servers.** Never put a key in a mobile app, a web page, or anything else that is sent to a user's device.
 - **Keep it out of source control**, tickets and chat. Load it from your secrets store or an environment variable.
 - **If a key may have been exposed, tell us straight away.** We will revoke it and issue a new one.
-- **A replacement key carries on where the old one left off.** Keys issued to the same person see the same journeys. See [Your journeys](02-key-concepts.md#your-journeys).
+- **A replacement key carries on where the old one left off.** Keys issued against the same address see the same journeys. See [Your journeys](02-key-concepts.md#your-journeys).
 
 ## Rate limits
 
-Each key has a budget of requests per minute. If you exceed it, requests are refused until the next minute starts. The details are in [Errors and limits](../reference/errors-and-limits.md#rate-limits).
+Each key has a budget of requests per minute. If you exceed it, requests are refused until the next minute starts. The budget can be raised: ask your Journey Alerts account manager. The details are in [Errors and limits](../reference/errors-and-limits.md#rate-limits), and planning for volume is in [Running in production](running-in-production.md#higher-volumes).
 
 Next: [Key concepts](02-key-concepts.md)

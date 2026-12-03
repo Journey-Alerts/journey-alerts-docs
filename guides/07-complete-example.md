@@ -283,4 +283,6 @@ console.log("6. Waiting for events. Press Ctrl+C to stop.");
 
 - The [API reference](../reference/README.md) describes every operation and field.
 - [Errors and limits](../reference/errors-and-limits.md) lists what can go wrong and the limits on requests.
+- [Building notifications from events](building-notifications.md) shows what to do with the events once they arrive.
+- [Running in production](running-in-production.md) covers keys for a service, queueing and volume.
 - For help, contact api-support@journey-alerts.com.

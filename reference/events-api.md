@@ -1089,6 +1089,8 @@ Each entry in `triggerReasons` is one change that caused the event:
 
 New event types are added over time. Ignore any you do not recognise.
 
+Which of these are worth passing on to a passenger, and how to word them, is covered in [Building notifications from events](../guides/building-notifications.md). Sample events to code against are in [`examples/events/`](../examples/events).
+
 ### At set points in a journey
 
 ```mermaid
@@ -1138,7 +1140,7 @@ To find what changed, read the first entry of `_updatedDiff`: its inner `_update
 
 | `detail-type` | When |
 |---------------|------|
-| `journeycreate` | A journey has been registered |
+| `journeycreate` | A one-off journey has been registered. Registering a regular journey does not produce one |
 | `journeyupdate` | A journey's details or its notification settings changed |
 
 ### For regular journeys

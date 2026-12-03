@@ -12,6 +12,20 @@ This guide takes you from having no access to a working integration. Each step i
 | 6 | [Managing journeys](06-managing-journeys.md) | Pause, restart and stop a journey's notifications, and remove it |
 | 7 | [Complete example](07-complete-example.md) | Run one script that does all of the above |
 
+Two further pages cover what comes after a first working integration:
+
+| Page | What it covers |
+|------|----------------|
+| [Building notifications from events](building-notifications.md) | Which events to pass on to your users, where the words come from, and a tested example with sample events |
+| [Running in production](running-in-production.md) | Keys for a service, receiving events without losing any, higher volumes, and coverage |
+
+## Which parts you need
+
+| Your situation | Read |
+|----------------|------|
+| Your user tells you where they are going, and you help them choose a service | Every step, in order |
+| You already hold the journey, for example from a ticket sale, and want its events so that you can tell the user yourself | Steps 1 and 2. Then [option C](03-finding-a-journey.md#option-c-you-already-know-the-service) in step 3, [Registering a journey you already know](04-registering-a-journey.md#registering-a-journey-you-already-know) and [Your own data](04-registering-a-journey.md#your-own-data) in step 4, for keeping your booking reference with the journey, [Receiving events](05-following-a-journey.md#receiving-events) in step 5, and then [Building notifications from events](building-notifications.md) |
+
 ## The shape of an integration
 
 ```mermaid

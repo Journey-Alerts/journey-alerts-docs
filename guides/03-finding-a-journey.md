@@ -10,6 +10,8 @@ Before you can register a journey you need to know which services the user is ta
 
 All three end the same way: with the details of each leg, ready to register in [step 4](04-registering-a-journey.md).
 
+**A journey is always a particular service.** Journey Alerts follows the train, bus or other service that the user is on, so you must know which one that is before you register. A ticket that is valid on any service within a period, such as a flexible or anytime ticket, cannot be registered as it stands: there is no way to follow "whichever service they take". It is for your own application to find out which service the user means to catch, for example by asking them to choose it from a departure board shortly before they travel ([option B](#option-b-read-a-departure-board)), and to register that.
+
 The planner also has live information about services that are running: the times now expected, platforms, cancellations and the reasons for delays. See [Getting live information](#getting-live-information).
 
 ## Making a planner request
@@ -131,6 +133,8 @@ query ($input: LocationInput!) {
 ```json
 { "input": { "codes": ["COV", "BHM"], "codeType": "CRS", "codeOnly": "true", "region": "GB" } }
 ```
+
+`codeOnly` is the text `"true"`, in quotes. It is a string, not a boolean, and that is not a mistake in the example.
 
 As a `curl` command:
 
@@ -797,19 +801,57 @@ The stops are in calling order. Those after the user's stop are where they can g
 | The stop the user gets off at | `rail:BHAMINT`, `Birmingham International` | The stop they chose from request 2. If you do not ask, use the last one |
 | The scheduled departure from the boarding stop | `2026-12-03T09:06:00+00:00` | `serviceDay + scheduledDeparture`, written as a date and time with an offset |
 
-The departure board does not give the planner's `id` for a leg, so there is no `legId` to send on this path. The service's id is enough.
+The departure board does not give the planner's `id` for a leg, so there is no `legId` to send on this path. For most services the service's id is enough.
+
+> **Services that leave after midnight.** A timetable counts a service that runs past midnight as part of the day before. On a departure board such a departure has a `scheduledDeparture` of `86400` or more: more than a whole day of seconds after `serviceDay`. A service like this has to be registered with the planner's `id` for the leg as well, which a departure board does not give. Get it from a plan between the two stops ([option A](#option-a-plan-a-journey)), with `earliestDeparture` set to the departure time, and register the leg whose `start.scheduledTime` is that time. Registered with its service id alone, it is followed with the wrong date.
 
 ## Option C: you already know the service
 
-If your own system already holds the journey, you do not have to ask the planner at all. To register it you need, for each leg:
+Your own system may already hold the journey: a ticket sale, for example, gives you the two stops and the time of the train. You could register that as it is. **We recommend that you confirm the service with the planner first, and register it with the planner's ids.** It takes one request, and it removes every doubt about which service will be followed.
 
-- the stop where it starts and the stop where it ends, as ids or codes ([Find stops](#find-stops) shows how to look them up)
-- the service's **scheduled** departure from the first of those stops, as a date and time with an offset
-- the kind of transport, for example `RAIL` or `BUS`
+### Confirm the service with the planner
 
-Journey Alerts then finds the service that leaves that stop for the other one at exactly that time.
+| You hold | Do this | You get |
+|----------|---------|---------|
+| Both stops and the departure time | Plan between the two stops, as in [option A](#option-a-plan-a-journey), with `earliestDeparture` set to the departure time you hold. Take the itinerary whose leg has a `start.scheduledTime` equal to that time | The leg's `id`, the service's id (`trip.gtfsId`) and the route's id (`route.gtfsId`). This is the most exact, and the only way that works for a service that leaves after midnight |
+| The boarding stop and the departure time | Read the departure board for the stop, as in [option B](#option-b-read-a-departure-board), with `startTime` set a minute before the departure time. Take the departure whose scheduled time is the one you hold and which calls at the stop where the user gets off | The service's id and the route's id |
 
-> **The time must match the timetable exactly.** If no service leaves at the time you give, the journey is still registered but there is nothing for Journey Alerts to follow. After registering, read `journeyStatus` and check that `tripId` is set ([step 5](05-following-a-journey.md#reading-live-status)). To be certain which service is followed, look it up in the planner first, as in option A or B, and include its ids when you register.
+If your stops are held as another kind of code, convert them to stop ids first ([Convert codes you already hold](#convert-codes-you-already-hold)).
+
+If the planner has no service at the time you hold, your record and the timetable disagree. Find that out now, and not from a journey that turns out not to be followed.
+
+### If you register without the planner's ids
+
+A journey can be registered with nothing but its stops, the kind of transport and the scheduled departure time of each leg ([Registering a journey you already know](04-registering-a-journey.md#registering-a-journey-you-already-know)). Journey Alerts then looks for the service itself. It helps to know how, because it does not always succeed.
+
+```mermaid
+flowchart TB
+    R[You register a leg:<br/>stops and scheduled time,<br/>no ids] --> L1{Does a service leave that stop<br/>for the other one<br/>at exactly that time?}
+    L1 -- yes --> F[That service is followed]
+    L1 -- no --> N[The leg is registered,<br/>but its tripId is null:<br/>nothing is followed]
+    N --> W[About two hours before<br/>the journey's first departure,<br/>the timetable is looked up again]
+    W --> L2{Is there a service<br/>at exactly that time now?}
+    L2 -- yes --> F
+    L2 -- no --> X[Still nothing to follow.<br/>No events are produced]
+```
+
+1. **When you register**, Journey Alerts looks in the timetable for a service that leaves the leg's first stop at exactly the scheduled time you gave, and calls afterwards at its last stop. If there is one, that service is followed.
+2. **If there is none**, the leg is still registered and you are still given a leg id. There is no error. The leg's `tripId` in `journeyStatus` is `null`, and nothing is followed.
+3. **About two hours before the journey's first departure**, Journey Alerts looks every leg up again in the same way. A leg that had no service may get one then, for example if the timetable for that day had not been published when you registered. A leg that had one moves to the new service if the timetable has since been reissued.
+
+The limits of matching by time:
+
+| Situation | What happens |
+|-----------|--------------|
+| The time you give is not the exact scheduled departure, even by a minute | No service is found |
+| A stop code is not one Journey Alerts knows | No service is found |
+| Two services leave that stop for the other one in the same minute | One of them is followed. You cannot tell which without checking |
+| The service leaves after midnight and the timetable counts it as part of the day before | No service is found |
+| The service is retimed after you register | The leg stays with the service found when you registered. The later lookup, by the old time, finds nothing new |
+
+In each of these cases, confirming the service with the planner and sending its ids avoids the problem.
+
+> **Always check after registering.** Whichever way you register, read `journeyStatus` straight afterwards and check two things: that `tripId` is set, and that `originDepartureTime` is the departure you meant, on the right date. See [Checking that the right service is followed](04-registering-a-journey.md#checking-that-the-right-service-is-followed).
 
 ## Getting live information
 

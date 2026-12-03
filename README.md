@@ -37,7 +37,7 @@ flowchart LR
 |---|---|---|
 | **Guides** | Step-by-step instructions, with complete examples, for each stage of an integration | [Integration guide](guides/README.md) |
 | **Reference** | Every operation, argument, type and field, for looking things up | [API reference](reference/README.md) |
-| **Examples** | Two scripts you can run: one that receives events, and one that plans, registers and follows a journey | [Complete example](guides/07-complete-example.md), [`examples/`](examples) |
+| **Examples** | Scripts you can run: one that receives events, one that plans, registers and follows a journey, and one that turns events into notifications, with sample events to try it on | [Complete example](guides/07-complete-example.md), [`examples/`](examples) |
 
 If you are new to the API, read the guides in order. They take about half an hour.
 
@@ -51,11 +51,13 @@ There are three endpoints. All three use the same API key.
 | Journey planner API | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
 | Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
 
-Every request carries your key:
+Every request to the GraphQL API and the journey planner API carries your key in a header:
 
 ```
 Authorization: Bearer YOUR_API_KEY
 ```
+
+The Events API takes the same key when you connect and subscribe ([Events API](reference/events-api.md#connecting)).
 
 To get a key, see [Getting access](guides/01-getting-access.md).
 

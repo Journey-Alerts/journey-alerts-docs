@@ -117,12 +117,12 @@ A journey of one leg still has a leg id in two parts.
 |---|---|---|
 | What it is | One trip at one date and time | The same trip on chosen days of the week, such as a commute |
 | Registered with | `createJourney` | `createRegularJourney` |
-| Tied to | Particular services | An origin, a destination and a time of day |
+| Tied to | Particular services. You must know which service the user is taking: a ticket valid on any service cannot be registered as it stands ([step 3](03-finding-a-journey.md)) | An origin, a destination and a time of day |
 | What you get | Events before, during and after that trip, each with the trip's live status | An event ahead of each day the journey is made, and further events if the services for that day are disrupted |
 
 ## Region
 
-Journey Alerts covers several regions, and more are added over time. A region is named by a short code, for example `GB` (Great Britain), `FR` (France) or `DE` (Germany). Ask us which regions are available to you.
+Journey Alerts covers several regions, and more are added over time. A region is named by a short code, for example `GB` (Great Britain), `FR` (France) or `DE` (Germany). Which regions are covered, and which kinds of transport and how much live information within each, varies and grows over time. Ask your Journey Alerts account manager what is covered for the services you need.
 
 The region appears in two places:
 
@@ -153,7 +153,7 @@ Four forms appear in the API. Each field's description in the reference says whi
 | Date and time with an offset (ISO 8601) | `2026-12-03T09:06:00+00:00` | Most times you send and most times you read |
 | Seconds since 1 January 1970 UTC | `1796288760` | Numeric fields such as `originDeparture` and `muteUntil` |
 | Seconds after the start of the service's day | `32760` (09:06) | Departure boards in the journey planner. See [step 3](03-finding-a-journey.md#option-b-read-a-departure-board) |
-| Hours and minutes in the region's local time | `09:06` | The time of day of a regular journey |
+| Hours and minutes in the region's local time | `09:06` | The time of day of a regular journey. It is the time on the clock where the journey is made, so a journey at 08:05 stays at 08:05 when the clocks change |
 
 ## Free-form fields
 
@@ -170,15 +170,15 @@ In events from the Events API the same fields are ordinary JSON objects, not str
 
 ## Your journeys
 
-Once a journey is registered, it can be read, managed and followed only with the API keys of the person who registered it.
+Once a journey is registered, it can be read, managed and followed only with keys issued against the same address as the key that registered it.
 
 ```mermaid
 flowchart TB
-    subgraph You [Keys issued to you]
+    subgraph You [Keys issued against your address]
         K1[Key 1]
         K2[Key 2]
     end
-    subgraph Other [Keys issued to somebody else]
+    subgraph Other [Keys issued against another address]
         K3[Key 3]
     end
     J1[(Journeys registered<br/>with key 1 or key 2)]
@@ -191,7 +191,7 @@ flowchart TB
 ```
 
 - If you hold several keys, they all see the journeys registered with any of them. A replacement for a lost key carries on where the old one left off.
-- Keys issued to someone else do not see your journeys, even in the same organisation and on the same channel. To your key their journeys do not exist, and the reverse.
+- Keys issued against a different address do not see your journeys, even in the same organisation and on the same channel. To your key their journeys do not exist, and the reverse. This is why a team should have all of its keys issued against one shared address ([Keys for a service](running-in-production.md#keys-for-a-service)).
 - Journeys that were not registered through this API, for example by a user directly in your messaging channel, are not visible through it.
 
 Next: [Finding a journey](03-finding-a-journey.md)

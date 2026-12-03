@@ -45,6 +45,10 @@ The GraphQL API and the journey planner API both take an HTTP `POST` with the he
 | `variables` | Object | No | Values for the operation's variables |
 | `operationName` | String | No | Which operation to run, when `query` holds more than one |
 
+### Schemas
+
+Both the GraphQL API and the journey planner API answer GraphQL introspection queries, sent with your key like any other request. Any GraphQL tool that lets you set the `Authorization` header can read either schema from its endpoint and export it.
+
 ### Responses
 
 A response is JSON with `data`, and `errors` when something went wrong. See [Errors and limits](errors-and-limits.md).

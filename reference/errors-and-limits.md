@@ -163,7 +163,7 @@ Each key has a budget for each minute, shared by the GraphQL API and the journey
 | `createJourney`, `createRegularJourney` | 3 |
 | Any other GraphQL operation | 1 |
 
-A key's budget is 120 a minute unless a different figure was agreed when it was issued. That is enough for 24 planner requests, or 40 registrations, or 120 other operations, in a minute.
+A key's budget is 120 a minute unless a different figure has been agreed. It can be raised: ask your Journey Alerts account manager ([Higher volumes](../guides/running-in-production.md#higher-volumes)). That is enough for 24 planner requests, or 40 registrations, or 120 other operations, in a minute.
 
 When the budget is used up, requests are refused until the next minute begins: with `RATE_LIMITED` on the GraphQL API, and with status `429` on the journey planner API.
 
@@ -190,4 +190,4 @@ Connecting and subscribing on the Events API do not use the budget.
 | `RATE_LIMITED`, status `429` | Yes, in the next minute |
 | `BAD_REQUEST`, `FORBIDDEN`, `NOT_FOUND`, `NOT_AVAILABLE`, status `400`, `401`, `404`, `413` | No. The same request will fail again |
 
-Take care when retrying `createJourney` and `createRegularJourney`. If the first attempt did succeed but you did not get the answer, a second attempt registers the journey twice. If you know the user's `userId`, list their journeys with `userJourneys` before retrying, to see whether it is there.
+Take care when retrying `createJourney` and `createRegularJourney`. Journey Alerts does not recognise a journey it has been given before, so if the first attempt did succeed but you did not get the answer, a second attempt registers the journey twice. If you know the user's `userId`, list their journeys with `userJourneys` before retrying, to see whether it is there. For a user you have not registered a journey for before, there is no `userId` to ask with: register again, then list the user's journeys with the `userId` on the new journey, and remove one if there are two.

@@ -609,6 +609,12 @@ createJourney(
 
 Registers a one-off journey for a user. Journey Alerts then monitors it and produces events about it. If you use Journey Alerts' messaging, it also messages the user on the channel.
 
+Three things to know:
+
+- **A journey is registered even when no service is found for a leg.** Such a leg has a `tripId` of `null` in `journeyStatus` and is not followed. Check after registering ([Checking that the right service is followed](../guides/04-registering-a-journey.md#checking-that-the-right-service-is-followed)).
+- **The same request sent twice registers two journeys.** There is no way to mark a request as a repeat.
+- **A registered one-off journey cannot be changed.** To change it, remove it with [`deleteJourney`](#deletejourney) and register the new one.
+
 **Arguments**
 
 | Argument | Type | Description |
@@ -618,7 +624,7 @@ Registers a one-off journey for a user. Journey Alerts then monitors it and prod
 | `userChannelId` | `String!` | The user's address on the channel. For a phone-based platform: the phone number in international format, digits only |
 | `journey` | [`JourneyServiceObjectInput!`](graphql-types.md#journeyserviceobjectinput) | The journey. `journey.service` must hold between 1 and 20 legs |
 
-**Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered.
+**Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered, because no user could be found or created for `userChannelId`.
 
 **Errors**
 
@@ -703,7 +709,7 @@ Registers a regular journey: one the user makes on chosen days of the week at th
 | `userChannelId` | `String!` | As for [`createJourney`](#createjourney) |
 | `journey` | [`RegularJourneyRequestInput!`](graphql-types.md#regularjourneyrequestinput) | The regular journey |
 
-**Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered.
+**Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered, because no user could be found or created for `userChannelId`.
 
 **Errors**
 
