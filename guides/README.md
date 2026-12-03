@@ -1,38 +1,45 @@
 # Integration guide
 
-This guide takes you from having no access to a working integration. Each step is a page of its own, with complete requests and responses that you can copy.
+This guide takes you from having no access to a working integration. Each step is a page of its own, with complete requests and responses.
 
-| Step | Page | What you will do |
-|------|------|------------------|
-| 1 | [Getting access](01-getting-access.md) | Get an API key and make your first request |
-| 2 | [Key concepts](02-key-concepts.md) | Learn the handful of terms the rest of the guide uses |
-| 3 | [Finding a journey](03-finding-a-journey.md) | Find stops, then plan a journey or read a departure board, with live information |
-| 4 | [Registering a journey](04-registering-a-journey.md) | Register a one-off or a regular journey for a user |
-| 5 | [Following a journey](05-following-a-journey.md) | Read live status and receive events |
-| 6 | [Managing journeys](06-managing-journeys.md) | Pause, restart and stop a journey's notifications, and remove it |
-| 7 | [Complete example](07-complete-example.md) | Run one script that does all of the above |
+**On this page**
 
-Two further pages cover what comes after a first working integration:
+- [Steps](#steps)
+- [Further guides](#further-guides)
+- [Choose your path](#choose-your-path)
+- [Integration overview](#integration-overview)
+- [About the examples](#about-the-examples)
+- [Before you begin](#before-you-begin)
+- [Next steps](#next-steps)
 
-| Page | What it covers |
-|------|----------------|
-| [Building notifications from events](building-notifications.md) | Which events to pass on to your users, where the words come from, and a tested example with sample events |
-| [Running in production](running-in-production.md) | Keys for a service, receiving events without losing any, higher volumes, and coverage |
+## Steps
 
-And there is a demo to run alongside the guide:
+| Step | Page | Outcome |
+|------|------|---------|
+| 1 | [Get access](01-getting-access.md) | You have an API key and have made your first request |
+| 2 | [Key concepts](02-key-concepts.md) | You know the terms the rest of the guide uses |
+| 3 | [Find a journey](03-finding-a-journey.md) | You can find stops, plan a journey or read a departure board, and read live information |
+| 4 | [Register a journey](04-registering-a-journey.md) | You can register a one-off or a regular journey for a user, and check what was registered |
+| 5 | [Follow a journey](05-following-a-journey.md) | You can read a journey's live status and receive its events |
+| 6 | [Manage journeys](06-managing-journeys.md) | You can stop and restart a journey's notifications, change it and remove it |
+| 7 | [Run the complete example](07-complete-example.md) | You have run one program that performs every step above |
 
-| Demo | What it is |
-|------|------------|
-| [Ticket desk](../examples/ticket-desk/README.md) | A small web app for your own machine that does every step of this guide with your key: it finds a journey, registers it, shows its events as they arrive, and logs each request and response. It works in any region, in test and in production |
+## Further guides
 
-## Which parts you need
+| Page | Contents |
+|------|----------|
+| [Build notifications from events](building-notifications.md) | Which events to forward to your users, which fields to use, and a tested example with sample events |
+| [Run in production](running-in-production.md) | API keys for a service, reliable event delivery, higher volumes, coverage, and a go-live checklist |
+| [Ticket desk demo](../examples/ticket-desk/README.md) | A web application for your own machine that performs every step of this guide with your API key, and shows each request, response and event |
+
+## Choose your path
 
 | Your situation | Read |
 |----------------|------|
 | Your user tells you where they are going, and you help them choose a service | Every step, in order |
-| You already hold the journey, for example from a ticket sale, and want its events so that you can tell the user yourself | Steps 1 and 2. Then [option C](03-finding-a-journey.md#option-c-you-already-know-the-service) in step 3, [Registering a journey you already know](04-registering-a-journey.md#registering-a-journey-you-already-know) and [Your own data](04-registering-a-journey.md#your-own-data) in step 4, for keeping your booking reference with the journey, [Receiving events](05-following-a-journey.md#receiving-events) in step 5, and then [Building notifications from events](building-notifications.md) |
+| You already hold the journey, for example from a ticket sale, and want its events so that you can inform the user yourself | Steps 1 and 2; then [Option C](03-finding-a-journey.md#option-c-confirm-a-service-you-already-know) in step 3; [Register a journey you already know](04-registering-a-journey.md#register-a-journey-you-already-know) and [Your own data](04-registering-a-journey.md#your-own-data) in step 4; [Receive events](05-following-a-journey.md#receive-events) in step 5; then [Build notifications from events](building-notifications.md) |
 
-## The shape of an integration
+## Integration overview
 
 ```mermaid
 sequenceDiagram
@@ -57,24 +64,42 @@ sequenceDiagram
     Y->>E: Subscribe to your events
     loop Until the journey is over
         E-->>Y: Events as things happen, with the live status
-        Y->>U: Tell the user, in your own app or messages
+        Y->>U: Inform the user, in your own app or messages
     end
     Note over U: Optionally, Journey Alerts messages the user for you
     Y->>G: journeyStatus, whenever you want the latest
 
     Note over Y,G: Step 6. Manage it
-    Y->>G: Pause, restart or stop notifications
+    Y->>G: Stop or restart notifications, or remove the journey
 ```
 
-You do not have to use every part. If your own system already holds the journey, from a ticket sale for example, your user does not have to search for it: you still make one journey planner request, to confirm the service and get its ids before you register it ([step 3, option C](03-finding-a-journey.md#option-c-you-already-know-the-service)). If you use Journey Alerts' own messaging, the user is kept informed without your system handling a single event. Messaging is optional: see [Events and messages](02-key-concepts.md#events-and-messages).
+Not every integration uses every part:
 
-## Before you start
+- If your system already holds the journey, from a ticket sale for example, the user does not search for it. Your system still makes one journey planner request, to confirm the service and obtain its ids before registering it. See [Option C](03-finding-a-journey.md#option-c-confirm-a-service-you-already-know).
+- If you use Journey Alerts' messaging, the user is kept informed without your system handling events. Messaging is optional. See [Events and messages](02-key-concepts.md#events-and-messages).
+
+## About the examples
+
+The guides follow one journey throughout: the 09:06 from Coventry to Birmingham New Street on 3 December 2026, operated by Avanti West Coast. Every request and response shown for it was recorded on that day, against the live timetable.
+
+| Use the examples to | Do not |
+|---------------------|--------|
+| See the exact shape of each request and response | Send a recorded request unchanged. Its departure has passed, and its identifiers, such as leg ids and `tripId`, belong to that day's timetable |
+| Follow how the values in one response become the arguments of the next request | Expect your responses to contain the same identifiers. Plan again for a departure that is still ahead, and use the values the planner returns |
+| Test how your system handles events, without registering a journey | Register a journey only in order to test notification text. Use the [sample events](../examples/events) and [`notifications.mjs`](../examples/notifications.mjs) instead |
+
+Identifiers of users, journeys, legs and events in the examples are made up. Times in the examples are in Great Britain in winter, when local time is the same as UTC; for any other region or date, see [Converting a local time](02-key-concepts.md#converting-a-local-time).
+
+## Before you begin
 
 You need:
 
-- an API key (step 1)
-- a way to send HTTPS requests with a JSON body. Every example uses `curl`, and the complete example uses Node.js
+- an API key ([Step 1](01-getting-access.md))
+- a way to send HTTPS requests with a JSON body. The examples use `curl`; the example programs use Node.js 22 or later
 
-No software from Journey Alerts has to be installed. The examples, and the [ticket desk demo](../examples/ticket-desk/README.md), need only Node.js 22 or later.
+No Journey Alerts software has to be installed.
 
-Next: [Getting access](01-getting-access.md)
+## Next steps
+
+- [Step 1: Get access](01-getting-access.md): request an API key and make your first request.
+- [Ticket desk demo](../examples/ticket-desk/README.md): see the whole API working before you begin.

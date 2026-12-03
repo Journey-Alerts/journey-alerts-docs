@@ -1,28 +1,44 @@
-# Ticket desk: a demo you can run
+# Ticket desk demo
 
-The ticket desk is a small web app that you run on your own machine, with your own API key. It pretends to be a ticket retailer: you search for a journey, "sell" a ticket for it, and the desk registers the journey with Journey Alerts and shows you every event that comes back. Beside it, an API log shows every request the desk made and every event it received, in full.
+The ticket desk is a web application that you run on your own machine with your own API key. It simulates a ticket retailer: you search for a journey and sell a ticket for it, and the desk registers the journey with Journey Alerts and displays each event that Journey Alerts sends back. An API log beside it records every request the desk makes and every event it receives, in full.
 
-Use it to see the API working end to end before you write any code, to see what real requests, responses and events look like, and as a worked example to read: it is about two thousand lines of plain JavaScript with no dependencies, and the part that talks to Journey Alerts is laid out in the same order as the [integration guide](../../guides/README.md).
+Use the desk to see the Client API working end to end before you write any code, to inspect real requests, responses and events, and as a reference implementation. It is written in plain JavaScript with no dependencies, and the code that calls Journey Alerts follows the order of the [integration guide](../../guides/README.md). It works in every region your API key covers, in the test environment and in production.
 
-![The ticket desk: a search on the left, tickets and their events on the right, and the API log underneath](screenshot.png)
+![The ticket desk in production: the search form on the left, a sold ticket with its live events on the right, and the API log below](screenshot.png)
 
-It works in any region your key covers, in the test environment and in production.
+**On this page**
 
-## What it shows
+- [What the demo covers](#what-the-demo-covers)
+- [Before you begin](#before-you-begin)
+- [Install and run](#install-and-run)
+- [Walkthrough](#walkthrough)
+- [Environments](#environments)
+- [Regions](#regions)
+- [Configuration](#configuration)
+- [Using a messaging platform](#using-a-messaging-platform)
+- [The API log](#the-api-log)
+- [Rate-limit usage](#rate-limit-usage)
+- [Data stored locally](#data-stored-locally)
+- [Security](#security)
+- [Code structure](#code-structure)
+- [Troubleshooting](#troubleshooting)
+- [Next steps](#next-steps)
 
-Everything the desk does is one of the steps of the integration guide.
+## What the demo covers
 
-| On the desk | What it calls | In the guide |
-|-------------|---------------|--------------|
-| Starting up | `apiClient`, to check the key and find its platform, channel and events channel | [Step 1: Getting access](../../guides/01-getting-access.md#check-that-your-key-works) |
-| Typing in **From** and **To** | The journey planner's `stops` | [Step 3: Find stops](../../guides/03-finding-a-journey.md#find-stops) |
-| **Find journeys** | The journey planner's `planConnection` | [Step 3: Plan a journey](../../guides/03-finding-a-journey.md#option-a-plan-a-journey) |
-| **Simulate purchase** | `createJourney`, with the planner's ids for each leg and a booking reference in `customData`. Then `journey` and `journeyStatus`, to check that each leg is tied to a service | [Step 4: Registering a journey](../../guides/04-registering-a-journey.md) |
-| Events appearing under a ticket | A subscription to the Events API, opened when the desk starts | [Step 5: Receiving events](../../guides/05-following-a-journey.md#receiving-events) |
-| The sentence beside each event | [`notifications.mjs`](../notifications.mjs), which turns an event into words for a passenger | [Building notifications from events](../../guides/building-notifications.md) |
-| Opening a ticket after a restart | `journeyStatus`, whose history fills in the events that were missed | [Step 5: Catching up on missed events](../../guides/05-following-a-journey.md#catching-up-on-missed-events) |
-| **Stop notifications**, **Restart notifications** | `updateJourneyNotification` | [Step 6: Stop and restart notifications](../../guides/06-managing-journeys.md#stop-and-restart-notifications) |
-| The bin beside a ticket | `deleteJourney`, as for a refund | [Step 6: Remove a journey](../../guides/06-managing-journeys.md#remove-a-journey) |
+Each action on the desk performs one step of the integration guide.
+
+| Action on the desk | Requests made | Guide section |
+|--------------------|---------------|---------------|
+| Starting the desk | `apiClient`, to check the key and find its platform, channel and events channel | [Check that your key works](../../guides/01-getting-access.md#check-that-your-key-works) |
+| Typing in **From** and **To** | The journey planner's `stops` query | [Find stops](../../guides/03-finding-a-journey.md#find-stops) |
+| **Find journeys** | The journey planner's `planConnection` query | [Option A: Plan a journey](../../guides/03-finding-a-journey.md#option-a-plan-a-journey) |
+| **Simulate purchase** | `createJourney`, with the planner's ids for each leg and a booking reference in `customData`; then `journey` and `journeyStatus`, to check that each leg is matched to a service | [Step 4: Register a journey](../../guides/04-registering-a-journey.md) |
+| Events appearing under a ticket | A subscription to the Events API, opened when the desk starts | [Receive events](../../guides/05-following-a-journey.md#receive-events) |
+| The sentence beside each event | [`notifications.mjs`](../notifications.mjs), which turns an event into text for a passenger | [Build notifications from events](../../guides/building-notifications.md) |
+| Opening a ticket after a restart | `journeyStatus`, whose history supplies the events produced while the desk was not running | [Catch up on missed events](../../guides/05-following-a-journey.md#catch-up-on-missed-events) |
+| **Stop notifications** and **Restart notifications** | `updateJourneyNotification` | [Stop and restart notifications](../../guides/06-managing-journeys.md#stop-and-restart-notifications) |
+| The bin beside a ticket | `deleteJourney`, as for a refund | [Remove a journey](../../guides/06-managing-journeys.md#remove-a-journey) |
 
 ```mermaid
 flowchart LR
@@ -32,200 +48,219 @@ flowchart LR
     G[GraphQL API]
     E[Events API]
 
-    B <-- "localhost only" --> S
+    B <-- "this machine only" --> S
     S -- "find stops, plan journeys" --> P
     S -- "register, read status, manage" --> G
     E -- "events, as they happen" --> S
 ```
 
-## Before you start
+## Before you begin
 
-| You need | Notes |
-|----------|-------|
-| [Node.js](https://nodejs.org/) 22 or later | Nothing else is installed: the desk has no dependencies. `node --version` shows what you have |
-| A Journey Alerts API key | A test key (`ja_test_…`) or a production key (`ja_live_…`). See [Getting access](../../guides/01-getting-access.md). An events-only key is the best choice: nobody is ever messaged |
-| A copy of this repository | Clone it as below, or download it |
+| Requirement | Details |
+|-------------|---------|
+| [Node.js](https://nodejs.org/) 22 or later | The desk has no dependencies, so nothing else is installed. Run `node --version` to check your version |
+| A Journey Alerts API key | A test key (`ja_test_…`) or a production key (`ja_live_…`). See [Step 1: Get access](../../guides/01-getting-access.md). An events-only key is recommended: no one is messaged |
+| A copy of this repository | Clone it as shown below, or download it as an archive |
 
-## Run it
+## Install and run
 
-```bash
-git clone https://github.com/Zipabout/journey-alerts-docs.git
-cd journey-alerts-docs/examples/ticket-desk
+1. Clone the repository and create the settings file:
 
-npm run setup     # creates .env from .env.example
-```
+   ```bash
+   git clone https://github.com/Zipabout/journey-alerts-docs.git
+   cd journey-alerts-docs/examples/ticket-desk
+   npm run setup
+   ```
 
-Open `.env` in an editor and set `API_KEY` to your key. Set `REGION` too if it is not `gb`. Then:
+   `npm run setup` copies `.env.example` to `.env`. It does not overwrite an existing `.env`.
 
-```bash
-npm start
-```
+2. Open `.env` in an editor and set `API_KEY` to your API key. If your region is not Great Britain, also set `REGION` (see [Regions](#regions)).
 
-```
-Ticket desk: http://127.0.0.1:8787
-Key AbCdEfGhIjKl accepted: test environment, region GB (Europe/London), platform crm.
-Subscribed to events.
-```
+3. Start the desk:
 
-Open the address it prints. Stop the desk with Ctrl+C.
+   ```bash
+   npm start
+   ```
 
-There is nothing to build, and `npm` is only used to run the two commands. Without it, copy `.env.example` to `.env` yourself and run `node server.mjs`.
+   The desk prints its address and the result of checking your key:
 
-## A first look round
+   ```text
+   Ticket desk: http://127.0.0.1:8787
+   Key AbCdEfGhIjKl accepted: test environment, region GB (Europe/London), platform crm.
+   Subscribed to events.
+   ```
 
-1. **Play a recording.** Press **A service that runs late**, on the right. A recorded journey appears, and its events arrive one by one, each with the sentence you might send a passenger. Nothing is registered, and it works with any key. The recordings are the sample events in [`examples/events`](../events).
-2. **Open the API log**, at the bottom. Every event is there exactly as the Events API delivered it. Press an event under the ticket to jump to it in the log.
-3. **Sell a ticket.** Type a stop's name in **From** and choose it from the list, do the same for **To**, and press **Find journeys**. Choose one and press **Simulate purchase**. The ticket appears on the right, and the log shows the four requests it took: the plan, `createJourney`, and the two that check what was registered.
-4. **Watch it.** With a production key, events arrive under the ticket as the journey gets nearer and as things change. Choose a journey that leaves within the hour to see several. With a test key, read on.
+4. Open the address in a browser. To stop the desk, press Ctrl+C.
 
-## Test and production
+`npm` is used only to run these two commands. Without it, copy `.env.example` to `.env` and run `node server.mjs`.
 
-The key decides which environment the desk uses. There is nothing else to set.
+## Walkthrough
 
-| | With a test key (`ja_test_…`) | With a production key (`ja_live_…`) |
-|---|---|---|
-| Searching, registering, reading status, stopping and removing | All work | All work |
-| Live events | None. Journeys registered in the test environment are not monitored ([Environments](../../guides/01-getting-access.md#environments)). Play the recordings to see what events look like | Arrive as they happen |
-| A ticket's label | **Registered** | **Watching** |
-| Who is contacted | Nobody | Nobody, with an events-only key. With a key for a messaging platform, the person whose address you enter is messaged: see [below](#with-a-messaging-platform) |
+1. **Play a recording.** Select **A service that runs late**. A recorded journey appears, and its events arrive one at a time, each with the sentence that could be sent to a passenger. Recordings are tagged **Recorded**. Nothing is registered, and recordings work with any key. They are the [sample events](../events).
+2. **Open the API log** at the bottom of the page. Each event appears exactly as the Events API delivered it. Select an event under a ticket to show it in the log.
+3. **Sell a ticket.** Type a stop's name in **From** and choose it from the list, then do the same for **To**, and select **Find journeys**. Select a journey; no journey is selected until you choose one. Select **Simulate purchase**. The ticket appears on the right, and the log shows the requests it took: the plan, `createJourney`, and the two requests that check what was registered.
+4. **Follow the journey.** With a production key, events arrive under the ticket, tagged **Live**, as the departure approaches and as live information changes. Choose a journey that leaves within the hour to see several. With a test key, no live events arrive: see [Environments](#environments).
 
-A journey you register in production is a real registration. Remove the tickets you no longer want with the bin: that calls `deleteJourney`. Stopping the desk does not remove them.
+A journey's results are listed in order of expected departure. Where a service is running late, its card shows the expected time below the scheduled one, and a delayed service scheduled before the time you searched for can appear first. See [How results are ordered](../../guides/03-finding-a-journey.md#how-results-are-ordered).
+
+The **Passenger** box is filled with a sample name. The desk uses the name that is in the box when you select **Simulate purchase**, and then fills the box with a different sample name for the next sale. To use a name of your own, type it before you sell the ticket.
+
+## Environments
+
+The API key determines which environment the desk uses. No other setting is needed.
+
+| Behaviour | With a test key (`ja_test_…`) | With a production key (`ja_live_…`) |
+|-----------|-------------------------------|--------------------------------------|
+| Searching, registering, reading status, stopping notifications and removing journeys | Available | Available |
+| Live events | None. Journeys registered in the test environment are not monitored ([Environments](../../guides/01-getting-access.md#environments)). Play a recording to see events | Delivered as they are produced |
+| Label on a sold ticket | **Registered** | **Watching** |
+| Who is contacted | No one | No one, with an events-only key. With a key for a messaging platform, the person whose address you enter is messaged. See [Using a messaging platform](#using-a-messaging-platform) |
+
+> [!IMPORTANT]
+> A journey registered in production is a real registration. Remove each ticket you no longer need with the bin, which calls `deleteJourney`. Stopping the desk does not remove its journeys.
 
 ## Regions
 
-Set `REGION` in `.env` to the region's code, in lower case: `gb`, `fr`, and so on. Your account manager can tell you which regions your key covers. Nothing else changes: the desk asks the journey planner for that region, and registers journeys in it.
+Set `REGION` in `.env` to the region's code in lower case, for example `gb` or `fr`. Your Journey Alerts account manager can tell you which regions are available to you. The desk then uses that region's journey planner and registers journeys in that region.
 
-| | What the desk does |
-|---|---|
-| Time zone | Asks the region's journey planner which time zone its timetable is in, and shows and reads every time as the clock reads there. Set `TIMEZONE` to choose it yourself |
-| Stops and stations | Offers every kind of stop the region has, stations first. Where a station's platforms are stops of their own, it offers the station once, and plans from the station as a whole |
-| Kinds of transport | Plans with all of them. Set `MODES` to keep to some, for example `MODES=RAIL`, or `MODES=RAIL,SUBWAY`. It applies to the stop search and to the plans |
-| What you remember | The tickets of each region, and of each environment, are kept apart |
+| Aspect | Behaviour |
+|--------|-----------|
+| Time zone | The desk asks the region's journey planner for the time zone of its timetable, and displays and interprets every time as clock time in that zone. To set the zone yourself, set `TIMEZONE` |
+| Stops and stations | The desk offers every kind of stop the region has, stations first. Where each platform of a station is a stop of its own, the desk offers the station once and plans from the station as a whole |
+| Kinds of transport | The desk plans with every kind of transport. To restrict it, set `MODES`, for example `MODES=RAIL` or `MODES=RAIL,SUBWAY`. The setting applies to the stop search and to the plans |
+| Stored tickets | Tickets are stored separately for each region and each environment |
 
-Some journeys to try:
+Example journeys:
 
 | `REGION` | From | To |
 |----------|------|----|
 | `gb` | Coventry | Birmingham New Street |
 | `fr` | Gare de Lyon | Versailles Chantiers |
 
-To run desks for two regions side by side, start a second one with its own settings on the command line. They override `.env`:
+To run desks for two regions at the same time, start the second with its settings on the command line, which take precedence over `.env`:
 
 ```bash
 REGION=fr PORT=8788 npm start
 ```
 
-In PowerShell on Windows, set them first: `$env:REGION="fr"; $env:PORT="8788"; npm start`.
+In PowerShell on Windows, set the variables first: `$env:REGION="fr"; $env:PORT="8788"; npm start`.
 
-The recordings are of a journey in Great Britain whatever the region, and are shown in the time of the place where they were made.
+The recordings are of a journey in Great Britain, whatever the region, and their times are shown in Great Britain's time zone.
 
-## Settings
+## Configuration
 
-All of them are in `.env`. Only `API_KEY` is needed.
+All settings are in `.env`. Only `API_KEY` is required.
 
-| Setting | Default | What it is |
-|---------|---------|------------|
-| `API_KEY` | None | Your API key. Its beginning (`ja_test_` or `ja_live_`) chooses the environment |
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `API_KEY` | None | Your API key. Its prefix, `ja_test_` or `ja_live_`, selects the environment |
 | `REGION` | `gb` | The region's code |
-| `PLATFORM`, `CHANNEL_ID` | Chosen for you | The platform and channel pair to register journeys on. Left empty, the desk uses the key's events-only pair (`crm`) if it has one, and otherwise its only pair. Set them when the key has several. The pairs a key has are in the `Check the key` entry of the API log |
-| `MODES` | All | Kinds of transport to keep to, separated by commas |
+| `PLATFORM`, `CHANNEL_ID` | Selected automatically | The platform and channel pair to register journeys on. When they are not set, the desk uses the key's events-only pair (`crm`) if it has one, and otherwise the key's only pair. Set them when the key has several pairs. The pairs a key has are shown in the **Check the key** entry of the API log |
+| `MODES` | All kinds of transport | Kinds of transport to restrict the desk to, separated by commas |
 | `PORT` | `8787` | The port the desk listens on |
-| `TIMEZONE` | From the planner | The region's time zone, for example `Europe/Paris` |
+| `TIMEZONE` | Reported by the journey planner | The region's time zone, for example `Europe/Paris` |
 
-## With a messaging platform
+## Using a messaging platform
 
-If your key registers journeys on a messaging platform, such as `whatsapp`, the **Passenger** box becomes **Send messages to**, and what you type there is the `userChannelId`: the person's address on that platform, for example a mobile number with its country code.
+When your key registers journeys on a messaging platform, such as `whatsapp`, the **Passenger** box is relabelled **Send messages to**. The value you enter is the `userChannelId`: the person's address on that platform, for example a mobile number with its country code.
 
-**In production, that person is messaged about the journey.** Enter your own address. The desk shows a warning in red while it is in this state.
+> [!WARNING]
+> In production, the person whose address you enter is messaged about the journey. Enter your own address. The desk displays a warning in red while it is in this state.
 
-With an events-only key the box takes a name, and the desk makes up an identifier of its own from it (`cust-alex-morgan`). Nobody is contacted. See [Events and messages](../../guides/02-key-concepts.md#events-and-messages).
+With an events-only key, the box takes a name, and the desk derives an identifier from it, for example `cust-alex-morgan`. No one is contacted. See [Events and messages](../../guides/02-key-concepts.md#events-and-messages).
 
 ## The API log
 
-The dark panel at the bottom records everything that passes between the desk and Journey Alerts. Drag its top edge to resize it.
+The panel at the bottom of the page records everything exchanged between the desk and Journey Alerts. Drag its top edge to resize it.
 
-| Mark | What it is |
-|------|------------|
+| Label | Entry |
+|-------|-------|
 | **GraphQL** | A request to the GraphQL API: the headers, the `query` and `variables` sent, and the response |
 | **Planner** | A request to the journey planner API, in the same form |
-| **Events** | The messages of the Events API connection (`connection_init`, `subscribe`, and their answers), and then each event as it was delivered. Entries marked `(recording)` came from a sample file, not from Journey Alerts |
+| **Events** | A message on the Events API connection (`connection_init`, `subscribe` and their replies), or an event as it was delivered. Entries marked `(recording)` were played from a sample file |
 
-**Copy** puts an entry on the clipboard as JSON. Your API key is never in the log: it is replaced with `ja_test_…` or `ja_live_…` before anything leaves the server.
+**Copy** places an entry on the clipboard as JSON. Your API key never appears in the log: the desk's server replaces it with `ja_test_…` or `ja_live_…` before it sends anything to the browser.
 
-Under a ticket, each event is tagged with where the desk learnt of it:
+Each event under a ticket carries a tag that shows its source:
 
-| Tag | Meaning |
-|-----|---------|
-| **Event** | Received from the Events API while the desk was running |
-| **Status** | Read back from the journey's status history, for an event produced while the desk was not listening |
+| Tag | Source |
+|-----|--------|
+| **Live** | Received from the Events API while the desk was running |
+| **Status** | Read from the journey's status history, for an event produced while the desk was not running |
 | **Recorded** | Played from a sample file |
 
-## What it costs from your budget
+## Rate-limit usage
 
-Each key has a budget of requests for each minute ([Rate limits](../../reference/errors-and-limits.md#rate-limits)). The desk is light, but a key with the default budget can run out if you search quickly.
+Each API key has a budget of request units for each minute ([Rate limits](../../reference/errors-and-limits.md#rate-limits)). A key with the default budget can run out if you search in quick succession.
 
-| Action | Requests | Cost |
-|--------|----------|------|
+| Action | Requests | Units |
+|--------|----------|-------|
 | Starting the desk | `apiClient`, and one planner request for the time zone | 6 |
-| Each new search for a stop, once you pause typing | One planner request. Repeated searches are remembered for ten minutes | 5 |
+| Each new stop search, made when you pause typing | One planner request. A repeated search is answered from memory for ten minutes | 5 |
 | **Find journeys** | One planner request | 5 |
-| **Simulate purchase** | `createJourney`, `journey`, `journeyStatus` | 5 |
-| Each ticket, when the page loads, to read its status and history | `journey`, `journeyStatus` | 2 |
+| **Simulate purchase** | `createJourney`, `journey` and `journeyStatus` | 5 |
+| Each ticket, when the page loads, to read its status and history | `journey` and `journeyStatus` | 2 |
 | Stopping or restarting notifications, or removing a ticket | One mutation | 1 |
 
-Receiving events costs nothing. If the budget runs out, the desk says so, and works again when the next minute starts.
+Receiving events uses no units. When the budget is exhausted, the desk says so, and works again when the next minute begins.
 
-## What the desk keeps
+## Data stored locally
 
-| Where | What | To clear it |
-|-------|------|-------------|
-| `.env` | Your settings, with your API key | Delete the file |
-| `.data/` | The tickets sold, so that a restart does not lose them. One file for each environment and region | Delete the folder |
-| Your browser's storage, for the desk's address | The tickets, the API log, and the stops you chose last | Clear the site's data in the browser |
+| Location | Contents | How to clear it |
+|----------|----------|-----------------|
+| `.env` | Your settings, including your API key | Delete the file |
+| `.data/` | The tickets sold, so that they survive a restart. One file for each environment and region | Delete the folder |
+| Your browser's storage for the desk's address | The tickets, the API log, and the stops you chose most recently | Clear the site's data in your browser |
 
-`.env` and `.data/` are in this repository's `.gitignore`, so they are not committed if you work in a clone. Clearing them does not remove the journeys from Journey Alerts: use the bin on each ticket for that.
+`.env` and `.data/` are listed in the repository's `.gitignore`, so they are not committed. Clearing them does not remove journeys from Journey Alerts; use the bin on each ticket for that.
 
-## Keeping it safe
+## Security
 
-- **Your key stays in the desk's server.** It is read from `.env`, sent only to Journey Alerts, and never sent to the browser.
-- **The desk listens on your own machine only** (`127.0.0.1`). It answers only its own page, and refuses requests that come from a page on another site.
-- **Do not put it on a network.** The desk has no sign-in: anyone who can reach it can register journeys with your key. It is a demo for one developer, not a service to host.
-- **Use an events-only key, or a test key, unless you mean to message someone.**
+- **Your API key stays on the desk's server.** The server reads it from `.env`, sends it only to Journey Alerts, and never sends it to the browser.
+- **The desk listens on this machine only** (`127.0.0.1`). It answers only its own page, and refuses requests from pages on other sites.
+- **Do not expose the desk on a network.** It has no sign-in: anyone who can reach it can register journeys with your key. It is a demonstration for one developer, not a service to host.
+- **Use an events-only key or a test key** unless you intend to message someone.
 
-## Reading the code
+## Code structure
 
-| File | What is in it |
-|------|---------------|
-| [`server.mjs`](server.mjs) | Everything that talks to Journey Alerts. It is in sections, in the guide's order: check the key, find a journey, register it, follow it, manage it. Start here |
-| [`public/app.js`](public/app.js) | The page. It talks only to `server.mjs` |
-| [`public/index.html`](public/index.html), [`public/styles.css`](public/styles.css) | The page's layout and looks |
+| File | Contents |
+|------|----------|
+| [`server.mjs`](server.mjs) | Everything that calls Journey Alerts, in sections that follow the guide: check the key, find a journey, register it, follow it, manage it. Start here |
+| [`public/app.js`](public/app.js) | The page. It calls only `server.mjs` |
+| [`public/index.html`](public/index.html), [`public/styles.css`](public/styles.css) | The page's layout and appearance |
 | [`../notifications.mjs`](../notifications.mjs) | Turns an event into a sentence. Shared with the other examples |
 | [`setup.mjs`](setup.mjs), [`.env.example`](.env.example) | Creates your `.env`, and the settings it starts from |
 
-The parts worth reading first, all in `server.mjs`:
+The functions to read first, all in `server.mjs`:
 
-| Function | Shows |
-|----------|-------|
-| `graphql` | The one form of request both APIs take, and which failures are worth trying again |
-| `searchStops`, `findJourneys` | Finding stops, and planning between them with `planConnection` |
-| `serviceEntry`, `purchase` | Turning a planned leg into a registration, and checking afterwards that the right service is followed |
-| `connectEvents`, `takeEvent` | Connecting to the Events API, subscribing, staying connected, and ignoring an event delivered twice |
+| Function | Demonstrates |
+|----------|--------------|
+| `graphql` | The request format that both the GraphQL API and the journey planner API accept, and which failures are retried |
+| `searchStops`, `findJourneys` | Searching for stops, and planning between them with `planConnection` |
+| `serviceEntry`, `purchase` | Converting a planned leg into a registration, and checking afterwards that the correct service is followed |
+| `connectEvents`, `takeEvent` | Connecting to the Events API, subscribing, reconnecting, and ignoring an event delivered twice |
 | `journeyHistory` | Reading what happened to a journey from its status |
 
-The desk is written to be read, not to be run as a service. A real integration would put events on a queue of its own, keep its tickets in a database, and check journeys registered well ahead before they travel: see [Running in production](../../guides/running-in-production.md).
+The desk is written to be read, not to be operated as a service. A production integration places events on a queue of its own, stores its tickets in a database, and confirms journeys registered well ahead before they travel. See [Run in production](../../guides/running-in-production.md).
 
-## If something is not right
+## Troubleshooting
 
-| What you see | What to do |
-|--------------|------------|
-| `The ticket desk needs Node.js 22 or later` | Install a newer Node.js |
-| `Port 8787 is in use` | Set `PORT` in `.env` to another, such as `8788` |
-| "Add your API key to examples/ticket-desk/.env" | Set `API_KEY` in `.env`, and restart the desk |
-| "The API key was not accepted" | Check the key was copied whole. A test key does not work in production, nor a production key in test: the desk chooses the environment from the key, so this means the key itself is wrong or has been revoked |
-| "There is no journey planner for that region" | `REGION` is not a region Journey Alerts covers. Check the code |
-| "This key has several platforms and channels" | Set `PLATFORM` and `CHANNEL_ID` in `.env` to one of the pairs it lists |
-| "Too many requests this minute" | Wait for the next minute. See [What it costs from your budget](#what-it-costs-from-your-budget) |
-| No stops are offered as you type | Type at least three letters and pause. If `MODES` is set, only stops of those kinds are offered |
-| A ticket says "no service matched" | The leg has no `tripId` in its status, so nothing is followed. See [Checking that the right service is followed](../../guides/04-registering-a-journey.md#checking-that-the-right-service-is-followed) |
-| A production ticket shows only `journeycreate` | The next events start about two hours before departure. Choose a journey that leaves sooner, and check the header says **Subscribed to events** |
-| The page says "Events reconnecting" | The connection to the Events API dropped. The desk reconnects by itself, and fills in what it missed when you open a ticket |
+| Symptom | Cause | Resolution |
+|---------|-------|------------|
+| `The ticket desk needs Node.js 22 or later` | Your Node.js is older than version 22 | Install Node.js 22 or later |
+| `Port 8787 is in use` | Another program is listening on the port | Set `PORT` in `.env` to another port, such as `8788` |
+| "Add your API key to examples/ticket-desk/.env" | `API_KEY` is not set | Set `API_KEY` in `.env`, then restart the desk |
+| "The API key was not accepted" | The key is incomplete, mistyped or revoked. The desk selects the environment from the key's prefix, so an environment mismatch cannot cause this | Copy the key again in full. If it still fails, request a new key |
+| "There is no journey planner for that region" | `REGION` is not a region that Journey Alerts covers | Correct the region code |
+| "This key has several platforms and channels" | The key has more than one platform and channel pair | Set `PLATFORM` and `CHANNEL_ID` in `.env` to one of the pairs listed |
+| "Too many requests this minute" | The key's budget for the minute is exhausted | Wait for the next minute. See [Rate-limit usage](#rate-limit-usage) |
+| No stops are offered while typing | Fewer than three characters typed, or `MODES` excludes the stop's kind of transport | Type at least three characters and pause. Check `MODES` |
+| A ticket shows "no service matched" | The leg has no `tripId` in its status, so no service is followed | See [Check that the right service is followed](../../guides/04-registering-a-journey.md#check-that-the-right-service-is-followed) |
+| A production ticket shows only `journeycreate` | The next set-point event is produced two hours before departure | Choose a journey that leaves sooner, and check that the header reads **Subscribed to events** |
+| The header reads **Events reconnecting** | The connection to the Events API closed | No action is needed. The desk reconnects automatically, and reads any missed events from the status when you open a ticket |
+
+## Next steps
+
+- [Integration guide](../../guides/README.md): build the same integration in your own system, step by step.
+- [Build notifications from events](../../guides/building-notifications.md): decide which events to forward to passengers.
+- [Run in production](../../guides/running-in-production.md): prepare an integration for live use.

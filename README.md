@@ -1,8 +1,18 @@
 # Journey Alerts Client API
 
-The Journey Alerts Client API lets your systems register journeys for your users. Journey Alerts then monitors each journey, from before the user sets off until after they arrive, and sends your system an event, with the live information behind it, whenever something worth knowing happens.
+The Journey Alerts Client API lets your systems register journeys for your users and receive live information about them. Journey Alerts monitors each journey from before the user sets off until after they arrive, and sends your system an event, carrying the journey's live status, whenever something changes or a set point in the journey is reached.
 
-What you do with the events is up to you: show them in your own app, send your own messages, or both. Journey Alerts can also message the user for you, on a messaging channel you provide. That part is optional: an events-only integration never contacts the user, and needs no phone number or other contact details for them.
+**On this page**
+
+- [Capabilities](#capabilities)
+- [How it works](#how-it-works)
+- [Documentation structure](#documentation-structure)
+- [Endpoints](#endpoints)
+- [Authentication](#authentication)
+- [For AI agents](#for-ai-agents)
+- [Support](#support)
+
+## Capabilities
 
 With an API key you can:
 
@@ -11,7 +21,11 @@ With an API key you can:
 - read a journey's live status
 - receive a journey's events as they happen
 - receive an event ahead of each day a regular journey is made
-- pause, restart or stop a journey's notifications
+- pause, restart or stop a journey's notifications, and remove a journey
+
+What your system does with the events is for you to decide: show them in your own app, send your own messages, or both. Journey Alerts can also message your users for you, on a messaging channel that you provide. Messaging is optional: an events-only integration never contacts the user, and needs no phone number or other contact details. See [Events and messages](guides/02-key-concepts.md#events-and-messages).
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -31,38 +45,49 @@ flowchart LR
     M -. "optional: Journey Alerts<br/>messages the user for you" .-> U
 ```
 
-## How this documentation is organised
+1. Your system finds the service the user is taking, with the journey planner API.
+2. Your system registers the journey with the GraphQL API.
+3. Journey Alerts monitors the journey and publishes its events on the Events API.
+4. Your system receives the events and keeps the user informed.
 
-| | What it is | Start here |
-|---|---|---|
-| **Guides** | Step-by-step instructions, with complete examples, for each stage of an integration | [Integration guide](guides/README.md) |
-| **Reference** | Every operation, argument, type and field, for looking things up | [API reference](reference/README.md) |
-| **Examples** | Things you can run: a demo for your browser that shows the whole API working, scripts that receive events, register and follow a journey, and turn events into notifications, and sample events to try them on | [Examples](examples/README.md), [Ticket desk demo](examples/ticket-desk/README.md) |
+## Documentation structure
 
-If you are new to the API, read the guides in order. They take about half an hour.
+| Section | Contents | Start here |
+|---------|----------|------------|
+| Guides | Step-by-step instructions, with complete requests and responses, for each stage of an integration | [Integration guide](guides/README.md) |
+| Reference | Every operation, argument, type, field, event, error and limit | [API reference](reference/README.md) |
+| Examples | Programs you can run: a browser demo of the whole API, scripts that register and follow a journey, receive events and turn events into notifications, and sample events | [Examples](examples/README.md) |
 
-If you would sooner see it working first, run the [ticket desk](examples/ticket-desk/README.md): a demo on your own machine that sells a pretend ticket, registers the journey, and shows its events arriving, with every request and response in view.
+If you are new to the API, read the guides in order; they take about half an hour. To see the API working before you read, run the [ticket desk demo](examples/ticket-desk/README.md) on your own machine.
 
 ## Endpoints
 
-There are three endpoints. All three use the same API key.
+There are three endpoints. All three accept the same API key.
 
-| Endpoint | Test | Production |
-|----------|------|------------|
+| Endpoint | Test environment | Production environment |
+|----------|------------------|------------------------|
 | GraphQL API | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` |
 | Journey planner API | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
 | Events API | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
 
-Every request to the GraphQL API and the journey planner API carries your key in a header:
+The test environment accepts only test keys, which begin `ja_test_`, and the production environment only production keys, which begin `ja_live_`. See [Environments](guides/01-getting-access.md#environments).
 
-```
+## Authentication
+
+Every request to the GraphQL API and the journey planner API carries your API key in the `Authorization` header:
+
+```text
 Authorization: Bearer YOUR_API_KEY
 ```
 
-The Events API takes the same key when you connect and subscribe ([Events API](reference/events-api.md#connecting)).
+The Events API takes the same key when you connect and when you subscribe. See [Open a connection](reference/events-api.md#open-a-connection).
 
-To get a key, see [Getting access](guides/01-getting-access.md).
+To request a key, see [Step 1: Get access](guides/01-getting-access.md).
+
+## For AI agents
+
+If you are a software agent reading or using this repository, start with [`AGENTS.md`](AGENTS.md). It lists the repository's contents, the rules an integration must follow, and how to run and test the examples.
 
 ## Support
 
-For help with an integration, or to ask for an API key, contact api-support@journey-alerts.com.
+For help with an integration, or to request an API key, contact api-support@journey-alerts.com.

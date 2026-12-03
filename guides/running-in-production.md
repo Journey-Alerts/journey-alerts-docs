@@ -1,24 +1,39 @@
-# Running in production
+# Run in production
 
-What to plan for once your integration works: keys for a service, receiving events without losing any, volume, and coverage.
+This page describes what to plan for once your integration works: API keys for a production service, reliable event delivery, higher volumes and coverage. It ends with a checklist to complete before you go live.
 
-## Keys for a service
+**On this page**
 
-A key is issued against an email address, and every key issued against the same address sees the same journeys and has the same events channel ([Your journeys](02-key-concepts.md#your-journeys)).
+- [API keys for a production service](#api-keys-for-a-production-service)
+- [Reliable event delivery](#reliable-event-delivery)
+  - [Keep the subscriber small](#keep-the-subscriber-small)
+  - [Run more than one subscriber](#run-more-than-one-subscriber)
+  - [Catch up after a gap](#catch-up-after-a-gap)
+  - [Webhooks](#webhooks)
+- [Higher volumes and event delivery options](#higher-volumes-and-event-delivery-options)
+- [Coverage](#coverage)
+- [Go-live checklist](#go-live-checklist)
+- [Next steps](#next-steps)
 
-For a system that several people look after, **ask for your keys to be issued against a shared, role-based address**, such as the mailbox of the team that runs the integration, not a person's own address. Then:
+## API keys for a production service
 
-- everyone on the team works with the same journeys
-- nothing changes when somebody joins or leaves
-- a key can be replaced without losing sight of the journeys the old one registered
+Journey Alerts issues each API key against an email address. Every key issued against the same address sees the same journeys and has the same events channel ([Your journeys](02-key-concepts.md#your-journeys)).
 
-To rotate a key, ask for a new one against the same address, move your systems over to it, then ask for the old one to be revoked. Both work in the meantime.
+For a system that several people maintain, **ask for your API keys to be issued against a shared, role-based address**, such as the mailbox of the team that runs the integration, rather than a person's own address. This has the following benefits:
 
-A revoked key stops working within a few minutes. An Events API connection that it already has open can carry on receiving events until that connection closes, which is within 24 hours.
+- Everyone on the team works with the same journeys.
+- Nothing changes when somebody joins or leaves the team.
+- A key can be replaced without losing sight of the journeys that the old key registered.
 
-## Receiving events without losing any
+To rotate a key, ask for a new key against the same address, move your systems over to it, and then ask for the old key to be revoked. Both keys work in the meantime.
 
-The Events API is a live stream. It does not store events for you, and it does not retry. Holding on to events is the job of your own system.
+A revoked key stops working within a few minutes. An Events API connection that the key already has open can continue to receive events until that connection closes, which happens within 24 hours.
+
+## Reliable event delivery
+
+The Events API is a live stream. It does not store events for you, and it does not retry delivery. Keeping events is the responsibility of your own system.
+
+The following diagram shows the arrangement that this section describes.
 
 ```mermaid
 flowchart LR
@@ -32,9 +47,9 @@ flowchart LR
 
 ### Keep the subscriber small
 
-Run a small process whose only job is to stay connected and hand each event to a queue of your own. Do the real work, such as sending notifications, from that queue. A slow or failing notification then never holds up the connection, and a restart of your workers loses nothing.
+Run a small process whose only task is to stay connected and pass each event to a queue of your own. Do the processing, such as sending notifications, from that queue. A slow or failing notification then never holds up the connection, and restarting your workers loses nothing.
 
-Starting from [`examples/events.mjs`](../examples/events.mjs), that means replacing what is done with each event:
+If you start from [`examples/events.mjs`](../examples/events.mjs), replace the code that handles each event with code that passes the event to your queue:
 
 ```javascript
 // Called for every event that arrives. `queue` is your own: a message queue,
@@ -44,53 +59,61 @@ async function handle(event) {
 }
 ```
 
-Leave the decisions to the workers that read the queue. In particular, ignore repeats there, by event `id`, where the record of what has been handled can be shared.
+Leave the decisions to the workers that read the queue. In particular, ignore repeated events there, by event `id`, because the workers can share the record of which events have been handled.
 
-### Run more than one subscriber if you need to
+### Run more than one subscriber
 
-Every connection that subscribes to a channel receives every event on it. Events are not shared out between connections.
+Every connection that subscribes to a channel receives every event on that channel. Events are not distributed between connections.
 
-So two subscribers, in different places, give you cover if one fails: each receives everything, and your workers ignore the second copy of each event by its `id`. They do not split the work between them.
+Two subscribers in different locations therefore give you cover if one fails: each receives every event, and your workers ignore the second copy of each event by its `id`. The subscribers do not divide the work between them.
 
 ### Catch up after a gap
 
-If every subscriber was disconnected for a time, the events produced meanwhile were not delivered. They are not lost: each leg's status keeps its history. For each journey that was under way, read `journeyStatus` and replay the entries you have not handled ([Catching up on missed events](05-following-a-journey.md#catching-up-on-missed-events)).
+If every subscriber was disconnected for a time, the events produced during that time were not delivered. They are not lost, because each leg's status keeps its history. For each journey that was in progress, read `journeyStatus` and replay the history entries that you have not handled ([Catch up on missed events](05-following-a-journey.md#catch-up-on-missed-events)).
 
-To know which journeys to check, keep your own record of the journeys you have registered and when each one runs. A journey needs checking if the gap fell between two hours before its first departure and a little after its last arrival.
+To know which journeys to check, keep your own record of the journeys that you have registered and when each one runs. A journey needs checking if the gap fell within the period from two hours before its first departure to shortly after its last arrival.
 
-Reading one journey's status costs 1 from your key's budget, so catching up a few hundred journeys fits within a default budget in a few minutes ([Rate limits](../reference/errors-and-limits.md#rate-limits)).
+Reading one journey's status costs 1 from your key's budget, so you can catch up a few hundred journeys within a default budget in a few minutes ([Rate limits](../reference/errors-and-limits.md#rate-limits)).
 
-### There are no webhooks
+### Webhooks
 
-Journey Alerts does not call an address of yours with events. Events are delivered over the WebSocket connection that you open, or to an event bus as described next.
+Journey Alerts does not provide webhooks: it does not call an address of yours with events. Events are delivered over the WebSocket connection that you open, or to an event bus as described in [Higher volumes and event delivery options](#higher-volumes-and-event-delivery-options).
 
-## Higher volumes
+## Higher volumes and event delivery options
 
-Two things can be arranged through your Journey Alerts account manager.
+Your Journey Alerts account manager can arrange either of the following options.
 
-| | What it is | When to ask |
-|---|---|---|
-| **A larger budget** | Each key has a budget of requests for each minute: 120 unless a different figure was agreed. It can be raised | When your peak rate of registrations will not fit. A registration costs 3, so the default allows 40 a minute. Say what peak you expect, for example the busiest minute of ticket sales |
-| **Delivery to an event bus** | Instead of a WebSocket, your events are delivered to an event bus in your own AWS account, through [Amazon EventBridge's partner integrations](https://aws.amazon.com/eventbridge/integrations/). You then route them to queues and functions with rules of your own | When you want delivery that does not depend on a connection you keep open, or you already run on AWS |
+| Option | Description | When to ask |
+|--------|-------------|-------------|
+| A larger budget | Each API key has a budget of requests for each minute: 120 unless a different figure was agreed. The budget can be raised | When your peak rate of registrations does not fit within the budget. A registration costs 3, so the default budget allows 40 registrations a minute. Say what peak you expect, for example the busiest minute of ticket sales |
+| Delivery to an event bus | Instead of over a WebSocket connection, your events are delivered to an event bus in your own AWS account, through [Amazon EventBridge's partner integrations](https://aws.amazon.com/eventbridge/integrations/). You then route them to queues and functions with rules of your own | When you want delivery that does not depend on a connection that you keep open, or when you already run on AWS |
 
-How requests are counted is in [Rate limits](../reference/errors-and-limits.md#rate-limits).
+For how requests are counted, see [Rate limits](../reference/errors-and-limits.md#rate-limits).
 
 ## Coverage
 
-Which regions are covered, which kinds of transport within them, and how much live information each has, all vary, and they grow over time. Ask your account manager what is covered for the services you sell.
+The regions that are covered, the kinds of transport within them, and the amount of live information available for each all vary, and they grow over time. Ask your account manager what is covered for the services that you sell.
 
-Whatever the coverage, check each journey after you register it: read `journeyStatus` and confirm that `tripId` is set ([Checking that the right service is followed](04-registering-a-journey.md#checking-that-the-right-service-is-followed)). A leg with no `tripId` has no service to follow, and will produce no events.
+Whatever the coverage, check each journey after you register it: read `journeyStatus` and confirm that `tripId` is set ([Check that the right service is followed](04-registering-a-journey.md#check-that-the-right-service-is-followed)). A leg with no `tripId` has no service to follow, and produces no events.
 
-## Before you go live
+## Go-live checklist
 
-- [ ] Keys are issued against a role-based address, and are held in your secrets store
-- [ ] The subscriber reconnects when the connection closes and when the keep-alives stop ([Keeping the connection alive](../reference/events-api.md#keeping-the-connection-alive))
+Before you go live, confirm each of the following:
+
+- [ ] API keys are issued against a role-based address, and are held in your secrets store
+- [ ] The subscriber reconnects when the connection closes and when the keep-alives stop ([Keep the connection alive](../reference/events-api.md#keep-the-connection-alive))
 - [ ] Events go to a queue of your own before anything else is done with them
 - [ ] Repeated events are ignored, by `id`
 - [ ] After every registration, `tripId` and the departure time in `journeyStatus` are checked
-- [ ] Journeys registered more than a few days ahead are confirmed with the planner again before travel ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead))
+- [ ] Journeys registered more than a few days ahead are confirmed with the journey planner API again before travel ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead))
 - [ ] A cancellation is passed on at once, whichever event brings it, including `realtime_update`
-- [ ] A changed or refunded booking removes the journey ([Changing a one-off journey](06-managing-journeys.md#changing-a-one-off-journey))
-- [ ] Your reader ignores event types and fields it does not recognise
+- [ ] A changed or refunded booking removes the journey ([Change a one-off journey](06-managing-journeys.md#change-a-one-off-journey))
+- [ ] Your code that reads events ignores event types and fields that it does not recognise
 - [ ] Your expected peak fits your key's budget
 - [ ] You have asked your account manager how long journeys and their events are kept, and who is the data controller for the user identifiers you send as `userChannelId`
+
+## Next steps
+
+- [API reference](../reference/README.md): look up every operation, type, event, error and limit of the API.
+- [Examples](../examples/README.md): run the example programs, including the event subscriber in `examples/events.mjs`.
+- [Errors and limits](../reference/errors-and-limits.md): check the rate limits and size limits that apply to your expected volume.

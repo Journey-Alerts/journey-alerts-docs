@@ -1,8 +1,28 @@
 # Journey planner API
 
-For finding stops, planning journeys and reading departure boards, with live information.
+The journey planner API finds stops, plans journeys and reads departure boards, with live information. This page describes the request format, the queries you need to find a journey to register and to read its live information, the time zone of each region, and the types those queries return.
 
-| | Test | Production |
+**On this page**
+
+- [Requests](#requests)
+- [Queries](#queries)
+  - [stops](#stops)
+  - [stop](#stop)
+  - [planConnection](#planconnection)
+  - [trip](#trip)
+  - [leg](#leg)
+- [Live information](#live-information)
+- [Time zones](#time-zones)
+- [Types](#types)
+  - [Stop](#stop-1)
+  - [Stoptime](#stoptime)
+  - [Itinerary](#itinerary)
+  - [Leg](#leg-1)
+  - [Trip](#trip-1)
+  - [Alert](#alert)
+- [See also](#see-also)
+
+| Property | Test environment | Production environment |
 |---|---|---|
 | Endpoint | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
 
@@ -11,11 +31,11 @@ The journey planner API is an [OpenTripPlanner GTFS GraphQL API](https://docs.op
 - [GTFS GraphQL API overview](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/)
 - [Schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/)
 
-This page covers the parts you need to find a journey to register and to read live information: the request format, the queries for stops, plans and departure boards, and alerts. For anything else, use OpenTripPlanner's reference, or read the schema from the endpoint by introspection. The schema reference describes the newest version of OpenTripPlanner, so it may show a few things that are not available here yet. Introspection shows exactly what is.
+This page covers the parts you need to find a journey to register and to read live information: the request format, the queries for stops, plans and departure boards, and alerts. For anything else, use OpenTripPlanner's reference, or read the schema from the endpoint by introspection. The schema reference describes the newest version of OpenTripPlanner, so it may show some features that are not yet available here. Introspection shows exactly what is available.
 
 ## Requests
 
-```
+```text
 POST https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1
 Authorization: Bearer YOUR_API_KEY
 Content-Type: application/json
@@ -23,8 +43,9 @@ Content-Type: application/json
 
 | Part | Description |
 |------|-------------|
-| `{region}` | The region's code in lower case, for example `gb`, `fr` or `de`. Regions are added over time: ask your Journey Alerts account manager which are available to you. An unknown region is answered with status `404` |
-| Body | JSON with a `query` string, and optionally `variables` and `operationName`. At most 64 KB |
+| `{region}` | The region's code, for example `gb`, `fr` or `de`. Any case is accepted; the examples use lower case. Regions are added over time: ask your Journey Alerts account manager which are available to you. A request for an unknown region returns status `404` |
+| Body | A JSON object with a `query` string, and optionally `variables` and `operationName`. One operation for each request: a JSON array of operations is refused. At most 64 KB |
+| Headers | `Authorization` and `Content-Type: application/json`. Only the body is passed to the planner; other headers are ignored |
 
 The same query works in every region. Only the region in the address and the stop ids change. For example, in France:
 
@@ -35,7 +56,7 @@ curl https://planner.staging-client-api.journey-alerts.com/otp/fr/gtfs/v1 \
   --data '{"query": "query ($name: String!) { stops(name: $name) { gtfsId name vehicleMode } }", "variables": {"name": "Versailles Chantiers"}}'
 ```
 
-Each planner request costs 5 from your key's budget for the minute. See [Rate limits](errors-and-limits.md#rate-limits). Errors are in [Errors and limits](errors-and-limits.md#journey-planner-api-errors).
+Each journey planner API request costs 5 from your API key's budget for the minute. See [Rate limits](errors-and-limits.md#rate-limits). Errors are in [Errors and limits](errors-and-limits.md#journey-planner-api-errors).
 
 ## Queries
 
@@ -46,6 +67,7 @@ Each planner request costs 5 from your key's budget for the minute. See [Rate li
 | [`planConnection`](#planconnection) | Plan journeys between two places |
 | [`trip`](#trip) | Get the stops a service calls at |
 | [`leg`](#leg) | Get the latest information for a leg you planned earlier |
+| [`feeds`](#time-zones) | List the region's timetables and their operators, with each operator's time zone |
 
 ### stops
 
@@ -81,7 +103,7 @@ query ($name: String!) {
 { "name": "Coventry" }
 ```
 
-The answer has an entry for every stop whose name contains "Coventry": 70 in all, most of them bus stops. This is the entry for the railway station:
+The response has an entry for every stop whose name contains "Coventry": 70 in all, most of them bus stops. This is the entry for the railway station, from the `stops` list in the response:
 
 ```json
 {
@@ -309,6 +331,7 @@ planConnection(
   origin: PlanLabeledLocationInput!
   destination: PlanLabeledLocationInput!
   dateTime: PlanDateTimeInput
+  searchWindow: Duration
   first: Int
   modes: PlanModesInput
 ): PlanConnection
@@ -320,9 +343,10 @@ Plans journeys between two places. The arguments shown are the ones most often n
 |----------|------|-------------|
 | `origin` | `PlanLabeledLocationInput!` | Where the journey starts. A stop: `{ location: { stopLocation: { stopLocationId: "rail:COVNTRY" } } }`. Or a point: `{ location: { coordinate: { latitude: 52.4008, longitude: -1.5135 } } }` |
 | `destination` | `PlanLabeledLocationInput!` | Where the journey ends, in the same form |
-| `dateTime` | `PlanDateTimeInput` | When to travel. Either `{ earliestDeparture: "2026-12-03T09:00:00+00:00" }` or `{ latestArrival: "2026-12-03T10:00:00+00:00" }`. Leave it out to leave now |
+| `dateTime` | `PlanDateTimeInput` | When to travel. Either `{ earliestDeparture: "2026-12-03T09:00:00+00:00" }` or `{ latestArrival: "2026-12-03T10:00:00+00:00" }`. When it is not given, the journey leaves now |
+| `searchWindow` | `Duration` | The period after `earliestDeparture`, or before `latestArrival`, in which to look for itineraries, as an ISO 8601 duration such as `PT2H`. When it is not given, the planner chooses the window itself |
 | `first` | `Int` | The most itineraries to return. 12 when not given |
-| `modes` | `PlanModesInput` | Which ways of travelling to consider. `{ transitOnly: true }` leaves out answers that are walking all the way |
+| `modes` | `PlanModesInput` | Which ways of travelling to consider. `{ transitOnly: true }` leaves out itineraries that are made on foot all the way |
 
 **Returns**: `PlanConnection`. Its `edges` are the itineraries: each edge has a `node`, an [`Itinerary`](#itinerary).
 
@@ -482,6 +506,9 @@ query ($from: String!, $to: String!, $when: OffsetDateTime!) {
 }
 ```
 
+> [!NOTE]
+> Itineraries are ordered by expected departure, using live information where the planner has it. A delayed service whose scheduled departure is before `earliestDeparture` can therefore come first, because it is now expected to leave after that time. To keep only services scheduled at or after a time, compare that time with the `start.scheduledTime` of each itinerary's first transit leg. See [How results are ordered](../guides/03-finding-a-journey.md#how-results-are-ordered).
+
 ### trip
 
 ```graphql
@@ -611,11 +638,11 @@ query ($trip: String!, $date: String!) {
 leg(id: String!): Leg
 ```
 
-Returns a leg again from the `id` it had in a plan, with its latest live information: the times now expected, and its [alerts](#alert).
+Returns a leg from the `id` it had in a plan, with its latest live information: the times now expected, and its [alerts](#alert).
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `id` | `String!` | The leg's `id` from a `planConnection` answer |
+| `id` | `String!` | The leg's `id` from a `planConnection` response |
 
 **Returns**: a [`Leg`](#leg-1), or `null` when the `id` is no longer valid. The planner's `id` for a leg stops being valid when timetables are next updated.
 
@@ -784,18 +811,18 @@ query ($id: String!) {
 
 The planner has live information for services that are running or soon will be. It appears in these fields:
 
-| On | Field | Meaning |
-|----|-------|---------|
+| Type | Field | Meaning |
+|------|-------|---------|
 | [`Leg`](#leg-1) | `realTime`, `realtimeState` | Whether the leg has live information, and of what kind |
-| | `start.estimated`, `end.estimated` | The expected time and the delay. `null` without live information |
-| | `alerts` | The [alerts](#alert) about the leg's service and the two stops it runs between |
+| [`Leg`](#leg-1) | `start.estimated`, `end.estimated` | The expected time and the delay. `null` without live information |
+| [`Leg`](#leg-1) | `alerts` | The [alerts](#alert) about the leg's service and the two stops it runs between |
 | [`Stoptime`](#stoptime) | `realtime`, `realtimeState` | As for a leg |
-| | `realtimeDeparture`, `realtimeArrival`, `departureDelay`, `arrivalDelay` | The expected times and the delays, in seconds |
+| [`Stoptime`](#stoptime) | `realtimeDeparture`, `realtimeArrival`, `departureDelay`, `arrivalDelay` | The expected times and the delays, in seconds |
 | [`Trip`](#trip-1) | `alerts(types: [TRIP, STOPS_ON_TRIP])` | The [alerts](#alert) about the service and every stop it calls at |
 
-There is a walk-through with more examples in [Getting live information](../guides/03-finding-a-journey.md#getting-live-information).
+For a walk-through with more examples, see [Get live information](../guides/03-finding-a-journey.md#get-live-information).
 
-**Example**: the alerts and expected times of a whole service. This one is twenty minutes late throughout, and has a reason.
+**Example**: the alerts and expected times of a whole service. This service is twenty minutes late at every stop, and its alerts include the reason for the delay.
 
 ```graphql
 query ($trip: String!, $date: String!) {
@@ -933,9 +960,47 @@ query ($trip: String!, $date: String!) {
 }
 ```
 
+## Time zones
+
+Each region's timetable is in one time zone, and the clock times in the timetable are in that time zone. See [Converting a local time](../guides/02-key-concepts.md#converting-a-local-time).
+
+The journey planner API reports the time zone: every operator in the timetable has a `timezone`. To read it, list the region's timetables (`feeds`) and their operators (`agencies`):
+
+```graphql
+query {
+  feeds {
+    feedId
+    agencies {
+      name
+      timezone
+    }
+  }
+}
+```
+
+The response from the `GB` region, trimmed to one operator per feed:
+
+```json
+{
+  "data": {
+    "feeds": [
+      { "feedId": "bus", "agencies": [{ "name": "Oakleys Coaches", "timezone": "Europe/London" }] },
+      { "feedId": "rail", "agencies": [{ "name": "Network Rail Wales", "timezone": "Europe/London" }] }
+    ]
+  }
+}
+```
+
+| Region | Time zone |
+|--------|-----------|
+| `GB` | `Europe/London` |
+| `FR` | `Europe/Paris` |
+
+The time zone of a region does not change, so you can hold it as configuration rather than ask for it on every request.
+
 ## Types
 
-The fields you are most likely to need. OpenTripPlanner's [schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/) has every field of every type.
+This section describes the fields you are most likely to need. OpenTripPlanner's [schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/) has every field of every type.
 
 ### Stop
 
@@ -977,7 +1042,7 @@ One call by one service at one stop.
 | `stop` | [`Stop`](#stop-1) | The stop |
 | `trip` | [`Trip`](#trip-1) | The service |
 
-To turn a stop time into a moment, add it to `serviceDay`: a `serviceDay` of `1796256000` and a `scheduledDeparture` of `32760` make `1796288760`, which is 09:06 on 3 December 2026 (UTC).
+To convert a stop time into a moment in time, add it to `serviceDay`: a `serviceDay` of `1796256000` and a `scheduledDeparture` of `32760` make `1796288760`, which is 09:06 on 3 December 2026 (UTC).
 
 A service that runs past midnight has times greater than `86400`.
 
@@ -1030,13 +1095,13 @@ A piece of live information about a service, or about a service at one of its st
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `alertHeaderText` | `String` | The kind of alert, for example `platform`. See the next table |
+| `alertHeaderText` | `String` | The kind of alert, for example `platform`. See the table of kinds of alert below |
 | `alertDescriptionText(language: String)` | `String!` | The alert's value. Its form depends on the kind. Always give `language`, for example `"en"`: without it, the language of a reason may not be the one you expect |
 | `effectiveStartDate`, `effectiveEndDate` | `Long` | When the alert applies from and to, in seconds since 1 January 1970 UTC. The end can be `null` |
 | `alertSeverityLevel` | `AlertSeverityLevelType` | `INFO`, `WARNING`, `SEVERE` or `UNKNOWN_SEVERITY` |
 | `alertCause`, `alertEffect` | `AlertCauseType`, `AlertEffectType` | The cause and the effect, where they are known |
 
-Kinds of alert. These are examples: which appear depends on the region and the operator, and new kinds are added.
+The following table lists kinds of alert. The list is not complete: which kinds appear depends on the region and the operator, and new kinds are added.
 
 | `alertHeaderText` | `alertDescriptionText` | Meaning |
 |-------------------|------------------------|---------|
@@ -1051,3 +1116,12 @@ Kinds of alert. These are examples: which appear depends on the region and the o
 `{stop}` is the stop's id without the part up to its first colon: `RUGBY` for `rail:RUGBY`.
 
 The same kinds, under the same names, appear in the live status of a registered journey. See [`LiveLegAdditionalData`](graphql-types.md#livelegadditionaldata).
+
+## See also
+
+- [API reference](README.md): the conventions that apply to every API, including identifiers, and dates and times
+- [Errors and limits](errors-and-limits.md#journey-planner-api-errors): the errors the journey planner API returns, and the rate limits
+- [Find a journey](../guides/03-finding-a-journey.md): how to use the journey planner API to find a journey to register, and how to read its live information
+- [Key concepts](../guides/02-key-concepts.md): regions, stops and stop ids, and dates and times
+- [GraphQL API](graphql-api.md): the operations for registering a journey that you have found
+- [OpenTripPlanner schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/): every type and field of OpenTripPlanner's GTFS GraphQL API

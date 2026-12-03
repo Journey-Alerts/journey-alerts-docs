@@ -35,6 +35,9 @@ const state = {
   seen: {},
   removed: new Set(),
   recent: [],
+  // Events for a journey this page does not know yet. journeycreate can arrive before the
+  // answer to the purchase that registered the journey.
+  pending: {},
 };
 
 const $ = (id) => document.getElementById(id);
@@ -277,9 +280,22 @@ function renderOptions() {
     const selected = option.id === state.selected;
     const card = document.createElement("div");
     card.className = `train${selected ? " selected" : ""}`;
-    card.addEventListener("click", () => {
+    const late = option.expectedDepart && option.expectedDepart !== option.depart ? `, expected ${clock(option.expectedDepart)}` : "";
+    const name = `${clock(option.depart)}${late} from ${option.from} to ${option.to}, arriving ${clock(option.arrive)}${option.changes ? `, ${option.changes} change${option.changes > 1 ? "s" : ""}` : ""}${option.operator ? `, ${option.operator}` : ""}`;
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+    card.setAttribute("aria-pressed", String(selected));
+    card.setAttribute("aria-label", name);
+    const choose = () => {
       state.selected = option.id;
       renderOptions();
+    };
+    card.addEventListener("click", choose);
+    card.addEventListener("keydown", (event) => {
+      if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        choose();
+      }
     });
     option.legs.forEach((leg, index) => {
       if (index > 0) {
@@ -292,6 +308,12 @@ function renderOptions() {
       bit.className = "service";
       const time = document.createElement("time");
       time.textContent = clock(leg.depart);
+      if (leg.expectedDepart && leg.expectedDepart !== leg.depart) {
+        const expected = document.createElement("small");
+        expected.className = "expected";
+        expected.textContent = `Expected ${clock(leg.expectedDepart)}`;
+        time.append(expected);
+      }
       const span = document.createElement("span");
       const title = document.createElement("strong");
       const towards = document.createElement("span");
@@ -309,6 +331,7 @@ function renderOptions() {
       buy.type = "button";
       buy.className = "buy";
       buy.textContent = state.buying ? "Registering…" : "Simulate purchase";
+      buy.setAttribute("aria-label", `Simulate purchase: ${name}`);
       buy.disabled = state.buying;
       buy.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -329,6 +352,8 @@ async function purchaseSelected() {
   try {
     const body = await api("/api/purchase", { optionId: state.selected, passenger: $("passenger").value });
     remember(body.journey);
+    // The next sale is for someone else, unless you type a name of your own.
+    if (!state.status?.messaging) $("passenger").value = randomName();
   } catch (error) {
     showError(error.message);
   } finally {
@@ -618,8 +643,8 @@ function eventList(events, ticket) {
     kind.textContent = item.type || item.raw?.["detail-type"] || "event";
     const tag = document.createElement("span");
     tag.className = live ? "tag live" : "tag status";
-    tag.textContent = live ? (ticket.recording ? "Recorded" : "Event") : "Status";
-    tag.title = live ? "Received from the Events API" : "Read back from the journey's status history";
+    tag.textContent = live ? (ticket.recording ? "Recorded" : "Live") : "Status";
+    tag.title = live ? (ticket.recording ? "Played from a sample file" : "Received from the Events API") : "Read back from the journey's status history";
     const sentence = document.createElement("span");
     sentence.textContent = eventLine(item);
     text.append(kind, tag, sentence);
@@ -693,6 +718,10 @@ function remember(journey) {
   const existing = state.tickets.get(journey.journeyId) || {};
   state.tickets.set(journey.journeyId, { ...existing, ...journey });
   state.removed.delete(journey.journeyId);
+  if (state.pending[journey.journeyId]) {
+    storeEvents(journey.journeyId, state.pending[journey.journeyId]);
+    delete state.pending[journey.journeyId];
+  }
   saveTickets();
   openTicket(journey.journeyId);
   renderDesk(journey.journeyId);
@@ -952,14 +981,14 @@ $("ticket-form").addEventListener("submit", async (event) => {
   showError("");
   if (!state.from?.id || state.from.name !== $("from-input").value) return showError("Choose where the journey starts from the list.");
   if (!state.to?.id || state.to.name !== $("to-input").value) return showError("Choose where the journey ends from the list.");
-  if (!state.status?.messaging && (!$("passenger").value.trim() || NAMES.includes($("passenger").value))) $("passenger").value = randomName();
+  if (!state.status?.messaging && !$("passenger").value.trim()) $("passenger").value = randomName();
   const button = $("find");
   button.disabled = true;
   button.textContent = "Searching…";
   try {
     const body = await api("/api/journeys/find", { from: state.from.id, to: state.to.id, when: $("when").value });
     state.options = body.journeys;
-    state.selected = body.journeys[0]?.id ?? null;
+    state.selected = null; // nothing is bought until a journey is chosen
     if (!body.journeys.length) showError("No journeys were found from that time.");
     renderOptions();
   } catch (error) {
@@ -1034,7 +1063,10 @@ function listen() {
     } else if (message.type === "journey") {
       remember(message.journey);
     } else if (message.type === "news") {
-      if (!state.tickets.has(message.journeyId)) return;
+      if (!state.tickets.has(message.journeyId)) {
+        if (!state.removed.has(message.journeyId)) (state.pending[message.journeyId] ??= []).push({ ...message.item, source: "live" });
+        return;
+      }
       storeEvents(message.journeyId, [{ ...message.item, source: "live" }]);
       if (state.open.has(message.journeyId)) noteSeen(message.journeyId);
       renderDesk();

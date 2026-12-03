@@ -1,6 +1,25 @@
 # API reference
 
-Everything the Journey Alerts Client API offers, for looking things up. If you are new to the API, start with the [integration guide](../guides/README.md) instead.
+The API reference describes every operation, type, event, error and limit of the Journey Alerts Client API, together with its endpoints, authentication and conventions. If you are new to the API, start with the [integration guide](../guides/README.md) instead.
+
+**On this page**
+
+- [Reference pages](#reference-pages)
+- [Endpoints](#endpoints)
+- [Authentication](#authentication)
+- [Conventions](#conventions)
+  - [Requests](#requests)
+  - [Schemas](#schemas)
+  - [Responses](#responses)
+  - [Notation](#notation)
+  - [Identifiers](#identifiers)
+  - [Dates and times](#dates-and-times)
+  - [Free-form fields](#free-form-fields)
+  - [Events and messages](#events-and-messages)
+  - [Values that grow](#values-that-grow)
+- [See also](#see-also)
+
+## Reference pages
 
 | Page | Contents |
 |------|----------|
@@ -12,8 +31,8 @@ Everything the Journey Alerts Client API offers, for looking things up. If you a
 
 ## Endpoints
 
-| Endpoint | Protocol | Test | Production |
-|----------|----------|------|------------|
+| Endpoint | Protocol | Test environment | Production environment |
+|----------|----------|------------------|------------------------|
 | [GraphQL API](graphql-api.md) | GraphQL over HTTPS `POST` | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` |
 | [Journey planner API](planner-api.md) | GraphQL over HTTPS `POST` | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
 | [Events API](events-api.md) | WebSocket | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
@@ -25,13 +44,15 @@ Every request to every endpoint carries an API key.
 | Endpoint | How the key is sent |
 |----------|---------------------|
 | GraphQL API, journey planner API | The HTTP header `Authorization: Bearer YOUR_API_KEY` |
-| Events API | In a WebSocket subprotocol when connecting, and in each `subscribe` message. See [Events API](events-api.md#connecting) |
+| Events API | In a WebSocket subprotocol when connecting, and in each `subscribe` message. See [Events API](events-api.md#open-a-connection) |
 
-| | Test | Production |
-|---|---|---|
-| Keys begin | `ja_test_` | `ja_live_` |
+Each API key belongs to one environment, which its prefix shows:
 
-A key works in its own environment only. How to get one is in [Getting access](../guides/01-getting-access.md).
+| Property | Test environment | Production environment |
+|----------|------------------|------------------------|
+| API keys begin | `ja_test_` | `ja_live_` |
+
+A key works in its own environment only. To get an API key, see [Step 1: Get access](../guides/01-getting-access.md).
 
 ## Conventions
 
@@ -51,7 +72,7 @@ Both the GraphQL API and the journey planner API answer GraphQL introspection qu
 
 ### Responses
 
-A response is JSON with `data`, and `errors` when something went wrong. See [Errors and limits](errors-and-limits.md).
+A response is JSON with `data`, and with `errors` when the request fails. See [Errors and limits](errors-and-limits.md).
 
 ### Notation
 
@@ -75,7 +96,7 @@ Types are written as in GraphQL:
 | Service id (`trip.gtfsId`) | `{feed}:{id}` | `rail:W33945_P_2026-05-18_2026-12-11` |
 | Region | A short code. Upper case in the GraphQL API, lower case in the planner's address | `GB`, `gb` |
 
-Which of the two an operation takes, and whether it then applies to one leg or to the whole journey, is set out in [The `journeyId` argument](graphql-api.md#the-journeyid-argument).
+[The `journeyId` argument](graphql-api.md#the-journeyid-argument) sets out which of the two each operation takes, and whether the operation then applies to one leg or to the whole journey.
 
 ### Dates and times
 
@@ -92,8 +113,13 @@ Fields of type `AWSJSON` hold a string that contains JSON. Convert an object to 
 
 ### Events and messages
 
-Journey Alerts tells you about a registered journey through events and its live status. It can also message the user itself, on a messaging channel you provide. That is optional, and nothing in this reference depends on it. A journey's events and its messages together are called its notifications. See [Events and messages](../guides/02-key-concepts.md#events-and-messages).
+Journey Alerts tells you about a registered journey through events and its live status. It can also message the user itself, on a messaging channel that you provide. Messaging is optional, and nothing in this reference depends on it. A journey's events and its messages together are called its notifications. See [Events and messages](../guides/02-key-concepts.md#events-and-messages).
 
 ### Values that grow
 
-Regions, platforms, kinds of transport, stop code types, event types, kinds of live information and error codes are added over time. Where this reference gives values for them, they are examples, not complete lists. Write your integration to tolerate values it has not seen before.
+Journey Alerts adds regions, platforms, kinds of transport, stop code types, event types, kinds of live information and error codes over time. Where this reference gives values for them, they are examples, not complete lists. Write your integration to tolerate values that it has not seen before.
+
+## See also
+
+- [Integration guide](../guides/README.md): build an integration step by step, from getting an API key to following a journey.
+- [Examples](../examples/README.md): run example programs that use the GraphQL API, the journey planner API and the Events API.

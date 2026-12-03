@@ -1,18 +1,22 @@
 // Plans a journey, registers it for a user, reads its status and follows its events.
 //
-//   API_KEY=YOUR_API_KEY PLATFORM=whatsapp CHANNEL_ID=YOUR_CHANNEL_ID USER_CHANNEL_ID=447700900123 \
-//     node register-and-follow.mjs
+//   API_KEY=YOUR_API_KEY node register-and-follow.mjs
 //
-// Needs Node.js 22 or later. Uses the test environment unless ENVIRONMENT=production.
-// If you use Journey Alerts' messaging, in production the user is messaged about the
-// journey, so give your own address.
+// Needs Node.js 22 or later. The key chooses the environment: a key that begins ja_test_
+// uses the test environment, and one that begins ja_live_ uses production.
+//
+// The platform and channel come from the key: its events-only pair (crm) if it has one,
+// otherwise its only pair. Set PLATFORM and CHANNEL_ID to choose another. USER_CHANNEL_ID
+// is who the journey is for: on the events-only platform, an identifier of your own (the
+// default is customer-0001); on a messaging platform, the person's address there. On a
+// messaging platform in production, that person is messaged, so give your own address.
 
-const { API_KEY, PLATFORM, CHANNEL_ID, USER_CHANNEL_ID } = process.env;
-if (!API_KEY || !PLATFORM || !CHANNEL_ID || !USER_CHANNEL_ID) {
-  console.error("Set API_KEY, PLATFORM, CHANNEL_ID and USER_CHANNEL_ID.");
+const { API_KEY } = process.env;
+if (!/^ja_(test|live)_/.test(API_KEY ?? "")) {
+  console.error("Set API_KEY to your Journey Alerts API key. It begins ja_test_ or ja_live_.");
   process.exit(1);
 }
-const production = process.env.ENVIRONMENT === "production";
+const production = API_KEY.startsWith("ja_live_");
 const REGION = (process.env.REGION ?? "gb").toLowerCase();
 const FROM = process.env.FROM ?? "rail:COVNTRY";
 const TO = process.env.TO ?? "rail:BHAMNWS";
@@ -32,8 +36,9 @@ async function request(url, query, variables = {}, attempt = 1) {
   });
   const body = await response.json();
   // A failure that is worth trying again: wait a little longer each time. A mutation
-  // is not repeated, because the first attempt may have worked.
-  const temporary = response.status === 502 || (body.errors ?? []).some((error) => error.errorType === "UPSTREAM_UNAVAILABLE");
+  // is not repeated, because the first attempt may have worked. A journey planner
+  // response that is too large (RESPONSE_TOO_LARGE) would fail again, so is not retried.
+  const temporary = response.status === 500 || (body.errors ?? []).some((error) => (error.errorType ?? error.extensions?.code) === "UPSTREAM_UNAVAILABLE");
   const repeatable = !query.trimStart().startsWith("mutation");
   if (temporary && repeatable && attempt < 3) {
     await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
@@ -48,10 +53,21 @@ async function request(url, query, variables = {}, attempt = 1) {
 // --- 1. Check the key -------------------------------------------------------------------
 
 const { apiClient } = await request(GRAPHQL, "{ apiClient { keyId channels { platform channelId } eventsChannel } }");
-console.log(`1. Key ${apiClient.keyId} accepted. Events channel: ${apiClient.eventsChannel}`);
-if (!apiClient.channels.some((c) => c.platform === PLATFORM && c.channelId === CHANNEL_ID)) {
-  throw new Error(`This key cannot register journeys on ${PLATFORM} / ${CHANNEL_ID}.`);
+console.log(`1. Key ${apiClient.keyId} accepted (${production ? "production" : "test"} environment). Events channel: ${apiClient.eventsChannel}`);
+
+// The platform and channel to register on: one of the pairs the key was given.
+const pairs = apiClient.channels;
+const chosen = process.env.PLATFORM || process.env.CHANNEL_ID
+  ? pairs.find((c) => (!process.env.PLATFORM || c.platform === process.env.PLATFORM) && (!process.env.CHANNEL_ID || c.channelId === process.env.CHANNEL_ID))
+  : pairs.find((c) => c.platform === "crm") ?? (pairs.length === 1 ? pairs[0] : undefined);
+if (!chosen) {
+  throw new Error(`Set PLATFORM and CHANNEL_ID to one of this key's pairs: ${pairs.map((c) => `${c.platform} / ${c.channelId}`).join(", ") || "none"}.`);
 }
+const PLATFORM = chosen.platform;
+const CHANNEL_ID = chosen.channelId;
+const USER_CHANNEL_ID = process.env.USER_CHANNEL_ID ?? (PLATFORM === "crm" ? "customer-0001" : undefined);
+if (!USER_CHANNEL_ID) throw new Error(`Set USER_CHANNEL_ID to the address on ${PLATFORM} of the person to message.`);
+console.log(`   Registering on ${PLATFORM} / ${CHANNEL_ID} for ${USER_CHANNEL_ID}.`);
 
 // --- 2. Subscribe to events, before registering, so that none is missed ------------------
 
@@ -85,6 +101,8 @@ function subscribe() {
         console.log(`   EVENT ${event.time}  ${event["detail-type"]}  ${id}${late}`);
       } else if (message.type === "connection_error" || message.type === "subscribe_error") {
         console.error("   Events refused:", JSON.stringify(message.errors));
+        // A refused key or channel is refused again: stop instead of reconnecting.
+        if (message.errors?.some((error) => error.errorType === "UnauthorizedException")) process.exit(1);
       }
     };
     socket.onclose = () => {
@@ -111,7 +129,7 @@ const plan = await request(
     ) {
       edges { node { legs {
         id mode transitLeg
-        start { scheduledTime }
+        start { scheduledTime estimated { time } }
         end { scheduledTime }
         from { stop { gtfsId name } }
         to { stop { gtfsId name } }
@@ -122,12 +140,15 @@ const plan = await request(
   }`,
   { from: FROM, to: TO, when: inHalfAnHour },
 );
+// Itineraries come in order of expected departure. A delayed service scheduled before the
+// time asked for can come first: it is still expected to leave after that time.
 const itinerary = plan.planConnection.edges[0]?.node;
 if (!itinerary) throw new Error(`The planner found no journey from ${FROM} to ${TO}.`);
 const legs = itinerary.legs.filter((leg) => leg.transitLeg);      // leave walking out
 console.log("3. Planned:");
 for (const leg of legs) {
-  console.log(`   ${leg.mode}  ${leg.from.stop.name} ${leg.start.scheduledTime} -> ${leg.to.stop.name} ${leg.end.scheduledTime}`);
+  const expected = leg.start.estimated && leg.start.estimated.time !== leg.start.scheduledTime ? ` (expected ${leg.start.estimated.time})` : "";
+  console.log(`   ${leg.mode}  ${leg.from.stop.name} ${leg.start.scheduledTime}${expected} -> ${leg.to.stop.name} ${leg.end.scheduledTime}`);
 }
 
 // --- 4. Register it -----------------------------------------------------------------------
@@ -197,4 +218,10 @@ for (const status of journeyStatus) {
 
 // --- 6. Follow it -------------------------------------------------------------------------
 
-console.log("6. Waiting for events. Press Ctrl+C to stop.");
+if (production) {
+  console.log("6. Waiting for events. Press Ctrl+C to stop.");
+} else {
+  // Journeys registered in the test environment are not monitored, so no events arrive.
+  console.log("6. Done. The test environment does not monitor journeys, so no events arrive.");
+  process.exit(0);
+}

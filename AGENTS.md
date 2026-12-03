@@ -1,0 +1,108 @@
+# Guide for AI agents
+
+This page is for software agents, such as coding assistants, that read this repository to build or test an integration with the Journey Alerts Client API. It lists where each kind of information is, the rules an integration must follow, and how to run and test the examples without guessing. People are welcome to read it too.
+
+**On this page**
+
+- [What this repository is](#what-this-repository-is)
+- [Repository map](#repository-map)
+- [Where to find each fact](#where-to-find-each-fact)
+- [Rules for an integration](#rules-for-an-integration)
+- [Run the examples](#run-the-examples)
+- [Test without registering a journey](#test-without-registering-a-journey)
+- [Questions that need a person](#questions-that-need-a-person)
+- [Editing this repository](#editing-this-repository)
+
+## What this repository is
+
+The public documentation of the Journey Alerts Client API, and runnable examples. The API has three endpoints, all authenticated with one API key:
+
+| Endpoint | Protocol | Use |
+|----------|----------|-----|
+| GraphQL API | GraphQL over HTTPS `POST` | Register, read and manage journeys; look up stops by code |
+| Journey planner API | GraphQL over HTTPS `POST`, one endpoint for each region | Find stops, plan journeys, read departure boards, with live information |
+| Events API | WebSocket, using the AWS AppSync Events protocol | Receive the events of your journeys as they happen |
+
+Hostnames are in the [root README](README.md#endpoints). There is no SDK and no software to install.
+
+## Repository map
+
+| Path | Contents | Read it when |
+|------|----------|--------------|
+| [`README.md`](README.md) | Overview, endpoints, authentication | First |
+| [`guides/`](guides/README.md) | The integration guide, steps 1 to 7, and pages on notifications and production | Implementing an integration, in order |
+| [`guides/02-key-concepts.md`](guides/02-key-concepts.md) | Terms, identifiers, dates and times, and a glossary | Before writing any code |
+| [`reference/`](reference/README.md) | Every operation, argument, type, field, event, error and limit | Looking up an exact name, type or behaviour |
+| [`examples/ticket-desk/`](examples/ticket-desk/README.md) | A complete reference implementation: a local web application | Seeing the API work end to end, or copying a working pattern |
+| [`examples/register-and-follow.mjs`](examples/register-and-follow.mjs) | The shortest complete integration, in one file | Copying the core sequence |
+| [`examples/events.mjs`](examples/events.mjs) | An Events API client that stays connected | Implementing event delivery |
+| [`examples/notifications.mjs`](examples/notifications.mjs) | Turns an event into a sentence for a passenger | Implementing notifications |
+| [`examples/events/`](examples/events) | Sample events from two real journeys | Testing event handling offline |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How the documentation is structured and written | Editing this repository |
+
+Every page starts with a summary and an **On this page** list of its sections, so a page can be scanned before it is read.
+
+## Where to find each fact
+
+| You need | Look in |
+|----------|---------|
+| The arguments and result of an operation | [GraphQL API](reference/graphql-api.md) |
+| The fields of a type, and what each holds | [GraphQL types](reference/graphql-types.md) |
+| The exact current schema | Introspection on either GraphQL endpoint, with an API key. Introspection is enabled on both |
+| How a planned leg becomes a registration | [Step 4: Register a journey](guides/04-registering-a-journey.md) |
+| Event types, when each is produced, and its payload | [Events API](reference/events-api.md) |
+| Error codes and what to do about each | [Errors and limits](reference/errors-and-limits.md) |
+| Rate limits and the cost of each request | [Rate limits](reference/errors-and-limits.md#rate-limits) |
+| Planner queries beyond those documented here | The [journey planner reference](reference/planner-api.md), which links to the planner's own documentation |
+
+## Rules for an integration
+
+These are the rules that most often decide whether an integration registers and follows the right journey. Each links to its full explanation.
+
+1. **The key's prefix selects the environment.** A key that begins `ja_test_` works only on the test hosts, and one that begins `ja_live_` only on the production hosts. Choose the hosts from the prefix. A key sent to the other environment's hosts is refused with HTTP `401`, which does not mean the key is wrong. See [Environments](guides/01-getting-access.md#environments).
+2. **The test environment produces no events.** Journeys registered there are not monitored. To see events, use production with an events-only key, or the sample events.
+3. **Register on the events-only platform unless the user is to be messaged.** On platform `crm`, with the `channelId` that `apiClient` returns for it, journeys produce events and no one is contacted. `userChannelId` is then your own identifier for the user. Send a phone number or other address only on a messaging platform, and only for a person who has agreed to be messaged. See [Events and messages](guides/02-key-concepts.md#events-and-messages).
+4. **Do not send the recorded examples unchanged.** The guides' requests and responses were recorded for one journey on 3 December 2026. Plan again for a departure that is still ahead. See [About the examples](guides/README.md#about-the-examples).
+5. **Write times with the region's offset.** A clock time from a timetable is local to the region. Write it with that zone's UTC offset on that date; do not append `Z`. Work out a departure board's service date in the region's time zone, not in UTC. See [Converting a local time](guides/02-key-concepts.md#converting-a-local-time).
+6. **Planner results are in order of expected departure.** A delayed service scheduled before the requested time can come first. It can still be caught. To keep only services scheduled at or after a time, filter on the first transit leg's `start.scheduledTime`. See [How results are ordered](guides/03-finding-a-journey.md#how-results-are-ordered).
+7. **Register with the planner's ids.** For each leg, send `legId`, `tripId`, `legReference` (the same value as `tripId`) and `routeId` in `schedule[0].customData`. See [Step 4: Register a journey](guides/04-registering-a-journey.md).
+8. **Check every registration.** Read `journeyStatus` straight afterwards and require a `tripId` and the intended departure time on each leg. In a status, `tripId` is the region, a `|` and the service's id. See [Check that the right service is followed](guides/04-registering-a-journey.md#check-that-the-right-service-is-followed).
+9. **`createJourney` is not idempotent.** Sending the same registration twice registers two journeys. An empty result means nothing was registered and the request can be sent again; a lost response does not. See [Retrying](reference/errors-and-limits.md#retrying).
+10. **Identifiers have two parts.** A leg id is the journey id, a `|`, and a part of its own. Each operation says which it takes. See [Journey ids and leg ids](guides/02-key-concepts.md#journey-ids-and-leg-ids).
+11. **`customData` changes form.** On the GraphQL API it is a string containing a JSON object whose values are strings; in events it is an object. See [`customData`](reference/graphql-types.md#customdata).
+12. **Events are delivered at least once, and are not replayed.** Ignore an event whose `id` you have handled. After a disconnection, read `journeyStatus` and replay its history (`_updatedDiff`). See [Catch up on missed events](guides/05-following-a-journey.md#catch-up-on-missed-events).
+13. **A cancellation ends a leg's events; a withdrawn service does not.** After a cancellation event, no further events arrive for that leg or later legs. A service retimed or withdrawn from the timetable before the day produces no event at all, and its set-point events continue at the old times. Detecting a retimed service, and registering its replacement, is your system's job. See [A journey registered well ahead](guides/04-registering-a-journey.md#a-journey-registered-well-ahead).
+14. **Ignore what you do not recognise.** New event types, fields and enumeration values are added over time.
+15. **Keep the key on a server.** Read it from an environment variable or a secrets store. Never place it in a browser, a mobile app, a log or source control.
+
+## Run the examples
+
+All examples need Node.js 22 or later and install nothing. Run them from the repository root unless stated.
+
+| Task | Command | Notes |
+|------|---------|-------|
+| Run the reference implementation | `cd examples/ticket-desk && npm run setup`, set `API_KEY` in `examples/ticket-desk/.env`, then `npm start` | Opens on `http://127.0.0.1:8787`. See the [ticket desk README](examples/ticket-desk/README.md) |
+| Run the complete example | `API_KEY=YOUR_API_KEY node examples/register-and-follow.mjs` | Registers a real journey. See [Step 7](guides/07-complete-example.md) |
+| Receive events | `API_KEY=YOUR_API_KEY node examples/events.mjs` | Prints each event of the key owner's journeys |
+| Turn sample events into sentences | `node examples/notifications.mjs` | No key or network needed |
+
+In the ticket desk, the functions to copy are, in `server.mjs`: `graphql` (request format and retries), `findJourneys` (planning), `serviceEntry` and `purchase` (registration and checking), `connectEvents` and `takeEvent` (event delivery). The desk listens on `127.0.0.1` only and has no sign-in; it is not a service to host.
+
+## Test without registering a journey
+
+- **Notification text:** run `notifications.mjs` against the files in [`examples/events/`](examples/events). They are real events with their identifiers replaced, in exactly the form the Events API delivers. The expected output is in [Run the example](guides/building-notifications.md#run-the-example).
+- **Event handling:** feed the same files to your own handler. Each entry is what you get by parsing the `event` member of a `data` message.
+- **Requests:** validate operations against the schema by introspection, or against the GraphQL examples in the reference, which are checked against the schema.
+
+## Questions that need a person
+
+These cannot be settled from the repository. Ask your Journey Alerts account manager, or api-support@journey-alerts.com:
+
+- which regions are available to you, and which kinds of transport in them are monitored
+- how long journeys and their events are kept
+- who is the data controller for the identifiers you send as `userChannelId`
+- how to set up delivery to an event bus in your own AWS account, if you want it ([Higher volumes and event delivery options](guides/running-in-production.md#higher-volumes-and-event-delivery-options))
+
+## Editing this repository
+
+If you are changing the documentation rather than using it, follow [`CONTRIBUTING.md`](CONTRIBUTING.md): the page templates, heading and table rules, terminology, and what must never appear. An example program is the source of truth for its code; a guide that shows a whole program marks it with `<!-- embed: examples/<file> -->`, and the block must match the file exactly.

@@ -1,8 +1,20 @@
-# Building notifications from events
+# Build notifications from events
 
-Events are written for your system, not for your passengers. This page shows how to turn them into notifications: which events are worth passing on, where the words come from, and a working example.
+Events are designed for your system, not for your passengers. This page explains how to turn events into notifications for your users: which events to forward, which fields to use, and an example implementation that you can run. It applies when you notify your users about their journeys yourself; if you use Journey Alerts' messaging, Journey Alerts does this for you.
 
-It applies when you tell your users about their journeys yourself. If you use Journey Alerts' messaging, Journey Alerts does this for you.
+**On this page**
+
+- [Choose which events to forward](#choose-which-events-to-forward)
+  - [Events that Journey Alerts' messaging uses](#events-that-journey-alerts-messaging-uses)
+- [Fields to use in a notification](#fields-to-use-in-a-notification)
+- [Set-point events and change events](#set-point-events-and-change-events)
+- [Example implementation](#example-implementation)
+  - [Run the example](#run-the-example)
+  - [Sample events](#sample-events)
+- [Best practices](#best-practices)
+- [Next steps](#next-steps)
+
+The following diagram shows how to decide what to send for each event.
 
 ```mermaid
 flowchart LR
@@ -15,62 +27,62 @@ flowchart LR
     T -- "change" --> M3[What has just changed:<br/>read the newest entry<br/>of _updatedDiff]
 ```
 
-## Which events to pass on
+## Choose which events to forward
 
-A journey of one leg produces around ten events even when nothing goes wrong ([The events of a journey](05-following-a-journey.md#the-events-of-a-journey)). Passing every one on would be too much. This is a reasonable place to start:
+A journey of one leg produces about ten events even when nothing goes wrong ([The events of a journey](05-following-a-journey.md#the-events-of-a-journey)). Forwarding every event to the passenger sends too many notifications. The following table gives a recommended starting point.
 
-| Event | When | Pass it on? |
-|-------|------|-------------|
-| `journeysummary` | Two hours before the journey starts | Optional. A first look at how the journey is shaping up |
-| `journeydepart` | Thirty minutes before the journey starts | Yes. On time or late, and the platform if it is known |
-| `legdepart` | Five minutes before each leg leaves | Yes. Time to go, and the platform |
-| `legdepart_realtime` | Something changes before a leg leaves: a delay, a platform, a reason | Yes |
-| `legdepart_realtime_cancellation` | The service is cancelled before it leaves | Always |
-| `legupdate_realtime` | Something changes while the passenger is travelling, such as a later arrival | Yes |
-| `legupdate_realtime_cancellation` | The service is cancelled part-way | Always |
-| `realtime_update` | A cancellation, or the reason for one, on a leg that is not yet the next one to leave: its departure is more than two hours away, or it is a later leg of the journey | Always, when the leg's `originCancelled` or `destinationCancelled` is `true`: it is how a cancellation announced early reaches you. Otherwise optional |
+| Event | When it is produced | Recommendation |
+|-------|---------------------|----------------|
+| `journeysummary` | Two hours before the journey starts | Optional. It gives an early overview of the state of the journey |
+| `journeydepart` | Thirty minutes before the journey starts | Forward it. Say whether the journey is on time or late, and give the platform if it is known |
+| `legdepart` | Five minutes before each leg leaves | Forward it. Tell the passenger that it is time to go, and give the platform |
+| `legdepart_realtime` | Information about the leg changes before it leaves, such as a delay, a platform or a reason | Forward it |
+| `legdepart_realtime_cancellation` | The service is cancelled before it leaves | Always forward it |
+| `legupdate_realtime` | Information about the leg changes while the passenger is travelling, such as a later arrival | Forward it |
+| `legupdate_realtime_cancellation` | The service is cancelled part-way | Always forward it |
+| `realtime_update` | A cancellation, or the reason for one, on a leg that is not yet the next one to leave: its departure is more than two hours away, or it is a later leg of the journey | Always forward it when the leg's `originCancelled` or `destinationCancelled` is `true`: this is how a cancellation announced early reaches you. Otherwise optional |
 | `legarrive` | Three minutes before a leg arrives | Useful when the passenger has a connection to make |
 | `legarriving` | Fifteen minutes before a leg arrives | Optional |
-| `legdeparted`, `legupdate`, `journeyarrive` | The leg has left; every thirty minutes on the way; the leg has arrived | Usually not. They confirm what the passenger can already see |
-| `journeydeparted_5`, `journeyarrived_2`, `journeyarrived_10` | A few minutes after leaving and after arriving | Not as travel news. They are convenient moments for something of your own, such as asking for feedback after arrival |
-| `journeycreate`, `journeyupdate` | The journey was registered, or its settings changed | No. These are for your records |
+| `legdeparted`, `legupdate`, `journeyarrive` | The leg has left; every thirty minutes during the leg; the leg has arrived | Usually do not forward them. They confirm what the passenger can already see |
+| `journeydeparted_5`, `journeyarrived_2`, `journeyarrived_10` | A few minutes after leaving and after arriving | Do not forward them as travel information. They are convenient moments for content of your own, such as a request for feedback after arrival |
+| `journeycreate`, `journeyupdate` | The journey was registered, or its settings changed | Do not forward them. These events are for your records |
 
-You do not need to hold back small changes yourself. Journey Alerts only produces an event for a change that matters: a delay that moves by a minute is recorded in the status without an event ([Things to allow for](05-following-a-journey.md#things-to-allow-for)).
+You do not need to filter out small changes yourself. Journey Alerts produces an event only for a significant change: a delay that changes by one minute is recorded in the status without an event (see [Step 5: Delivery behaviour](05-following-a-journey.md#delivery-behaviour)).
 
-### What Journey Alerts' own messaging does
+### Events that Journey Alerts' messaging uses
 
-For comparison, when Journey Alerts messages a user itself, these are the events it can send a message for. Which of them it does send depends on how the messaging channel is set up.
+For comparison, the following table lists the events for which Journey Alerts can send a message when it messages a user itself. Which of these events produce a message depends on how the messaging channel is configured.
 
 | A message can be sent for | No message is sent for |
 |---------------------------|------------------------|
 | `journeysummary`, `journeydepart`, `legdepart`, `legdepart_realtime`, `legdepart_realtime_cancellation`, `legdeparted`, `legupdate`, `legupdate_realtime`, `legupdate_realtime_cancellation`, `legarriving`, `legarrive`, `journeyarrive` | `journeycreate`, `journeyupdate`, `journeydeparted_5`, `journeyarrived_2`, `journeyarrived_10`, `realtime_update` |
 
-## Where the words come from
+## Fields to use in a notification
 
-Every event about a leg carries that leg's whole status in `detail`, so one event is enough to write a notification from. Nothing else has to be looked up.
+Every event about a leg carries the leg's complete status in `detail`, so a single event contains everything you need to write a notification. You do not need to look up anything else.
 
-| To say | Read from `detail` | Notes |
-|--------|--------------------|-------|
-| Which train | `originDepartureTime`, `origin.name`, `destination.name` | The scheduled departure identifies the train to the passenger: "your 09:06 from Coventry" |
-| When it is now expected to leave and arrive | `originEstimatedDepartureTime`, `destinationEstimatedArrivalTime` | Dates and times with an offset. Show them in the passenger's own time zone |
-| How late it is | `originDepartureVariation`, `destinationArrivalVariation` | Minutes. `0` when on time, negative when early |
-| That it is delayed, but not by how long | `originDelayed`, `destinationDelayed` | `true` only when no new time has been given. When the length of the delay is known, these stay `false` and the variation holds it |
-| That it is cancelled | `originCancelled`, `destinationCancelled` | |
+| Information | Field in `detail` | Notes |
+|-------------|-------------------|-------|
+| The train | `originDepartureTime`, `origin.name`, `destination.name` | The scheduled departure identifies the train to the passenger, for example "your 09:06 from Coventry" |
+| The expected departure and arrival times | `originEstimatedDepartureTime`, `destinationEstimatedArrivalTime` | Dates and times with an offset. Show them in the passenger's own time zone |
+| How late the train is | `originDepartureVariation`, `destinationArrivalVariation` | In minutes: `0` when on time, negative when early |
+| A delay of unknown length | `originDelayed`, `destinationDelayed` | `true` only when no new time has been given. When the length of the delay is known, these fields stay `false` and the variation holds the delay |
+| A cancellation | `originCancelled`, `destinationCancelled` | `originCancelled` concerns the stop where the passenger boards, and `destinationCancelled` the stop where they get off. See [Best practices](#best-practices) |
 | The platform | `liveLegData.additionalData.origin.platform` and `.destination.platform` | A value such as `COVNTRY:3`. The platform is the part after the last colon |
-| Why it is late or cancelled | `liveLegData.additionalData.trip.delay_reason` and `.cancel_reason` | A string containing JSON. Parse it and show its `summary`, which is a sentence written for passengers |
-| Which booking this is | `trigger.customData` | Your own values, such as a booking reference, exactly as you sent them |
+| The reason for a delay or a cancellation | `liveLegData.additionalData.trip.delay_reason` and `.cancel_reason` | A string containing JSON. Parse it and show its `summary`, which is a sentence written for passengers |
+| The booking | `trigger.customData` | Your own values, such as a booking reference, exactly as you sent them |
 
-All of the names that can appear under `liveLegData.additionalData` are listed in the [types reference](../reference/graphql-types.md#livelegadditionaldata).
+The [types reference](../reference/graphql-types.md#livelegadditionaldata) lists every name that can appear under `liveLegData.additionalData`.
 
-## Set points and changes
+## Set-point events and change events
 
-Events are of two kinds, and they call for different notifications.
+There are two kinds of event, and each calls for a different kind of notification.
 
-**A set point** (`journeydepart`, `legdepart`, `legarrive` and the others in [At set points in a journey](../reference/events-api.md#at-set-points-in-a-journey)) happens at a fixed moment whatever the state of the journey. Say where things stand: the time, any delay, the platform.
+**Set-point events** (`journeydepart`, `legdepart`, `legarrive` and the others in [Set-point event types](../reference/events-api.md#set-point-event-types)) occur at a fixed moment, whatever the state of the journey. Report the current state: the time, any delay and the platform.
 
-**A change** (`legdepart_realtime`, `legupdate_realtime`, their `_cancellation` forms, and `realtime_update`) happens because live information changed. Say what changed. The newest entry in the status's history, `detail._updatedDiff[0]`, tells you: its own `_updatedDiff` holds just the fields that changed, with their new values.
+**Change events** (`legdepart_realtime`, `legupdate_realtime`, their `_cancellation` forms, and `realtime_update`) occur because live information has changed. Report what has changed. The newest entry in the status history, `detail._updatedDiff[0]`, identifies the change: its own `_updatedDiff` holds only the fields that changed, with their new values.
 
-This is the newest history entry of an event produced when a train became twelve minutes late:
+The following example is the newest history entry of an event produced when a train became 12 minutes late:
 
 ```json
 {
@@ -92,14 +104,15 @@ This is the newest history entry of an event produced when a train became twelve
 }
 ```
 
-The fields in its `_updatedDiff` are the ones about times, so the news is a delay. Had it held `liveLegData.additionalData.origin.platform` instead, the news would have been a platform.
+The fields in its `_updatedDiff` all concern times, so the change is a delay. If it held `liveLegData.additionalData.origin.platform` instead, the change would be to the platform.
 
-`_triggerReason` and `_triggerDecision` are short English sentences describing what was noticed. They are useful in your logs. They are not written for passengers.
+`_triggerReason` and `_triggerDecision` are short English sentences that describe what was detected. They are useful in your logs, but they are not written for passengers.
 
-## A working example
+## Example implementation
 
-[`examples/notifications.mjs`](../examples/notifications.mjs) puts all of this together in one function, `notificationFor`. It takes an event and returns the text to send, or `null` when the event is not one to pass on. It needs Node.js 22 or later and nothing else.
+The example program [`examples/notifications.mjs`](../examples/notifications.mjs) combines the guidance on this page in one function, `notificationFor`. The function takes an event and returns the text to send, or `null` when the event is not one to forward. The program requires Node.js 22 or later, and nothing else.
 
+<!-- embed: examples/notifications.mjs -->
 ```javascript
 // Turns Journey Alerts events into short notifications for a passenger.
 //
@@ -196,21 +209,25 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 }
 ```
 
-### Trying it
+### Run the example
 
-Two files of sample events come with it, in [`examples/events/`](../examples/events). Each holds the events of the journey used throughout this guide, the 09:06 from Coventry to Birmingham New Street, in the order they would arrive:
+The example comes with two files of sample events, in [`examples/events/`](../examples/events). Each file holds the events of the journey used throughout this guide, the 09:06 from Coventry to Birmingham New Street, in the order in which they would arrive:
 
-| File | What happens in it |
-|------|--------------------|
-| [`delayed-journey.json`](../examples/events/delayed-journey.json) | Platforms are announced, the train becomes twelve and then thirteen minutes late, a reason is given, and it arrives late |
-| [`cancelled-journey.json`](../examples/events/cancelled-journey.json) | The train is cancelled twenty-five minutes before it is due to leave, and a reason follows |
+| File | Contents |
+|------|----------|
+| [`delayed-journey.json`](../examples/events/delayed-journey.json) | Platforms are announced, the train becomes 12 and then 13 minutes late, a reason is given, and the train arrives late |
+| [`cancelled-journey.json`](../examples/events/cancelled-journey.json) | The train is cancelled 25 minutes before it is due to leave, and a reason follows |
+
+To run the example with the delayed journey, use the following commands:
 
 ```bash
 cd examples
 node notifications.mjs
 ```
 
-```
+The program prints one line for each event:
+
+```text
 08:21  journeycreate                    (nothing sent)
 08:31  legdepart_realtime               Your 09:06 from Coventry to Birmingham New Street will leave from platform 3.
 08:36  journeydepart                    Your 09:06 from Coventry to Birmingham New Street is on time. It leaves from platform 3.
@@ -222,33 +239,43 @@ node notifications.mjs
 09:41  journeyarrive                    (nothing sent)
 ```
 
+To run the example with the cancelled journey, pass the file name as an argument:
+
 ```bash
 node notifications.mjs events/cancelled-journey.json
 ```
 
-```
+The program prints:
+
+```text
 08:21  journeycreate                    (nothing sent)
 08:36  journeydepart                    Your 09:06 from Coventry to Birmingham New Street is on time.
 08:41  legdepart_realtime_cancellation  Your 09:06 from Coventry to Birmingham New Street has been cancelled.
 08:41  legdepart_realtime               This service has been cancelled because of a fault on this train.
 ```
 
-The [ticket desk demo](../examples/ticket-desk/README.md) uses this same function: it shows the sentence beside each event of a journey, live or played from these sample files, with the event itself one click away.
+The [ticket desk demo](../examples/ticket-desk/README.md) uses the same function. It shows the notification text beside each event of a journey, either live or replayed from these sample files, and opens the event itself with one click.
 
-### About the sample events
+### Sample events
 
-The sample files are in exactly the form the Events API delivers: each entry is what you get by parsing the `event` member of a `data` message. They were made from real events, with the identifiers replaced.
+The sample files are in exactly the form in which the Events API delivers events: each entry is the result of parsing the `event` member of a `data` message. They were created from real events, with the identifiers replaced.
 
-The test environment does not monitor journeys, so it produces no events ([Environments](01-getting-access.md#environments)). Use these files to build and test the part of your system that reads events, then register a journey in production to see real ones arrive.
+The test environment does not monitor journeys, so it produces no events ([Environments](01-getting-access.md#environments)). Use these files to build and test the part of your system that reads events, then register a journey in the production environment to receive real events.
 
-New fields and new event types are added over time. Write your reader to ignore what it does not recognise.
+Journey Alerts adds new fields and new event types over time. Write the code that reads events so that it ignores anything it does not recognise.
 
-## Things to get right
+## Best practices
 
-- **Use the scheduled time to name the train, and the expected time for when to be there.** "Your 09:06 is now expected at 09:18" is clear. "Your 09:18" is not.
-- **Do not treat `originDelayed` as "is late".** It is `true` only for a delay of unknown length.
-- **Parse reasons twice over if you read them from the GraphQL API.** There, `liveLegData.additionalData.trip` is itself a string containing JSON, and the reason inside it is another. In events, only the reason is a string.
-- **A cancellation can concern one end of the leg.** `originCancelled` means the service will not call where the passenger boards. `destinationCancelled` means it will not call where they get off.
-- **A cancellation is the last news of a leg.** When a leg is cancelled, Journey Alerts switches the journey's notifications off from that leg onwards. No events at set points follow for it or for the legs after it, further changes are not reported, and `trigger.notification` reads `false`. A reason published at the same moment still arrives. If the service is later reinstated, no event says so. Tell your user at once, and do not wait for a later event to confirm it.
-- **A service withdrawn from the timetable is the opposite case.** If a service is retimed or withdrawn before the day of travel, no cancellation event comes, and the journey's set-point events keep arriving at the old times with no delay and no platform. Do not pass them on. Find these journeys with the planner and remove them ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead)).
-- **Send each event's news once.** An event can arrive twice. Keep the `id` of each event you have handled.
+- **Use the scheduled time to identify the train, and the expected time to say when to be there.** "Your 09:06 is now expected at 09:18" is clear; "Your 09:18" is not.
+- **Do not treat `originDelayed` as meaning that the train is late.** It is `true` only for a delay of unknown length.
+- **Parse reasons twice when you read them from the GraphQL API.** In the GraphQL API, `liveLegData.additionalData.trip` is itself a string containing JSON, and the reason inside it is another string containing JSON. In events, only the reason is a string.
+- **Allow for a cancellation at one end of the leg.** `originCancelled` means that the service will not call where the passenger boards. `destinationCancelled` means that it will not call where they get off.
+- **Treat a cancellation as the last update for a leg.** When a leg is cancelled, Journey Alerts switches off the journey's notifications from that leg onwards. No set-point events follow for that leg or for the legs after it, further changes are not reported, and `trigger.notification` reads `false`. A reason published at the same moment still arrives. If the service is later reinstated, no event reports it. Tell your user immediately, and do not wait for a later event to confirm the cancellation.
+- **Do not forward events for a service withdrawn from the timetable.** This is the opposite case to a cancellation. If a service is retimed or withdrawn before the day of travel, no cancellation event is produced, and the journey's set-point events continue to arrive at the old times, with no delay and no platform. Do not forward them. Find these journeys with the journey planner API and remove them ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead)).
+- **Send the content of each event once.** An event can arrive twice. Keep the `id` of each event that you have handled.
+
+## Next steps
+
+- [Run in production](running-in-production.md): plan API keys, reliable event delivery, higher volumes and coverage before you go live.
+- [Events API](../reference/events-api.md): look up every type of event and the fields that each carries.
+- [Ticket desk demo](../examples/ticket-desk/README.md): see the notification text beside each event of a live or recorded journey.

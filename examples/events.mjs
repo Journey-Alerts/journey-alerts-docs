@@ -56,6 +56,8 @@ function connect() {
       case "connection_error":
       case "subscribe_error":
         console.error("Refused:", JSON.stringify(message.errors));
+        // A refused key or channel is refused again: stop instead of reconnecting.
+        if (message.errors?.some((error) => error.errorType === "UnauthorizedException")) process.exit(1);
         break;
     }
   };

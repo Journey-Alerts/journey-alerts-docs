@@ -1,36 +1,55 @@
 # Step 2: Key concepts
 
-A short tour of the terms used in the rest of the guide. There is nothing to do on this page.
+This page explains the concepts and terms that the rest of the guides use. It has no tasks to complete: read it before you find and register journeys, and return to the [Glossary](#glossary) when you need a definition.
+
+**On this page**
+
+- [The three endpoints](#the-three-endpoints)
+- [Events and messages](#events-and-messages)
+- [Platform and channel](#platform-and-channel)
+- [User](#user)
+  - [Users on a messaging platform](#users-on-a-messaging-platform)
+- [Journeys and legs](#journeys-and-legs)
+  - [Journey ids and leg ids](#journey-ids-and-leg-ids)
+  - [One-off and regular journeys](#one-off-and-regular-journeys)
+- [Region](#region)
+- [Stops and stop ids](#stops-and-stop-ids)
+- [Dates and times](#dates-and-times)
+  - [Converting a local time](#converting-a-local-time)
+- [Free-form fields](#free-form-fields)
+- [Your journeys](#your-journeys)
+- [Glossary](#glossary)
+- [Next steps](#next-steps)
 
 ## The three endpoints
 
-| Endpoint | Protocol | What it is for |
-|----------|----------|----------------|
-| **Journey planner API** | GraphQL over HTTPS | Finding stops, planning journeys, reading departure boards |
-| **GraphQL API** | GraphQL over HTTPS | Registering journeys, reading them and their live status, managing them |
+| Endpoint | Protocol | Purpose |
+|----------|----------|---------|
+| **Journey planner API** | GraphQL over HTTPS | Finding stops, planning journeys and reading departure boards |
+| **GraphQL API** | GraphQL over HTTPS | Registering journeys, reading them and their live status, and managing them |
 | **Events API** | WebSocket | Receiving your journeys' events as they happen |
 
-The planner and the GraphQL API are separate endpoints with separate schemas. A query written for one will not work on the other.
+The journey planner API and the GraphQL API are separate endpoints with separate schemas. A query written for one does not work on the other.
 
 ## Events and messages
 
-Once a journey is registered, Journey Alerts monitors it. What it finds out reaches you, and your user, in two ways:
+Once a journey is registered, Journey Alerts monitors it. What Journey Alerts finds out reaches you, and your user, in two ways:
 
-| | What it is | Optional? |
-|---|---|---|
-| **Events** | A notice sent to your system whenever something worth knowing happens to the journey: it is about to leave, it is running late, its platform has been announced, it has arrived. Each event carries the journey's live status at that moment | No. Events are the core of the service |
-| **Messages** | Messages that Journey Alerts itself sends to the user, on a messaging channel you provide, written from the same information | Yes |
+| Output | Description | Optional |
+|--------|-------------|----------|
+| **Events** | A notice sent to your system whenever something significant happens to the journey: it is about to leave, it is running late, its platform has been announced, or it has arrived. Each event carries the journey's live status at that moment | No. Events are the core of the service |
+| **Messages** | Messages that Journey Alerts itself sends to the user, on a messaging channel that you provide, written from the same information | Yes |
 
-Events, and the live status they carry, are what every integration is built on. Use them to update your own app, to send your own messages, or both.
+Every integration is built on events and the live status they carry. Use them to update your own app, to send your own messages, or both.
 
 Journey Alerts' own messaging is optional. Say whether you want it when you ask for a key ([step 1](01-getting-access.md#ask-for-a-key)):
 
 | You want | Your key is given | What happens to a registered journey |
 |----------|-------------------|--------------------------------------|
-| Events only. You tell your users yourself | The events-only platform, `crm` | It is monitored and produces events. Journey Alerts never contacts the user |
+| Events only. You inform your users yourself | The events-only platform, `crm` | It is monitored and produces events. Journey Alerts never contacts the user |
 | Journey Alerts to message your users as well | A messaging platform, such as `whatsapp` | It is monitored, it produces events, and the user is messaged on your channel |
 
-A key can be given both, and you choose for each journey by the platform you register it on.
+A key can be given both. You then choose for each journey by the platform that you register it on.
 
 Where this documentation says "if you use Journey Alerts' messaging", it applies only to journeys registered on a messaging platform.
 
@@ -42,41 +61,41 @@ Every journey is registered on a platform and a channel. You pass the pair each 
 
 | Term | Meaning | Examples |
 |------|---------|----------|
-| **Platform** | What kind of channel it is: the events-only platform, or a kind of messaging service | `crm` (events only), `whatsapp`, `webchat`, `facebook` |
-| **Channel** | Your own account on that platform, identified by a `channelId`. On a messaging platform that is, for example, your WhatsApp sender, your web chat or your Facebook page | Given to you with your key |
+| **Platform** | The kind of channel: the events-only platform, or a kind of messaging service | `crm` (events only), `whatsapp`, `webchat`, `facebook` |
+| **Channel** | Your own account on that platform, identified by a `channelId`. On a messaging platform, it is, for example, your WhatsApp sender, your web chat or your Facebook page | Given to you with your key |
 
-On a messaging platform, the platform and channel are where the user's messages are sent. On the events-only platform, `crm`, nothing is sent to anybody: the channel simply identifies your integration.
+On a messaging platform, the platform and channel are where the user's messages are sent. On the events-only platform, `crm`, nothing is sent to anybody: the channel only identifies your integration.
 
-Your key comes with the platform and channel pairs you may register journeys on. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
+Your key comes with the platform and channel pairs that you may register journeys on. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
 
 ## User
 
-A user is the person travelling. When you register a journey you identify them by `userChannelId`. What that is depends on the platform:
+A user is the person travelling. When you register a journey, you identify the user by `userChannelId`. Its value depends on the platform:
 
 | Platform | `userChannelId` | Example |
 |----------|-----------------|---------|
-| `crm`, the events-only platform | Your own identifier for the user, such as a customer or account number. It need not be a phone number or anything else that could be used to contact them | `customer-0042` |
-| A phone-based platform, such as `whatsapp` | The user's phone number in international format, digits only: no `+`, no spaces, no leading zeros | `447700900123` |
+| `crm`, the events-only platform | Your own identifier for the user, such as a customer or account number. It does not need to be a phone number or anything else that could be used to contact them | `customer-0042` |
+| A phone-based platform, such as `whatsapp` | The user's phone number in international format, digits only: no `+`, no spaces and no leading zeros | `447700900123` |
 | `webchat` | Your own identifier for the visitor in your web chat | `visitor-42` |
 | `facebook` | The user's page-scoped id | `1234567890123456` |
 
-Write it the same way every time. The same person written two ways (a phone number with and without a `+`, for example) is treated as two different users.
+Write the `userChannelId` the same way every time. The same person written in two ways (a phone number with and without a `+`, for example) is treated as two different users.
 
-The first time you register a journey for a `userChannelId`, Journey Alerts creates a user and gives them a `userId`. Later journeys for the same `userChannelId` on the same channel belong to the same user. You will see the `userId` on every journey you read, and you need it for two operations: `userJourneys` and `updateUserOptOut`.
+The first time you register a journey for a `userChannelId`, Journey Alerts creates a user and gives them a `userId`. Later journeys for the same `userChannelId` on the same channel belong to the same user. The `userId` is on every journey you read, and two operations require it: `userJourneys` and `updateUserOptOut`.
 
-### If you use Journey Alerts' messaging
+### Users on a messaging platform
 
-Registering a journey on a messaging platform causes Journey Alerts to message that user on the channel. **Only register journeys for people who have agreed to receive those messages.**
+Registering a journey on a messaging platform causes Journey Alerts to message that user on the channel. **Register journeys only for people who have agreed to receive those messages.**
 
-- Registering does not itself send a message. The user's first message is the journey's next scheduled update. Tell them yourself that they are signed up.
-- The user is messaged exactly as if they had registered the journey themselves on that channel. As well as updates about the journey, that includes Journey Alerts' own follow-ups: for example, after they arrive, an invitation to set up a regular journey. Let your users know to expect these.
+- Registering does not itself send a message. The user's first message is the journey's next scheduled update. Tell the user yourself that they are signed up.
+- Journey Alerts messages the user exactly as if they had registered the journey themselves on that channel. As well as updates about the journey, that includes Journey Alerts' own follow-up messages: for example, after they arrive, an invitation to set up a regular journey. Tell your users to expect these.
 - Not every event produces a message. Some events exist only for your system.
 
-## Journey and legs
+## Journeys and legs
 
 A **journey** is what the user is travelling: from one place to another, at a particular time.
 
-A journey is made of one or more **legs**. A leg is a single ride on one service between two stops, with no changes. A direct train is a journey of one leg. A journey of more than one leg, such as a train followed by a bus, is called a **multi-leg journey**. This one has two legs:
+A journey is made of one or more **legs**. A leg is a single ride on one service between two stops, with no changes. A direct train is a journey of one leg. A journey of more than one leg, such as a train followed by a bus, is called a **multi-leg journey**. This journey has two legs:
 
 ```mermaid
 flowchart LR
@@ -88,9 +107,9 @@ Walking between stops is not a leg. Only rides on public transport are registere
 
 ### Journey ids and leg ids
 
-When you register a journey you get back one id for each of its legs. The API calls this id `journeyId` everywhere, and it is made of two parts joined by a `|`:
+When you register a journey, you receive one id for each of its legs. The API calls this id `journeyId` everywhere. It is made of two parts joined by a `|`:
 
-```
+```text
 33333333-4444-4555-8666-777777777777|88888888-9999-4aaa-8bbb-222222222222
 └─────────── journey id ───────────┘ └──────── this leg's own part ─────┘
 └──────────────────────────────── leg id ───────────────────────────────┘
@@ -98,14 +117,14 @@ When you register a journey you get back one id for each of its legs. The API ca
 
 This documentation uses two names for it:
 
-| Name | What it is | Example |
-|------|------------|---------|
-| **Leg id** | The whole value: both parts and the `\|` between them. It identifies one leg. This is what registering a journey returns, and what every field and argument called `journeyId` holds | `33333333-4444-4555-8666-777777777777\|88888888-9999-4aaa-8bbb-222222222222` |
+| Name | Description | Example |
+|------|-------------|---------|
+| **Leg id** | The whole value: both parts and the `\|` between them. It identifies one leg. Registering a journey returns it, and every field and argument called `journeyId` holds it | `33333333-4444-4555-8666-777777777777\|88888888-9999-4aaa-8bbb-222222222222` |
 | **Journey id** | The first part, before the `\|`. It is the same for every leg of the journey, so it identifies the journey as a whole | `33333333-4444-4555-8666-777777777777` |
 
 The second part is different for each leg. It is never used on its own.
 
-Which of the two to give, and what the operation then applies to:
+The following table shows which of the two to give, and what the operation then applies to:
 
 | Where | Give | Applies to |
 |-------|------|------------|
@@ -119,20 +138,21 @@ Which of the two to give, and what the operation then applies to:
 
 A journey of one leg still has a leg id in two parts.
 
-> A leg id is not the same thing as the `id` the journey planner gives each leg of a plan. That one is the planner's own, is sent as `legId` when you register a journey ([step 4](04-registering-a-journey.md#how-a-leg-becomes-a-service-entry)), and is not used to identify a registered journey.
+> [!NOTE]
+> A leg id is not the same as the `id` that the journey planner gives each leg of a plan. The planner's `id` is its own: you send it as `legId` when you register a journey ([step 4](04-registering-a-journey.md#build-a-service-entry-from-a-leg)), and it is not used to identify a registered journey.
 
 ### One-off and regular journeys
 
-| | One-off journey | Regular journey |
-|---|---|---|
-| What it is | One trip at one date and time | The same trip on chosen days of the week, such as a commute |
+| Property | One-off journey | Regular journey |
+|----------|-----------------|-----------------|
+| Description | One trip at one date and time | The same trip on chosen days of the week, such as a commute |
 | Registered with | `createJourney` | `createRegularJourney` |
 | Tied to | Particular services. You must know which service the user is taking: a ticket valid on any service cannot be registered as it stands ([step 3](03-finding-a-journey.md)) | An origin, a destination and a time of day |
-| What you get | Events before, during and after that trip, each with the trip's live status | An event ahead of each day the journey is made, and further events if the services for that day are disrupted |
+| What you receive | Events before, during and after that trip, each with the trip's live status | An event ahead of each day the journey is made, and further events if the services for that day are disrupted |
 
 ## Region
 
-Journey Alerts covers several regions, and more are added over time. A region is named by a short code, for example `GB` (Great Britain), `FR` (France) or `DE` (Germany). Which regions are covered, and which kinds of transport and how much live information within each, varies and grows over time. Ask your Journey Alerts account manager what is covered for the services you need.
+Journey Alerts covers several regions, and adds more over time. A region is named by a short code, for example `GB` (Great Britain), `FR` (France) or `DE` (Germany). The regions covered, and the kinds of transport and the amount of live information within each, vary and grow over time. Ask your Journey Alerts account manager what is covered for the services you need.
 
 The region appears in two places:
 
@@ -148,15 +168,16 @@ Every stop and station has an id in the journey planner, called its `gtfsId`. It
 | Coventry railway station | `rail:COVNTRY` |
 | Birmingham New Street railway station | `rail:BHAMNWS` |
 
-This id works in every region and for every kind of transport, so it is what the examples in this guide use. When you give a stop to the GraphQL API you also say what kind of code it is, and for a `gtfsId` that is the code type `GTFS`.
+This id works in every region and for every kind of transport, so the examples in the guides use it. When you give a stop to the GraphQL API, you also give its kind of code, and for a `gtfsId` that is the code type `GTFS`.
 
 [Step 3](03-finding-a-journey.md#find-stops) shows how to find a stop's id.
 
-> **If you already hold other codes for your stops.** Some regions have well-known codes of their own. For rail in Great Britain, for example, every station has a three-letter code such as `COV`, with the code type `CRS`. You can use those instead of a `gtfsId` where they exist. See [Using other stop codes](04-registering-a-journey.md#using-other-stop-codes).
+> [!TIP]
+> If you already hold other codes for your stops, you may be able to use them. Some regions have well-known codes of their own. For rail in Great Britain, for example, every station has a three-letter code such as `COV`, with the code type `CRS`. You can use those codes instead of a `gtfsId` where they exist. See [Use other stop codes](04-registering-a-journey.md#use-other-stop-codes).
 
 ## Dates and times
 
-Four forms appear in the API. Each field's description in the reference says which it uses.
+Four forms of date and time appear in the API. Each field's description in the reference states which form it uses.
 
 | Form | Example | Used for |
 |------|---------|----------|
@@ -165,22 +186,65 @@ Four forms appear in the API. Each field's description in the reference says whi
 | Seconds after the start of the service's day | `32760` (09:06) | Departure boards in the journey planner. See [step 3](03-finding-a-journey.md#option-b-read-a-departure-board) |
 | Hours and minutes in the region's local time | `09:06` | The time of day of a regular journey. It is the time on the clock where the journey is made, so a journey at 08:05 stays at 08:05 when the clocks change |
 
+### Converting a local time
+
+A timetable gives clock times in its region's time zone. To send such a time to the API, write it with that time zone's offset from UTC on that date. The offset changes when the clocks change.
+
+| Region | Time zone |
+|--------|-----------|
+| `GB` | `Europe/London` |
+| `FR` | `Europe/Paris` |
+
+The journey planner reports the time zone of each region's timetable. See [Time zones](../reference/planner-api.md#time-zones).
+
+| Clock time in the region | Time zone | Offset on that date | Written for the API |
+|--------------------------|-----------|---------------------|---------------------|
+| 09:06 on 3 December 2026 | `Europe/London` | `+00:00` | `2026-12-03T09:06:00+00:00` |
+| 09:06 on 15 July 2027 | `Europe/London` | `+01:00` | `2027-07-15T09:06:00+01:00` |
+| 09:06 on 3 December 2026 | `Europe/Paris` | `+01:00` | `2026-12-03T09:06:00+01:00` |
+
+> [!IMPORTANT]
+> Do not add `Z` to a clock time. `2026-12-03T09:06:00Z` means 09:06 UTC, which is 10:06 in Paris.
+
+A departure board gives each departure as two values: `serviceDay`, the start of the service day in seconds since 1 January 1970 UTC, and `scheduledDeparture`, the number of seconds after that. `serviceDay` is midnight in the region's time zone at the start of the service day. On the two days a year when the clocks change, it is twelve hours before noon. Work out the service date in the region's time zone, not in UTC.
+
+The following values are real, from a departure board at Gare de Lyon, Paris:
+
+| Value | Meaning |
+|-------|---------|
+| `serviceDay`: `1796252400` | `2026-12-02T23:00:00Z`, which is midnight at the start of 3 December in Paris |
+| `scheduledDeparture`: `84733` | 23:32:13 on 3 December in Paris |
+| `scheduledDeparture`: `86533` | 00:02:13 on 4 December in Paris, although the service still belongs to the service day of 3 December |
+
+The service date, in the form `YYYYMMDD` (for example, for `serviceDate` in the planner's `trip` query), is `20261203`. Formatting `serviceDay` in UTC gives `20261202`, which is the wrong day.
+
+In JavaScript:
+
+```javascript
+// The service date, as YYYYMMDD, in the region's time zone.
+const serviceDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" })
+  .format(new Date(serviceDay * 1000))
+  .replaceAll("-", "");
+// The departure, as a moment in time.
+const departs = new Date((serviceDay + scheduledDeparture) * 1000);
+```
+
 ## Free-form fields
 
-A few fields hold data whose shape is not fixed. `customData` is the one you will use most. In the GraphQL API these fields have the type `AWSJSON`, which means **a string that contains JSON**:
+A few fields hold data whose shape is not fixed. `customData` is the one you are most likely to use. In the GraphQL API these fields have the type `AWSJSON`, which means **a string that contains JSON**:
 
 ```json
 { "customData": "{\"bookingRef\":\"ABC123\"}" }
 ```
 
 - When you send such a field, convert your object to a JSON string first.
-- When you read one, parse the string to get the object back.
+- When you read one, parse the string to obtain the object.
 
-In events from the Events API the same fields are ordinary JSON objects, not strings.
+In events from the Events API, the same fields are ordinary JSON objects, not strings.
 
 ## Your journeys
 
-Once a journey is registered, it can be read, managed and followed only with keys issued against the same address as the key that registered it.
+Once a journey is registered, only keys issued against the same address as the key that registered it can read, manage and follow it.
 
 ```mermaid
 flowchart TB
@@ -200,8 +264,34 @@ flowchart TB
     K3 -. "cannot see" .-> J1
 ```
 
-- If you hold several keys, they all see the journeys registered with any of them. A replacement for a lost key carries on where the old one left off.
-- Keys issued against a different address do not see your journeys, even in the same organisation and on the same channel. To your key their journeys do not exist, and the reverse. This is why a team should have all of its keys issued against one shared address ([Keys for a service](running-in-production.md#keys-for-a-service)).
+- If you hold several keys, they all see the journeys registered with any of them. A replacement for a lost key continues where the old one left off.
+- Keys issued against a different address do not see your journeys, even in the same organisation and on the same channel. To your key, their journeys do not exist, and the reverse is also true. For this reason, a team should have all of its keys issued against one shared address ([API keys for a production service](running-in-production.md#api-keys-for-a-production-service)).
 - Journeys that were not registered through this API, for example by a user directly in your messaging channel, are not visible through it.
 
-Next: [Finding a journey](03-finding-a-journey.md)
+## Glossary
+
+| Term | Meaning |
+|------|---------|
+| API key | The credential sent with every request. See [Send the key with every request](01-getting-access.md#send-the-key-with-every-request). |
+| Test environment, production environment | The two environments. Test keys begin `ja_test_`, and production keys begin `ja_live_`. See [Environments](01-getting-access.md#environments). |
+| Region | An area that Journey Alerts covers, named by a code such as `GB`. See [Region](#region). |
+| Stop id | A stop's `gtfsId`, such as `rail:COVNTRY`: the source of the timetable data and the stop's id in that source, joined by a colon. See [Stops and stop ids](#stops-and-stop-ids). |
+| Service | One run of a train, bus or other vehicle, identified by its `tripId`. See [Journeys and legs](#journeys-and-legs). |
+| Journey | Everything registered in one request: one or more legs, from one place to another at a particular time. See [Journeys and legs](#journeys-and-legs). |
+| Leg | One part of a journey: a single ride on one service between two stops, with no changes. See [Journeys and legs](#journeys-and-legs). |
+| Journey id, leg id | The id of a journey, and the id of one of its legs. A leg id is the journey id, a `\|` and a part of the leg's own. See [Journey ids and leg ids](#journey-ids-and-leg-ids). |
+| One-off journey, regular journey | A journey made once, at one date and time, and a journey made on chosen days of the week. See [One-off and regular journeys](#one-off-and-regular-journeys). |
+| User | The person travelling, identified by `userChannelId` when you register a journey. Journey Alerts gives each user a `userId`. See [User](#user). |
+| Platform, channel | The platform and the channel on it that a journey is registered on. The platform is the events-only platform or a messaging platform; the channel is your own account on it, identified by a `channelId`. See [Platform and channel](#platform-and-channel). |
+| Events-only platform | The platform `crm`, on which journeys produce events and nobody is messaged. See [Events and messages](#events-and-messages). |
+| Event | A notice sent to your system on the Events API when something significant happens to a journey. Each event carries the journey's live status at that moment. See [Events and messages](#events-and-messages). |
+| Set point | A fixed moment in a journey at which an event is produced, such as five minutes before departure. See [Set-point event types](../reference/events-api.md#set-point-event-types). |
+| Message | Text that Journey Alerts sends to a user on a messaging platform, written from the same information as the events. See [Events and messages](#events-and-messages). |
+| Live status | The state of a journey as Journey Alerts monitors it. You read it on the GraphQL API, and each event carries it. See [`journeyStatus`](../reference/graphql-api.md#journeystatus). |
+| Events channel | A channel on the Events API on which your journeys' events are published. The events channel for one journey is named with its journey id, and carries the events of every leg of that journey. See [Channels](../reference/events-api.md#channels). |
+
+## Next steps
+
+- [Step 3: Find a journey](03-finding-a-journey.md): find stops and plan the journey that your user is making.
+- [Step 4: Register a journey](04-registering-a-journey.md): register a one-off or a regular journey.
+- [API reference](../reference/README.md): the definitive description of every operation, type and field.
