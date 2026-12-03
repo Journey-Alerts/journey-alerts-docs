@@ -462,7 +462,16 @@ You do not still follow that train. To follow the 09:14 you have to plan again a
 | The planner | Do this |
 |-------------|---------|
 | Still has a service between the leg's stops at the registered time | Nothing. If its id has changed, the lookup two hours before departure moves the leg to it |
-| Has no service at that time | Find the service your user will now take, remove the journey, and register the new one ([Changing a one-off journey](06-managing-journeys.md#changing-a-one-off-journey)). Tell your user that the time has changed |
+| Has no service at that time | Find the service your user will now take, remove the journey, and register the new one ([Changing a one-off journey](06-managing-journeys.md#changing-a-one-off-journey)). Tell your user that the time has changed. Remove the journey even when there is nothing to replace it with: until you do, its events keep arriving |
+
+**Withdrawn is not the same as cancelled.** A service that is retimed or withdrawn from the timetable before the day, and a service that is cancelled on the day, behave in opposite ways:
+
+| | Retimed or withdrawn from the timetable before the day | Cancelled on the day of travel |
+|---|---|---|
+| What tells you | Nothing from Journey Alerts. You find out from the planner | An event with `originCancelled` or `destinationCancelled` set to `true` ([Which events to pass on](building-notifications.md#which-events-to-pass-on)) |
+| What arrives afterwards | Every set-point event, at the old times, showing no delay and no platform, for a service that does not run at that time | Nothing. That event is the last for the leg and for the legs after it |
+| The mistake to avoid | Passing those events on: "your 09:06 is on time". And waiting for a cancellation event: none will come | Waiting for a later event to confirm the cancellation: none will come |
+| What to do | Remove the journey, which stops its events, and register the service your user will take | Tell your user at once |
 
 ### Registering the same journey twice
 

@@ -829,17 +829,20 @@ flowchart TB
     R[You register a leg:<br/>stops and scheduled time,<br/>no ids] --> L1{Does a service leave that stop<br/>for the other one<br/>at exactly that time?}
     L1 -- yes --> F[That service is followed]
     L1 -- no --> N[The leg is registered,<br/>but its tripId is null:<br/>nothing is followed]
-    N --> W[About two hours before<br/>the journey's first departure,<br/>the timetable is looked up again]
-    W --> L2{Is there a service<br/>at exactly that time now?}
-    L2 -- yes --> F
-    L2 -- no --> X[Still nothing to follow.<br/>No events are produced]
+    F --> W[About two hours before<br/>the journey's first departure,<br/>every leg is looked up again,<br/>by its stops and that time]
+    N --> W
+    W --> L2{Does a service leave<br/>at exactly that time now?}
+    L2 -- yes --> F2[The leg follows the service<br/>that leaves at that time now]
+    L2 -- no --> X[The leg is left as it was.<br/>If it had no service: still nothing<br/>to follow, and no events.<br/>If it had one: it keeps the old one,<br/>which may no longer run at that time]
 ```
+
+The lookup two hours before departure is on both paths: it is made whether or not a service was found when you registered, and whether or not you sent the planner's ids.
 
 1. **When you register**, Journey Alerts looks in the timetable for a service that leaves the leg's first stop at exactly the scheduled time you gave, and calls afterwards at its last stop. If there is one, that service is followed.
 2. **If there is none**, the leg is still registered and you are still given a leg id. There is no error. The leg's `tripId` in `journeyStatus` is `null`, and nothing is followed.
 3. **About two hours before the journey's first departure**, Journey Alerts looks every leg up again in the same way: by its stops and the time it was registered with. A leg that had no service may get one then, for example if the timetable for that day had not been published when you registered. A leg that had one moves to the service that leaves at that time now, which matters if the timetable has been reissued and the service has a new id.
 
-This later lookup is made for every leg, including legs registered with the planner's ids. [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead) sets out what it does when the timetable has changed, with an example.
+[A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead) sets out what this later lookup does when the timetable has changed, with an example.
 
 The limits of matching by time:
 
