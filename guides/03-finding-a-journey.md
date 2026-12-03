@@ -377,7 +377,7 @@ Legs where `transitLeg` is `false` are walking (or another way of getting about 
 
 `estimated` is `null` when the service has no live information yet, as here, where the plan is for the next day. When it has, it holds the expected time and the delay. See [Getting live information](#getting-live-information).
 
-> **Register soon after planning.** The planner's `id` for a leg stops being valid when timetables are next updated, which can be the same day.
+> **Register soon after planning.** The planner's `id` for a leg stops being valid when timetables are next updated, which can be the same day. It has to be valid at the moment you register, because that is when it is used to find the service. Following the journey and producing its events do not use it again, so a journey registered weeks ahead is not harmed when the `id` later stops being valid. What a later change to the timetable does to a registered journey is a separate matter: see [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead).
 
 ### Planning from a place that is not a stop
 
@@ -837,7 +837,9 @@ flowchart TB
 
 1. **When you register**, Journey Alerts looks in the timetable for a service that leaves the leg's first stop at exactly the scheduled time you gave, and calls afterwards at its last stop. If there is one, that service is followed.
 2. **If there is none**, the leg is still registered and you are still given a leg id. There is no error. The leg's `tripId` in `journeyStatus` is `null`, and nothing is followed.
-3. **About two hours before the journey's first departure**, Journey Alerts looks every leg up again in the same way. A leg that had no service may get one then, for example if the timetable for that day had not been published when you registered. A leg that had one moves to the new service if the timetable has since been reissued.
+3. **About two hours before the journey's first departure**, Journey Alerts looks every leg up again in the same way: by its stops and the time it was registered with. A leg that had no service may get one then, for example if the timetable for that day had not been published when you registered. A leg that had one moves to the service that leaves at that time now, which matters if the timetable has been reissued and the service has a new id.
+
+This later lookup is made for every leg, including legs registered with the planner's ids. [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead) sets out what it does when the timetable has changed, with an example.
 
 The limits of matching by time:
 
@@ -847,9 +849,10 @@ The limits of matching by time:
 | A stop code is not one Journey Alerts knows | No service is found |
 | Two services leave that stop for the other one in the same minute | One of them is followed. You cannot tell which without checking |
 | The service leaves after midnight and the timetable counts it as part of the day before | No service is found |
-| The service is retimed after you register | The leg stays with the service found when you registered. The later lookup, by the old time, finds nothing new |
 
 In each of these cases, confirming the service with the planner and sending its ids avoids the problem.
+
+One thing the planner's ids do not protect against is a service that is retimed after you register. The leg is left as it was registered, whichever way that was, and is not moved to the retimed service. See [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead).
 
 > **Always check after registering.** Whichever way you register, read `journeyStatus` straight afterwards and check two things: that `tripId` is set, and that `originDepartureTime` is the departure you meant, on the right date. See [Checking that the right service is followed](04-registering-a-journey.md#checking-that-the-right-service-is-followed).
 

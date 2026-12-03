@@ -70,7 +70,27 @@ curl https://staging-client-api.journey-alerts.com/graphql \
   --data '{"query": "{ apiClient { keyId clientId channels { platform channelId } eventsChannel } }"}'
 ```
 
-The response:
+The response for an events-only key:
+
+```json
+{
+  "data": {
+    "apiClient": {
+      "keyId": "AbCdEfGhIjKl",
+      "clientId": "1234",
+      "channels": [
+        {
+          "platform": "crm",
+          "channelId": "YOUR_CHANNEL_ID"
+        }
+      ],
+      "eventsChannel": "/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01"
+    }
+  }
+}
+```
+
+A key that was given a messaging channel differs only in `channels`, which names that platform. For WhatsApp:
 
 ```json
 {
@@ -89,6 +109,8 @@ The response:
   }
 }
 ```
+
+A key can hold more than one pair, and then `channels` lists each of them.
 
 | Field | Meaning |
 |-------|---------|

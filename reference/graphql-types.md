@@ -466,8 +466,8 @@ These names have a meaning:
 | Name | Set by | Value |
 |------|--------|-------|
 | `legId` | You, on a leg's `schedule` entry | The journey planner's `id` for the leg. Ties the leg to the exact service |
-| `tripId` | You, on a leg's `schedule` entry | The service's id: the journey planner's `trip.gtfsId` |
-| `legReference` | You, on a leg's `schedule` entry | The service's id again: the same value as `tripId` |
+| `tripId` | You, on a leg's `schedule` entry | The service's id: the journey planner's `trip.gtfsId`. Decides which service is followed |
+| `legReference` | You, on a leg's `schedule` entry | The service's id again: the same value as `tripId`. Labels the leg: it is returned as `legReference` in the leg's status and events, and is `null` there if you leave it out. It has no part in choosing the service |
 | `routeId` | You, on a leg's `schedule` entry | The route's id: the journey planner's `route.gtfsId` |
 | `apiKeyId` | The API | The id of the key that registered the journey. Reserved: a value you send under this name is replaced |
 | `apiOwnerId` | The API | Identifies the holder of that key. Reserved: a value you send under this name is replaced |

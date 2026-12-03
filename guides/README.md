@@ -60,7 +60,7 @@ sequenceDiagram
     Y->>G: Pause, restart or stop notifications
 ```
 
-You do not have to use every part. For example, if you already know which service the user is taking you can skip the journey planner, and if you use Journey Alerts' own messaging the user is kept informed without your system handling a single event. Messaging is optional: see [Events and messages](02-key-concepts.md#events-and-messages).
+You do not have to use every part. If your own system already holds the journey, from a ticket sale for example, your user does not have to search for it: you still make one journey planner request, to confirm the service and get its ids before you register it ([step 3, option C](03-finding-a-journey.md#option-c-you-already-know-the-service)). If you use Journey Alerts' own messaging, the user is kept informed without your system handling a single event. Messaging is optional: see [Events and messages](02-key-concepts.md#events-and-messages).
 
 ## Before you start
 

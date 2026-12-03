@@ -941,6 +941,8 @@ Two things to bear in mind:
 - **Connections end.** A connection lasts at most 24 hours, and some networks (VPNs, proxies, mobile connections) drop a quiet connection without telling either end. Reconnect when the connection closes, and when the keep-alives stop.
 - **Not every event produces a message.** If you use Journey Alerts' messaging, the user is messaged about some events and not about others, so do not use events to count messages. If you do not use it, no event produces a message.
 - **Not every change produces an event.** Small changes, such as a delay moving by a minute, are recorded in the status without an event. `_createTriggerEvent` says which: it is `true` when the latest change produced an event.
+- **A cancellation is the last news of a leg.** Once a leg is cancelled, no further events follow for it or for the legs after it, and its status is no longer brought up to date. See [Things to get right](building-notifications.md#things-to-get-right).
+- **A journey registered well ahead is not moved to a retimed service.** If the timetable changes after you register, check the service again before travel. See [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead).
 - **New event types and fields are added.** Ignore any you do not recognise.
 
 Next: [Managing journeys](06-managing-journeys.md)

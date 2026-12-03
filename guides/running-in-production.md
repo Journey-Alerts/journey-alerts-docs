@@ -88,6 +88,9 @@ Whatever the coverage, check each journey after you register it: read `journeySt
 - [ ] Events go to a queue of your own before anything else is done with them
 - [ ] Repeated events are ignored, by `id`
 - [ ] After every registration, `tripId` and the departure time in `journeyStatus` are checked
+- [ ] Journeys registered more than a few days ahead are confirmed with the planner again before travel ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead))
+- [ ] A cancellation is passed on at once, whichever event brings it, including `realtime_update`
 - [ ] A changed or refunded booking removes the journey ([Changing a one-off journey](06-managing-journeys.md#changing-a-one-off-journey))
 - [ ] Your reader ignores event types and fields it does not recognise
 - [ ] Your expected peak fits your key's budget
+- [ ] You have asked your account manager how long journeys and their events are kept, and who is the data controller for the user identifiers you send as `userChannelId`

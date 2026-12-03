@@ -28,6 +28,7 @@ A journey of one leg produces around ten events even when nothing goes wrong ([T
 | `legdepart_realtime_cancellation` | The service is cancelled before it leaves | Always |
 | `legupdate_realtime` | Something changes while the passenger is travelling, such as a later arrival | Yes |
 | `legupdate_realtime_cancellation` | The service is cancelled part-way | Always |
+| `realtime_update` | A cancellation, or the reason for one, on a leg that is not yet the next one to leave: its departure is more than two hours away, or it is a later leg of the journey | Always, when the leg's `originCancelled` or `destinationCancelled` is `true`: it is how a cancellation announced early reaches you. Otherwise optional |
 | `legarrive` | Three minutes before a leg arrives | Useful when the passenger has a connection to make |
 | `legarriving` | Fifteen minutes before a leg arrives | Optional |
 | `legdeparted`, `legupdate`, `journeyarrive` | The leg has left; every thirty minutes on the way; the leg has arrived | Usually not. They confirm what the passenger can already see |
@@ -42,7 +43,7 @@ For comparison, when Journey Alerts messages a user itself, these are the events
 
 | A message can be sent for | No message is sent for |
 |---------------------------|------------------------|
-| `journeysummary`, `journeydepart`, `legdepart`, `legdepart_realtime`, `legdepart_realtime_cancellation`, `legdeparted`, `legupdate`, `legupdate_realtime`, `legupdate_realtime_cancellation`, `legarriving`, `legarrive`, `journeyarrive` | `journeycreate`, `journeyupdate`, `journeydeparted_5`, `journeyarrived_2`, `journeyarrived_10` |
+| `journeysummary`, `journeydepart`, `legdepart`, `legdepart_realtime`, `legdepart_realtime_cancellation`, `legdeparted`, `legupdate`, `legupdate_realtime`, `legupdate_realtime_cancellation`, `legarriving`, `legarrive`, `journeyarrive` | `journeycreate`, `journeyupdate`, `journeydeparted_5`, `journeyarrived_2`, `journeyarrived_10`, `realtime_update` |
 
 ## Where the words come from
 
@@ -67,7 +68,7 @@ Events are of two kinds, and they call for different notifications.
 
 **A set point** (`journeydepart`, `legdepart`, `legarrive` and the others in [At set points in a journey](../reference/events-api.md#at-set-points-in-a-journey)) happens at a fixed moment whatever the state of the journey. Say where things stand: the time, any delay, the platform.
 
-**A change** (`legdepart_realtime`, `legupdate_realtime` and their `_cancellation` forms) happens because live information changed. Say what changed. The newest entry in the status's history, `detail._updatedDiff[0]`, tells you: its own `_updatedDiff` holds just the fields that changed, with their new values.
+**A change** (`legdepart_realtime`, `legupdate_realtime`, their `_cancellation` forms, and `realtime_update`) happens because live information changed. Say what changed. The newest entry in the status's history, `detail._updatedDiff[0]`, tells you: its own `_updatedDiff` holds just the fields that changed, with their new values.
 
 This is the newest history entry of an event produced when a train became twelve minutes late:
 
@@ -246,4 +247,5 @@ New fields and new event types are added over time. Write your reader to ignore 
 - **Do not treat `originDelayed` as "is late".** It is `true` only for a delay of unknown length.
 - **Parse reasons twice over if you read them from the GraphQL API.** There, `liveLegData.additionalData.trip` is itself a string containing JSON, and the reason inside it is another. In events, only the reason is a string.
 - **A cancellation can concern one end of the leg.** `originCancelled` means the service will not call where the passenger boards. `destinationCancelled` means it will not call where they get off.
+- **A cancellation is the last news of a leg.** When a leg is cancelled, Journey Alerts switches the journey's notifications off from that leg onwards. No events at set points follow for it or for the legs after it, further changes are not reported, and `trigger.notification` reads `false`. A reason published at the same moment still arrives. If the service is later reinstated, no event says so. Tell your user at once, and do not wait for a later event to confirm it.
 - **Send each event's news once.** An event can arrive twice. Keep the `id` of each event you have handled.

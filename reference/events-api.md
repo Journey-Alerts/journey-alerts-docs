@@ -1132,7 +1132,9 @@ Each is about one leg, and carries its updated status.
 | `legdepart_realtime_cancellation` | Before departure: the leg's service is cancelled |
 | `legupdate_realtime` | A change to a leg that is under way |
 | `legupdate_realtime_cancellation` | The service is cancelled part-way |
-| `realtime_update` | Any other change in live information |
+| `realtime_update` | A cancellation, or the reason for one, on a leg that is not yet the next one to leave: its departure is more than two hours away, or it is a later leg of the journey |
+
+A cancellation is the last news of a leg: once one is reported, no further events follow for that leg or for the legs after it. See [Things to get right](../guides/building-notifications.md#things-to-get-right).
 
 To find what changed, read the first entry of `_updatedDiff`: its inner `_updatedDiff` holds the fields that changed, and `_triggerReason` says what was noticed.
 

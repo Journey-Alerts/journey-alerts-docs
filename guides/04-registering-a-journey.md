@@ -122,6 +122,13 @@ The one entry in `schedule`:
 | `legReference` | The leg's `trip.gtfsId` again | `rail:W33945_P_2026-05-18_2026-12-11` | Always give it when you know the service |
 | `routeId` | The leg's `route.gtfsId` | `rail:452230` | Always give it when you know the service |
 
+`tripId` and `legReference` carry the same value and do different jobs, so send both:
+
+| | What it does | If you leave it out |
+|---|---|---|
+| `tripId` | Decides which service is followed | Journey Alerts looks for the service by its stops and time instead ([step 3](03-finding-a-journey.md#if-you-register-without-the-planners-ids)) |
+| `legReference` | Labels the leg. It comes back as `legReference` in the leg's status and in every event about it, and Journey Alerts' messaging looks legs up by it | The same service is still followed, at the same times. `legReference` is `null` in the status and in events. On a messaging platform, the messaging may not recognise a leg that has none |
+
 Around the `service` list, the `journey` itself has:
 
 | Field of `journey` | Where the value comes from | Value in this example |
@@ -419,7 +426,41 @@ query ($id: ID!) {
 
 If either check fails, remove the journey ([step 6](06-managing-journeys.md#remove-a-journey)), confirm the service with the planner, and register it again with the planner's ids. Do not tell your user that they will be kept informed until both checks pass.
 
-For a journey registered a long time ahead, it is worth checking again on the day, once the lookup two hours before departure has happened.
+These checks tell you that the right service was found when you registered. They do not tell you that the timetable has changed since. For that, see the next section.
+
+### A journey registered well ahead
+
+A journey can be registered as far ahead as the timetable reaches, and the timetable can change before the day of travel. This is what Journey Alerts does about it. It is the same however the journey was registered: with all of the planner's ids, with some of them, or with none.
+
+About two hours before the journey's first departure, every leg is looked up again in the timetable as it then stands. The lookup is by the leg's two stops and the scheduled departure time it was registered with. The ids you sent when you registered are not used for it.
+
+| By the day of travel | What the lookup finds | What happens to the leg |
+|----------------------|-----------------------|-------------------------|
+| Nothing has changed | The same service | Nothing |
+| The timetable has been reissued. The service has a new id, and still leaves at the same time | The service, under its new id | The leg moves to it, and `tripId` in its status changes. You do nothing |
+| The service has been retimed, even by a minute, or withdrawn | No service at the registered time | The leg is left as it was registered. It is **not** moved to the retimed service. Its events at set points still arrive, at the old times, but no live information reaches it |
+
+In the last case there is no error and no event to say so, and `journeyStatus` still shows the old service and the old time, so the checks above still pass.
+
+The lookup happens once. It is skipped if the journey's notifications are switched off at that moment, and for a journey registered less than two hours before its first departure.
+
+**An example.** On 10 September you sell a ticket for the 09:06 from Coventry to Birmingham New Street on 3 December. You confirm the service with the planner and register it with the planner's `legId`, `tripId`, `legReference` and `routeId`. In November the timetable is reissued, and the train now leaves at 09:14.
+
+```mermaid
+flowchart TB
+    S[10 September: registered as the 09:06,<br/>with the planner's ids] --> R[November: the timetable is reissued.<br/>The train now leaves at 09:14]
+    R --> L[3 December, about 07:06: the leg is looked up.<br/>No service leaves Coventry for<br/>Birmingham New Street at 09:06]
+    L --> X[The leg stays as the 09:06.<br/>Events arrive for a 09:06 departure,<br/>with no delay and no platform.<br/>The 09:14 is not followed]
+```
+
+You do not still follow that train. To follow the 09:14 you have to plan again and register again.
+
+**What to do.** For every journey registered more than a few days ahead, confirm the service with the planner again shortly before travel, in the same way as when you registered it ([Confirm the service with the planner](03-finding-a-journey.md#confirm-the-service-with-the-planner)). It is one planner request for each leg. The nearer to travel you check, the more changes you catch: the day before is a reasonable minimum.
+
+| The planner | Do this |
+|-------------|---------|
+| Still has a service between the leg's stops at the registered time | Nothing. If its id has changed, the lookup two hours before departure moves the leg to it |
+| Has no service at that time | Find the service your user will now take, remove the journey, and register the new one ([Changing a one-off journey](06-managing-journeys.md#changing-a-one-off-journey)). Tell your user that the time has changed |
 
 ### Registering the same journey twice
 

@@ -251,6 +251,8 @@ sequenceDiagram
 
 When a booking is cancelled or refunded, do step 1 only.
 
+Do the same when a service you registered has since been retimed. Journey Alerts does not move the journey to the new time for you ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead)).
+
 Remove the old journey before you register the new one. If the new registration then fails, your user has no journey for a moment, which is better than having two.
 
 ## Remove a journey
