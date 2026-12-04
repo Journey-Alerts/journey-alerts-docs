@@ -125,7 +125,8 @@ To build the notification:
 1. Identify the journey to the user by its own time of day, `detail.trigger.regularityTime`, and its origin and destination, `detail.trigger.origin.name` and `detail.trigger.destination.name`. These are the journey as the user set it up, not a particular service.
 2. Sort the inner lists of `monitoredJourneys` by the `originDeparture` of their first status. In an update they are not in order of time.
 3. For each inner list, describe the service the user boards: the first status whose `trigger.travelMode` is not `WALK`. Use its scheduled departure to name it, and its `originCancelled`, `originDelayed`, `originDepartureVariation` and `originEstimatedDepartureTime` to say how it is running. Treat the whole list as cancelled when any of its services is cancelled, because the user can no longer complete the journey that way.
-4. For an update, keep only the inner lists that hold a status whose `journeyId` is the `journeyId` of an entry in `monitoredTriggerReasons`.
+4. Give the reason for a delay or a cancellation when there is one, from `liveLegData.additionalData.trip`. A reason for a delay can be published before any new time: the service still reads as on time, so say that it may be delayed.
+5. For an update, keep only the inner lists that hold a status whose `journeyId` is the `journeyId` of an entry in `monitoredTriggerReasons`. Two ways of making the journey can begin with the same service, and then both are named: report that service once.
 
 These events cover the time before the journey only: none is produced after the journey's time. To inform the user while they travel, register the service they choose as a one-off journey ([Step 4: Register a journey](04-registering-a-journey.md)).
 
@@ -181,9 +182,18 @@ function regularNotificationFor(event, timeZone) {
     const first = services[0] ?? legs[0];
     const service = `the ${clock(first.originDepartureTime, timeZone)}`;
     const changes = services.length > 1 ? ` (${services.length - 1} change${services.length > 2 ? "s" : ""})` : "";
-    if (services.some((leg) => leg.originCancelled || leg.destinationCancelled)) return `${service} is cancelled`;
-    if (first.originDelayed) return `${service} is delayed, with no new time yet`;
-    if (first.originDepartureVariation > 0) return `${service} is expected at ${clock(first.originEstimatedDepartureTime, timeZone)}, ${first.originDepartureVariation} minutes late`;
+    const cancelled = services.find((leg) => leg.originCancelled || leg.destinationCancelled);
+    const because = (leg, name) => {
+      const reason = reasonText(leg.liveLegData?.additionalData?.trip?.[name]);
+      return reason ? ` (${reason})` : "";
+    };
+    if (cancelled) return `${service} is cancelled${because(cancelled, "cancel_reason")}`;
+    if (first.originDelayed) return `${service} is delayed, with no new time yet${because(first, "delay_reason")}`;
+    if (first.originDepartureVariation > 0) {
+      return `${service} is expected at ${clock(first.originEstimatedDepartureTime, timeZone)}, ${first.originDepartureVariation} minutes late${because(first, "delay_reason")}`;
+    }
+    // A reason can be published before any new time is given.
+    if (because(first, "delay_reason")) return `${service} may be delayed${because(first, "delay_reason")}`;
     return `${service} is on time${changes}`;
   };
   const inOrder = [...monitoredJourneys].sort((a, b) => a[0].originDeparture - b[0].originDeparture);
@@ -193,10 +203,12 @@ function regularNotificationFor(event, timeZone) {
     return `Your ${journey}: ${inOrder.map(describe).join("; ")}.`;
   }
 
-  // An update carries every monitored service. Report only those that changed.
+  // An update carries every monitored service. Report only those that changed. Two ways
+  // of making the journey can begin with the same service: say it once.
   const changedIds = new Set(monitoredTriggerReasons.map((reason) => reason.journeyId));
   const changed = inOrder.filter((legs) => legs.some((leg) => changedIds.has(leg.journeyId)));
-  return changed.length ? `Update for your ${journey}: ${changed.map(describe).join("; ")}.` : null;
+  const phrases = [...new Set(changed.map(describe))];
+  return phrases.length ? `Update for your ${journey}: ${phrases.join("; ")}.` : null;
 }
 
 export function notificationFor(event, timeZone = "Europe/London") {
