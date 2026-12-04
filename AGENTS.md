@@ -37,7 +37,7 @@ Hostnames are in the [root README](README.md#endpoints). There is no SDK and no 
 | [`examples/register-and-follow.mjs`](examples/register-and-follow.mjs) | The shortest complete integration, in one file | Copying the core sequence |
 | [`examples/events.mjs`](examples/events.mjs) | An Events API client that stays connected | Implementing event delivery |
 | [`examples/notifications.mjs`](examples/notifications.mjs) | Turns an event into a sentence for a passenger | Implementing notifications |
-| [`examples/events/`](examples/events) | Sample events from two real journeys | Testing event handling offline |
+| [`examples/events/`](examples/events) | Sample events: two one-off journeys and one day of a regular journey | Testing event handling offline |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How the documentation is structured and written | Editing this repository |
 
 Every page starts with a summary and an **On this page** list of its sections, so a page can be scanned before it is read.
@@ -72,8 +72,9 @@ These are the rules that most often decide whether an integration registers and 
 11. **`customData` changes form.** On the GraphQL API it is a string containing a JSON object whose values are strings; in events it is an object. See [`customData`](reference/graphql-types.md#customdata).
 12. **Events are delivered at least once, and are not replayed.** Ignore an event whose `id` you have handled. After a disconnection, read `journeyStatus` and replay its history (`_updatedDiff`). See [Catch up on missed events](guides/05-following-a-journey.md#catch-up-on-missed-events).
 13. **A cancellation ends a leg's events; a withdrawn service does not.** After a cancellation event, no further events arrive for that leg or later legs. A service retimed or withdrawn from the timetable before the day produces no event at all, and its set-point events continue at the old times. Detecting a retimed service, and registering its replacement, is your system's job. See [A journey registered well ahead](guides/04-registering-a-journey.md#a-journey-registered-well-ahead).
-14. **Ignore what you do not recognise.** New event types, fields and enumeration values are added over time.
-15. **Keep the key on a server.** Read it from an environment variable or a secrets store. Never place it in a browser, a mobile app, a log or source control.
+14. **A regular journey's status is that of the services monitored for it each day.** `journeyhealthcheck` lists them in `detail.monitoredJourneys`, each with its live status, and `journeyhealthcheck_update` carries them again when one is cancelled or delayed, with what changed in `detail.monitoredTriggerReasons`. `journeyStatus`, given the regular journey's leg id, returns the same statuses as one list. The identifiers inside `monitoredJourneys` are not leg ids: only `journeyStatus` accepts them, with `userId`. See [Events for regular journeys](reference/events-api.md#events-for-regular-journeys) and [Status of a regular journey](reference/graphql-api.md#status-of-a-regular-journey).
+15. **Ignore what you do not recognise.** New event types, fields and enumeration values are added over time.
+16. **Keep the key on a server.** Read it from an environment variable or a secrets store. Never place it in a browser, a mobile app, a log or source control.
 
 ## Run the examples
 
@@ -90,7 +91,7 @@ In the ticket desk, the functions to copy are, in `server.mjs`: `graphql` (reque
 
 ## Test without registering a journey
 
-- **Notification text:** run `notifications.mjs` against the files in [`examples/events/`](examples/events). They are real events with their identifiers replaced, in exactly the form the Events API delivers. The expected output is in [Run the example](guides/building-notifications.md#run-the-example).
+- **Notification text:** run `notifications.mjs` against the files in [`examples/events/`](examples/events). They are in exactly the form the Events API delivers, and cover a delayed journey, a cancelled journey and one day of a regular journey. The expected output is in [Run the example](guides/building-notifications.md#run-the-example).
 - **Event handling:** feed the same files to your own handler. Each entry is what you get by parsing the `event` member of a `data` message.
 - **Requests:** validate operations against the schema by introspection, or against the GraphQL examples in the reference, which are checked against the schema.
 

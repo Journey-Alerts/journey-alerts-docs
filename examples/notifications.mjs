@@ -2,6 +2,7 @@
 //
 //   node notifications.mjs                               # the delayed sample journey
 //   node notifications.mjs events/cancelled-journey.json
+//   node notifications.mjs events/regular-journey.json
 //
 // Needs Node.js 22 or later. `notificationFor` is the part to copy into your own code.
 // It takes an event as the Events API delivers it and returns the text to send, or
@@ -28,11 +29,57 @@ function reasonText(value) {
 /** "2026-12-03T09:06:00+00:00" becomes "09:06", in the passenger's time zone. */
 const clock = (isoTime, timeZone) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(isoTime));
 
+/**
+ * A regular journey's events (journeyhealthcheck, journeyhealthcheck_update) are about
+ * that day's journey as a whole. detail.monitoredJourneys lists the services monitored
+ * for it: each inner list is one way of making the journey, as the status of each leg.
+ */
+function regularNotificationFor(event, timeZone) {
+  const { trigger, monitoredJourneys = [], monitoredTriggerReasons = [] } = event.detail;
+  const journey = `${trigger.regularityTime} journey from ${trigger.origin.name} to ${trigger.destination.name}`;
+
+  // One phrase for one way of making the journey: the service the user boards, and its state.
+  const describe = (legs) => {
+    const services = legs.filter((leg) => leg.trigger?.travelMode !== "WALK");
+    const first = services[0] ?? legs[0];
+    const service = `the ${clock(first.originDepartureTime, timeZone)}`;
+    const changes = services.length > 1 ? ` (${services.length - 1} change${services.length > 2 ? "s" : ""})` : "";
+    const cancelled = services.find((leg) => leg.originCancelled || leg.destinationCancelled);
+    const because = (leg, name) => {
+      const reason = reasonText(leg.liveLegData?.additionalData?.trip?.[name]);
+      return reason ? ` (${reason})` : "";
+    };
+    if (cancelled) return `${service} is cancelled${because(cancelled, "cancel_reason")}`;
+    if (first.originDelayed) return `${service} is delayed, with no new time yet${because(first, "delay_reason")}`;
+    if (first.originDepartureVariation > 0) {
+      return `${service} is expected at ${clock(first.originEstimatedDepartureTime, timeZone)}, ${first.originDepartureVariation} minutes late${because(first, "delay_reason")}`;
+    }
+    // A reason can be published before any new time is given.
+    if (because(first, "delay_reason")) return `${service} may be delayed${because(first, "delay_reason")}`;
+    return `${service} is on time${changes}`;
+  };
+  const inOrder = [...monitoredJourneys].sort((a, b) => a[0].originDeparture - b[0].originDeparture);
+
+  if (event["detail-type"] === "journeyhealthcheck") {
+    if (inOrder.length === 0) return null; // no service was found for today
+    return `Your ${journey}: ${inOrder.map(describe).join("; ")}.`;
+  }
+
+  // An update carries every monitored service. Report only those that changed. Two ways
+  // of making the journey can begin with the same service: say it once.
+  const changedIds = new Set(monitoredTriggerReasons.map((reason) => reason.journeyId));
+  const changed = inOrder.filter((legs) => legs.some((leg) => changedIds.has(leg.journeyId)));
+  const phrases = [...new Set(changed.map(describe))];
+  return phrases.length ? `Update for your ${journey}: ${phrases.join("; ")}.` : null;
+}
+
 export function notificationFor(event, timeZone = "Europe/London") {
   const type = event["detail-type"];
+  if (event.detail?.regularityDateTime) return regularNotificationFor(event, timeZone);
+
   const leg = event.detail;
   // Only events about one leg carry that leg's status. Events about a whole journey
-  // (journeycreate, journeyupdate) and a regular journey's events are skipped here.
+  // (journeycreate, journeyupdate) are skipped here.
   if (!leg?.origin || !leg?.destination || !leg.originDepartureTime) return null;
 
   const live = leg.liveLegData?.additionalData ?? {};

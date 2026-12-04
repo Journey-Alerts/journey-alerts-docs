@@ -70,6 +70,7 @@ The following table lists which value each operation takes, and what the operati
 | [`journey`](#journey) | A leg id | That leg |
 | [`journeyStatus`](#journeystatus) | A leg id | That leg |
 | [`journeyStatus`](#journeystatus) | A journey id, together with `userId` | Every leg of the journey |
+| [`journeyStatus`](#journeystatus) | For a regular journey: its leg id, its journey id with `userId`, or an identifier from its events with `userId` | The services monitored for the regular journey. See [Status of a regular journey](#status-of-a-regular-journey) |
 | [`userJourneys`](#userjourneys), optional `journeyId` | A journey id, or a leg id | Every leg of the journey |
 | [`updateRegularJourney`](#updateregularjourney) | A leg id | That leg |
 | [`updateJourneyNotification`](#updatejourneynotification) | The leg id of any leg of the journey | Every leg of the journey |
@@ -320,14 +321,14 @@ Response:
 journeyStatus(journeyId: ID!, userId: ID): [JourneyStatus]!
 ```
 
-Returns the live status of one leg of a journey, or of every leg.
+Returns the live status of one leg of a journey, or of every leg. For a regular journey, returns the live status of the services monitored for it.
 
 **Arguments**
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `journeyId` | `ID!` | A leg id, for the status of that leg: the whole value, with both parts, as returned when the journey was registered. Or a journey id (the part of a leg id before the `\|`), for the status of every leg of the journey |
-| `userId` | `ID` | The user the journey is for. Required with a journey id. Optional with a leg id, where, if given, it must be that leg's user |
+| `journeyId` | `ID!` | A leg id, for the status of that leg: the whole value, with both parts, as returned when the journey was registered. Or a journey id (the part of a leg id before the `\|`), for the status of every leg of the journey. For a regular journey, also the `journeyId` of a status in its events, or the start of one: see [Status of a regular journey](#status-of-a-regular-journey) below |
+| `userId` | `ID` | The user the journey is for. Required with a journey id, and with an identifier from a regular journey's events. Optional with a leg id, where, if given, it must be that leg's user |
 
 **Returns**: [`[JourneyStatus]!`](graphql-types.md#journeystatus).
 
@@ -338,15 +339,38 @@ What the query returns depends on the arguments given:
 | A leg id | Not given, or the leg's user | The status of that leg |
 | A journey id | The journey's user | The status of every leg of the journey, in travelling order |
 | A journey id | Not given | Nothing: the request is refused with `BAD_REQUEST` |
+| A regular journey's leg id | Not given, or the journey's user | The status of every service monitored for the regular journey |
+| A regular journey's journey id | The journey's user | The status of every service monitored for the regular journey |
+| The `journeyId` of a status in a regular journey's events, or the start of one | The journey's user | The statuses whose `journeyId` begins with the value given |
+| The `journeyId` of a status in a regular journey's events, or the start of one | Not given | Nothing: the request is refused with `BAD_REQUEST` |
 
 A journey that has been removed with [`deleteJourney`](#deletejourney) can still be read with a leg id, but not with its journey id.
+
+#### Status of a regular journey
+
+A regular journey has no status of its own. Its status is that of the services Journey Alerts monitors for it on each day it is made: the statuses that its events carry in `monitoredJourneys` ([Events for regular journeys](events-api.md#events-for-regular-journeys)). `journeyStatus` returns the same statuses, as they now stand.
+
+The `journeyId` of each of those statuses has four parts joined by `\|`: `jhc-` followed by the regular journey's journey id, the date as `YYYYMMDD`, a reference shared by the legs of one way of making the journey, and the service's id. Give the whole value for one status, or its start for several:
+
+| `journeyId` given, with `userId` | Returns |
+|----------------------------------|---------|
+| `jhc-{journey id}` | Every monitored service of the regular journey. The same as giving the regular journey's own leg id or journey id |
+| `jhc-{journey id}\|{date}` | The services monitored on that date |
+| `jhc-{journey id}\|{date}\|{reference}` | One way of making the journey: the status of each of its legs |
+| The whole `journeyId` of a status | That status |
+
+- The statuses are returned as one list, not grouped. To group them into ways of making the journey, use the third part of each `journeyId`. Within a group, `trigger.legIndex` gives the order of the legs. The list is in no particular order otherwise.
+- The statuses are kept for about a day after the services are chosen, so a journey made every day can have the statuses of the day before as well as today's. The second part of each `journeyId` is the date: ask for one date to receive only that day's.
+- The answer is an empty list until the services for the day have been chosen, which happens when `journeyhealthcheck` is produced, and when no service was found. It is always an empty list in the test environment, where journeys are not monitored.
+- In these statuses, `trigger.customData` holds the journey planner's details of the service. It is a string containing JSON, as everywhere in the GraphQL API, but not every value in it is a string.
+- These identifiers are accepted by `journeyStatus` only. To read or manage the regular journey, use its leg id.
 
 **Errors**
 
 | `errorType` | When |
 |-------------|------|
-| `NOT_FOUND` | There is no such leg or journey among those registered with your API keys, or `userId` is not its user |
-| `BAD_REQUEST` | A journey id was given without a `userId` |
+| `NOT_FOUND` | There is no such leg or journey among those registered with your API keys, or `userId` is not its user. For an identifier from a regular journey's events: the regular journey it names is not one of yours, or is not that user's |
+| `BAD_REQUEST` | A journey id, or an identifier from a regular journey's events, was given without a `userId` |
 
 **Example**: the status of one leg, by its leg id.
 
@@ -556,6 +580,82 @@ Response:
       }
     ]
   }
+}
+```
+
+**Example**: the services monitored for a regular journey, by its leg id.
+
+Request:
+
+```graphql
+query ($id: ID!) {
+  journeyStatus(journeyId: $id) {
+    journeyId
+    originDepartureTime
+    originEstimatedDepartureTime
+    originDepartureVariation
+    originCancelled
+    trigger { legIndex travelMode }
+  }
+}
+```
+
+Variables:
+
+```json
+{ "id": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444" }
+```
+
+Response, for the regular journey in [Events for regular journeys](events-api.md#events-for-regular-journeys), after the 08:06 has been cancelled at Coventry:
+
+```json
+{
+  "data": {
+    "journeyStatus": [
+      {
+        "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+        "originDepartureTime": "2026-12-07T08:06:00.000Z",
+        "originEstimatedDepartureTime": "2026-12-07T08:06:00.000Z",
+        "originDepartureVariation": 0.0,
+        "originCancelled": true,
+        "trigger": {
+          "legIndex": 0,
+          "travelMode": "RAIL"
+        }
+      },
+      {
+        "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+        "originDepartureTime": "2026-12-07T08:12:00.000Z",
+        "originEstimatedDepartureTime": "2026-12-07T08:12:00.000Z",
+        "originDepartureVariation": 0.0,
+        "originCancelled": false,
+        "trigger": {
+          "legIndex": 0,
+          "travelMode": "RAIL"
+        }
+      },
+      {
+        "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+        "originDepartureTime": "2026-12-07T08:26:00.000Z",
+        "originEstimatedDepartureTime": "2026-12-07T08:26:00.000Z",
+        "originDepartureVariation": 0.0,
+        "originCancelled": false,
+        "trigger": {
+          "legIndex": 0,
+          "travelMode": "RAIL"
+        }
+      }
+    ]
+  }
+}
+```
+
+To read one of them again later, give its `journeyId` and the user:
+
+```json
+{
+  "id": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+  "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
 }
 ```
 
@@ -778,7 +878,7 @@ Registers a regular journey: a journey that the user makes at the same time on c
 
 **Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered, because no user could be found or created for `userChannelId`.
 
-On each of the chosen days, Journey Alerts produces an event ahead of the journey's time and, if the services around that time are disrupted, further events that carry the live status of those services. See [Events for regular journeys](events-api.md#events-for-regular-journeys). If you use Journey Alerts' messaging, Journey Alerts also messages the user.
+On each of the chosen days, ahead of the journey's time, Journey Alerts chooses the services the user could take and produces an event that lists them with their live status. If one of those services is then cancelled or delayed, it produces further events that carry the live status of all of them and say what changed. See [Events for regular journeys](events-api.md#events-for-regular-journeys). If the journey is on a messaging platform, Journey Alerts also messages the user.
 
 **Errors**
 
