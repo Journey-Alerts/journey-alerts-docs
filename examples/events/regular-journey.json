@@ -1,0 +1,1252 @@
+[
+  {
+    "id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+    "source": "com.journey-alerts.journeyhealthcheck.trigger",
+    "detail-type": "journeyhealthcheck",
+    "time": "2026-12-07T06:06:02Z",
+    "detail": {
+      "trigger": {
+        "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "journeyId": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444",
+        "platform": "crm",
+        "channelId": "YOUR_CHANNEL_ID",
+        "active": true,
+        "optedOut": false,
+        "notification": true,
+        "isReturn": false,
+        "isOutbound": true,
+        "region": "GB",
+        "originKey": "GB|GTFS|RAIL:COVNTRY",
+        "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+        "schedule": {
+          "time": "08:05",
+          "departAtTime": true,
+          "monitoringWindow": 0,
+          "scheduledDepartureDateTime": "2026-12-07T08:05:00+00:00"
+        },
+        "origin": {
+          "name": "Coventry",
+          "stopCode": "rail:COVNTRY",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "destination": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "travelMode": "RAIL",
+        "legIndex": 0,
+        "isFinalLeg": true,
+        "dateCreated": 1796292000,
+        "lastModified": 1796292000,
+        "customData": {
+          "apiKeyId": "AbCdEfGhIjKl",
+          "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01"
+        },
+        "regularity": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "regularityDays": "mon_tue_wed_thu_fri_08",
+        "regularityTime": "08:05",
+        "outboundTime|journeyId": "08:05|44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444"
+      },
+      "regularityDateTime": 1796630700,
+      "monitoredJourneys": [
+        [
+          {
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "active": true,
+            "isHealthCheck": true,
+            "healthCheckSource": "pipeline",
+            "region": "GB",
+            "tripId": "GB|rail:W34105_P_2026-05-18_2026-12-11",
+            "routeId": "GB|rail:452374",
+            "legReference": "GB|rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+            "itineraryReference": "",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "originDeparture": 1796630760,
+            "originDepartureTime": "2026-12-07T08:06:00.000Z",
+            "originEstimatedDepartureTime": "2026-12-07T08:06:00.000Z",
+            "originDepartureVariation": 0,
+            "originDelayed": false,
+            "originCancelled": false,
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "destinationArrival": 1796632020,
+            "destinationArrivalTime": "2026-12-07T08:27:00.000Z",
+            "destinationEstimatedArrivalTime": "2026-12-07T08:27:00.000Z",
+            "destinationArrivalVariation": 0,
+            "destinationDelayed": false,
+            "destinationCancelled": false,
+            "realtimeDepartureDate": "2026-12-07T08:06:00.000Z",
+            "realtimeDepartureDateTime": 1796630760,
+            "realtimeArrivalDate": "2026-12-07T08:27:00.000Z",
+            "realtimeArrivalDateTime": 1796632020,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "trigger": {
+              "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+              "platform": "crm",
+              "channelId": "YOUR_CHANNEL_ID",
+              "active": true,
+              "optedOut": false,
+              "notification": true,
+              "isReturn": false,
+              "isOutbound": true,
+              "region": "GB",
+              "originKey": "GB|GTFS|RAIL:COVNTRY",
+              "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+              "schedule": {
+                "departAtTime": true,
+                "scheduledDepartureDateTime": "2026-12-07T08:06:00.000Z",
+                "time": "08:06"
+              },
+              "origin": {
+                "name": "Coventry",
+                "stopCode": "rail:COVNTRY",
+                "stopCodeType": "GTFS",
+                "crsCode": "COV"
+              },
+              "destination": {
+                "name": "Birmingham New Street",
+                "stopCode": "rail:BHAMNWS",
+                "stopCodeType": "GTFS",
+                "crsCode": "BHM"
+              },
+              "originCrs": "COV",
+              "destinationCrs": "BHM",
+              "travelMode": "RAIL",
+              "legIndex": 0,
+              "isFinalLeg": true,
+              "finalLeg": true,
+              "dateCreated": 1796623562,
+              "lastModified": 1796623562,
+              "customData": {
+                "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+                "tripId": "rail:W34105_P_2026-05-18_2026-12-11",
+                "routeId": "rail:452374",
+                "tripHeadsign": "Birmingham New Street",
+                "tripRouteShortName": "W34105",
+                "routeShortName": "W34105",
+                "routeLongName": "London Euston - Birmingham New Street",
+                "agencyName": "Avanti West Coast",
+                "agencyTimezone": "Europe/London",
+                "distance": 27625.18,
+                "stoptimesForDate": [
+                  {
+                    "stopPosition": 1,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 25800,
+                    "scheduledDeparture": 25800,
+                    "realtimeArrival": 25800,
+                    "realtimeDeparture": 25800,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "London Euston",
+                      "code": "EUS",
+                      "gtfsId": "rail:EUSTON",
+                      "lat": 51.52846,
+                      "lon": -0.13496,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 2,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 29040,
+                    "scheduledDeparture": 29160,
+                    "realtimeArrival": 29040,
+                    "realtimeDeparture": 29160,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Coventry",
+                      "code": "COV",
+                      "gtfsId": "rail:COVNTRY",
+                      "lat": 52.40081,
+                      "lon": -1.51346,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 4,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 30420,
+                    "scheduledDeparture": 30420,
+                    "realtimeArrival": 30420,
+                    "realtimeDeparture": 30420,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Birmingham New Street",
+                      "code": "BHM",
+                      "gtfsId": "rail:BHAMNWS",
+                      "lat": 52.47782,
+                      "lon": -1.90021,
+                      "platformCode": null
+                    }
+                  }
+                ]
+              },
+              "scheduledDepartureDateTime": 1796630760,
+              "scheduledDepartureDate": "2026-12-07",
+              "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+              "_expiry": 1796632020
+            },
+            "_updated": 1796623562,
+            "_updatedDiff": [],
+            "_expiry": 1796709962
+          }
+        ],
+        [
+          {
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "active": true,
+            "isHealthCheck": true,
+            "healthCheckSource": "pipeline",
+            "region": "GB",
+            "tripId": "GB|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "routeId": "GB|rail:153913",
+            "legReference": "GB|rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
+            "itineraryReference": "",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "originDeparture": 1796631120,
+            "originDepartureTime": "2026-12-07T08:12:00.000Z",
+            "originEstimatedDepartureTime": "2026-12-07T08:12:00.000Z",
+            "originDepartureVariation": 0,
+            "originDelayed": false,
+            "originCancelled": false,
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "destinationArrival": 1796633040,
+            "destinationArrivalTime": "2026-12-07T08:44:00.000Z",
+            "destinationEstimatedArrivalTime": "2026-12-07T08:44:00.000Z",
+            "destinationArrivalVariation": 0,
+            "destinationDelayed": false,
+            "destinationCancelled": false,
+            "realtimeDepartureDate": "2026-12-07T08:12:00.000Z",
+            "realtimeDepartureDateTime": 1796631120,
+            "realtimeArrivalDate": "2026-12-07T08:44:00.000Z",
+            "realtimeArrivalDateTime": 1796633040,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "trigger": {
+              "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+              "platform": "crm",
+              "channelId": "YOUR_CHANNEL_ID",
+              "active": true,
+              "optedOut": false,
+              "notification": true,
+              "isReturn": false,
+              "isOutbound": true,
+              "region": "GB",
+              "originKey": "GB|GTFS|RAIL:COVNTRY",
+              "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+              "schedule": {
+                "departAtTime": true,
+                "scheduledDepartureDateTime": "2026-12-07T08:12:00.000Z",
+                "time": "08:12"
+              },
+              "origin": {
+                "name": "Coventry",
+                "stopCode": "rail:COVNTRY",
+                "stopCodeType": "GTFS",
+                "crsCode": "COV"
+              },
+              "destination": {
+                "name": "Birmingham New Street",
+                "stopCode": "rail:BHAMNWS",
+                "stopCodeType": "GTFS",
+                "crsCode": "BHM"
+              },
+              "originCrs": "COV",
+              "destinationCrs": "BHM",
+              "travelMode": "RAIL",
+              "legIndex": 0,
+              "isFinalLeg": true,
+              "finalLeg": true,
+              "dateCreated": 1796623562,
+              "lastModified": 1796623562,
+              "customData": {
+                "legId": "rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
+                "tripId": "rail:Y80791-c_P_2026-11-28_2026-12-11",
+                "routeId": "rail:153913",
+                "tripHeadsign": "Birmingham New Street",
+                "tripRouteShortName": "Y80791",
+                "routeShortName": "Y80791",
+                "routeLongName": "London Euston - Birmingham New Street",
+                "agencyName": "West Midlands Trains",
+                "agencyTimezone": "Europe/London",
+                "distance": 29305.43,
+                "stoptimesForDate": [
+                  {
+                    "stopPosition": 1,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 22860,
+                    "scheduledDeparture": 22860,
+                    "realtimeArrival": 22860,
+                    "realtimeDeparture": 22860,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "London Euston",
+                      "code": "EUS",
+                      "gtfsId": "rail:EUSTON",
+                      "lat": 51.52846,
+                      "lon": -0.13496,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 10,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 29460,
+                    "scheduledDeparture": 29520,
+                    "realtimeArrival": 29460,
+                    "realtimeDeparture": 29520,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Coventry",
+                      "code": "COV",
+                      "gtfsId": "rail:COVNTRY",
+                      "lat": 52.40081,
+                      "lon": -1.51346,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 16,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 31440,
+                    "scheduledDeparture": 31440,
+                    "realtimeArrival": 31440,
+                    "realtimeDeparture": 31440,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Birmingham New Street",
+                      "code": "BHM",
+                      "gtfsId": "rail:BHAMNWS",
+                      "lat": 52.47782,
+                      "lon": -1.90021,
+                      "platformCode": null
+                    }
+                  }
+                ]
+              },
+              "scheduledDepartureDateTime": 1796631120,
+              "scheduledDepartureDate": "2026-12-07",
+              "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+              "_expiry": 1796633040
+            },
+            "_updated": 1796623562,
+            "_updatedDiff": [],
+            "_expiry": 1796709962
+          }
+        ],
+        [
+          {
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "active": true,
+            "isHealthCheck": true,
+            "healthCheckSource": "pipeline",
+            "region": "GB",
+            "tripId": "GB|rail:C01369_P_2026-05-18_2026-12-11",
+            "routeId": "GB|rail:445145",
+            "legReference": "GB|rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+            "itineraryReference": "",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "originDeparture": 1796631960,
+            "originDepartureTime": "2026-12-07T08:26:00.000Z",
+            "originEstimatedDepartureTime": "2026-12-07T08:26:00.000Z",
+            "originDepartureVariation": 0,
+            "originDelayed": false,
+            "originCancelled": false,
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "destinationArrival": 1796633280,
+            "destinationArrivalTime": "2026-12-07T08:48:00.000Z",
+            "destinationEstimatedArrivalTime": "2026-12-07T08:48:00.000Z",
+            "destinationArrivalVariation": 0,
+            "destinationDelayed": false,
+            "destinationCancelled": false,
+            "realtimeDepartureDate": "2026-12-07T08:26:00.000Z",
+            "realtimeDepartureDateTime": 1796631960,
+            "realtimeArrivalDate": "2026-12-07T08:48:00.000Z",
+            "realtimeArrivalDateTime": 1796633280,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "trigger": {
+              "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+              "platform": "crm",
+              "channelId": "YOUR_CHANNEL_ID",
+              "active": true,
+              "optedOut": false,
+              "notification": true,
+              "isReturn": false,
+              "isOutbound": true,
+              "region": "GB",
+              "originKey": "GB|GTFS|RAIL:COVNTRY",
+              "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+              "schedule": {
+                "departAtTime": true,
+                "scheduledDepartureDateTime": "2026-12-07T08:26:00.000Z",
+                "time": "08:26"
+              },
+              "origin": {
+                "name": "Coventry",
+                "stopCode": "rail:COVNTRY",
+                "stopCodeType": "GTFS",
+                "crsCode": "COV"
+              },
+              "destination": {
+                "name": "Birmingham New Street",
+                "stopCode": "rail:BHAMNWS",
+                "stopCodeType": "GTFS",
+                "crsCode": "BHM"
+              },
+              "originCrs": "COV",
+              "destinationCrs": "BHM",
+              "travelMode": "RAIL",
+              "legIndex": 0,
+              "isFinalLeg": true,
+              "finalLeg": true,
+              "dateCreated": 1796623562,
+              "lastModified": 1796623562,
+              "customData": {
+                "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+                "tripId": "rail:C01369_P_2026-05-18_2026-12-11",
+                "routeId": "rail:445145",
+                "tripHeadsign": "Glasgow Central",
+                "tripRouteShortName": "C01369",
+                "routeShortName": "C01369",
+                "routeLongName": "London Euston - Glasgow Central",
+                "agencyName": "Avanti West Coast",
+                "agencyTimezone": "Europe/London",
+                "distance": 27625.18,
+                "stoptimesForDate": [
+                  {
+                    "stopPosition": 1,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 26160,
+                    "scheduledDeparture": 26160,
+                    "realtimeArrival": 26160,
+                    "realtimeDeparture": 26160,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "London Euston",
+                      "code": "EUS",
+                      "gtfsId": "rail:EUSTON",
+                      "lat": 51.52846,
+                      "lon": -0.13496,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 5,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 30240,
+                    "scheduledDeparture": 30360,
+                    "realtimeArrival": 30240,
+                    "realtimeDeparture": 30360,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Coventry",
+                      "code": "COV",
+                      "gtfsId": "rail:COVNTRY",
+                      "lat": 52.40081,
+                      "lon": -1.51346,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 7,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 31680,
+                    "scheduledDeparture": 32820,
+                    "realtimeArrival": 31680,
+                    "realtimeDeparture": 32820,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Birmingham New Street",
+                      "code": "BHM",
+                      "gtfsId": "rail:BHAMNWS",
+                      "lat": 52.47782,
+                      "lon": -1.90021,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 17,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 47700,
+                    "scheduledDeparture": 47700,
+                    "realtimeArrival": 47700,
+                    "realtimeDeparture": 47700,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Glasgow Central",
+                      "code": "GLC",
+                      "gtfsId": "rail:GLGC",
+                      "lat": 55.8597,
+                      "lon": -4.25804,
+                      "platformCode": null
+                    }
+                  }
+                ]
+              },
+              "scheduledDepartureDateTime": 1796631960,
+              "scheduledDepartureDate": "2026-12-07",
+              "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+              "_expiry": 1796633280
+            },
+            "_updated": 1796623562,
+            "_updatedDiff": [],
+            "_expiry": 1796709962
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "id": "d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a",
+    "source": "com.journey-alerts.journeyhealthcheck.update",
+    "detail-type": "journeyhealthcheck_update",
+    "time": "2026-12-07T07:41:36Z",
+    "detail": {
+      "trigger": {
+        "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "journeyId": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444",
+        "platform": "crm",
+        "channelId": "YOUR_CHANNEL_ID",
+        "active": true,
+        "optedOut": false,
+        "notification": true,
+        "isReturn": false,
+        "isOutbound": true,
+        "region": "GB",
+        "originKey": "GB|GTFS|RAIL:COVNTRY",
+        "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+        "schedule": {
+          "time": "08:05",
+          "departAtTime": true,
+          "monitoringWindow": 0,
+          "scheduledDepartureDateTime": "2026-12-07T08:05:00+00:00"
+        },
+        "origin": {
+          "name": "Coventry",
+          "stopCode": "rail:COVNTRY",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "destination": {
+          "name": "Birmingham New Street",
+          "stopCode": "rail:BHAMNWS",
+          "stopCodeType": "GTFS",
+          "countryCode": "GB"
+        },
+        "travelMode": "RAIL",
+        "legIndex": 0,
+        "isFinalLeg": true,
+        "dateCreated": 1796292000,
+        "lastModified": 1796292000,
+        "customData": {
+          "apiKeyId": "AbCdEfGhIjKl",
+          "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01"
+        },
+        "regularity": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "regularityDays": "mon_tue_wed_thu_fri_08",
+        "regularityTime": "08:05",
+        "outboundTime|journeyId": "08:05|44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444"
+      },
+      "regularityDateTime": 1796630700,
+      "journeyStatuses": [],
+      "triggerReasons": [],
+      "monitoredJourneys": [
+        [
+          {
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "active": true,
+            "isHealthCheck": true,
+            "healthCheckSource": "pipeline",
+            "region": "GB",
+            "tripId": "GB|rail:W34105_P_2026-05-18_2026-12-11",
+            "routeId": "GB|rail:452374",
+            "legReference": "GB|rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+            "itineraryReference": "",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "originDeparture": 1796630760,
+            "originDepartureTime": "2026-12-07T08:06:00.000Z",
+            "originEstimatedDepartureTime": "2026-12-07T08:06:00.000Z",
+            "originDepartureVariation": 0,
+            "originDelayed": false,
+            "originCancelled": true,
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "destinationArrival": 1796632020,
+            "destinationArrivalTime": "2026-12-07T08:27:00.000Z",
+            "destinationEstimatedArrivalTime": "2026-12-07T08:27:00.000Z",
+            "destinationArrivalVariation": 0,
+            "destinationDelayed": false,
+            "destinationCancelled": false,
+            "realtimeDepartureDate": "2026-12-07T08:06:00.000Z",
+            "realtimeDepartureDateTime": 1796630760,
+            "realtimeArrivalDate": "2026-12-07T08:27:00.000Z",
+            "realtimeArrivalDateTime": 1796632020,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {
+                  "cancellation": "COVNTRY",
+                  "cancellation_v2": "{\"stopId\":\"COVNTRY\",\"prevStop\":\"EUSTON\",\"nextStop\":\"BHAMINT\"}"
+                },
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "trigger": {
+              "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+              "platform": "crm",
+              "channelId": "YOUR_CHANNEL_ID",
+              "active": true,
+              "optedOut": false,
+              "notification": true,
+              "isReturn": false,
+              "isOutbound": true,
+              "region": "GB",
+              "originKey": "GB|GTFS|RAIL:COVNTRY",
+              "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+              "schedule": {
+                "departAtTime": true,
+                "scheduledDepartureDateTime": "2026-12-07T08:06:00.000Z",
+                "time": "08:06"
+              },
+              "origin": {
+                "name": "Coventry",
+                "stopCode": "rail:COVNTRY",
+                "stopCodeType": "GTFS",
+                "crsCode": "COV"
+              },
+              "destination": {
+                "name": "Birmingham New Street",
+                "stopCode": "rail:BHAMNWS",
+                "stopCodeType": "GTFS",
+                "crsCode": "BHM"
+              },
+              "originCrs": "COV",
+              "destinationCrs": "BHM",
+              "travelMode": "RAIL",
+              "legIndex": 0,
+              "isFinalLeg": true,
+              "finalLeg": true,
+              "dateCreated": 1796623562,
+              "lastModified": 1796623562,
+              "customData": {
+                "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+                "tripId": "rail:W34105_P_2026-05-18_2026-12-11",
+                "routeId": "rail:452374",
+                "tripHeadsign": "Birmingham New Street",
+                "tripRouteShortName": "W34105",
+                "routeShortName": "W34105",
+                "routeLongName": "London Euston - Birmingham New Street",
+                "agencyName": "Avanti West Coast",
+                "agencyTimezone": "Europe/London",
+                "distance": 27625.18,
+                "stoptimesForDate": [
+                  {
+                    "stopPosition": 1,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 25800,
+                    "scheduledDeparture": 25800,
+                    "realtimeArrival": 25800,
+                    "realtimeDeparture": 25800,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "London Euston",
+                      "code": "EUS",
+                      "gtfsId": "rail:EUSTON",
+                      "lat": 51.52846,
+                      "lon": -0.13496,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 2,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 29040,
+                    "scheduledDeparture": 29160,
+                    "realtimeArrival": 29040,
+                    "realtimeDeparture": 29160,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Coventry",
+                      "code": "COV",
+                      "gtfsId": "rail:COVNTRY",
+                      "lat": 52.40081,
+                      "lon": -1.51346,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 4,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 30420,
+                    "scheduledDeparture": 30420,
+                    "realtimeArrival": 30420,
+                    "realtimeDeparture": 30420,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Birmingham New Street",
+                      "code": "BHM",
+                      "gtfsId": "rail:BHAMNWS",
+                      "lat": 52.47782,
+                      "lon": -1.90021,
+                      "platformCode": null
+                    }
+                  }
+                ]
+              },
+              "scheduledDepartureDateTime": 1796630760,
+              "scheduledDepartureDate": "2026-12-07",
+              "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+              "_expiry": 1796632020
+            },
+            "_updated": 1796629290,
+            "_updatedDiff": [
+              {
+                "eventType": "legdepart_realtime",
+                "timedEvent": false,
+                "_updated": 1796629290,
+                "_updatedDateTime": "2026-12-07T07:41:30+00:00",
+                "_createTriggerEvent": false,
+                "_triggerReason": "cancellation_v2 alert received",
+                "_triggerDecision": "Suppressed — health-check journeys ignore unrecognised/minor alert type cancellation_v2",
+                "_updatedDiff": {
+                  "liveLegData": {
+                    "additionalData": {
+                      "origin": {
+                        "cancellation_v2": "{\"stopId\":\"COVNTRY\",\"prevStop\":\"EUSTON\",\"nextStop\":\"BHAMINT\"}"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "eventType": "legdepart_realtime_cancellation",
+                "timedEvent": false,
+                "_updated": 1796629290,
+                "_updatedDateTime": "2026-12-07T07:41:30+00:00",
+                "_createTriggerEvent": true,
+                "_triggerReason": "Service has been cancelled",
+                "_triggerDecision": "Triggered — first cancellation alert received",
+                "_updatedDiff": {
+                  "liveLegData": {
+                    "additionalData": {
+                      "origin": {
+                        "cancellation": "COVNTRY"
+                      }
+                    }
+                  },
+                  "originCancelled": true
+                }
+              }
+            ],
+            "_expiry": 1796709962
+          }
+        ],
+        [
+          {
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "active": true,
+            "isHealthCheck": true,
+            "healthCheckSource": "pipeline",
+            "region": "GB",
+            "tripId": "GB|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "routeId": "GB|rail:153913",
+            "legReference": "GB|rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
+            "itineraryReference": "",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "originDeparture": 1796631120,
+            "originDepartureTime": "2026-12-07T08:12:00.000Z",
+            "originEstimatedDepartureTime": "2026-12-07T08:12:00.000Z",
+            "originDepartureVariation": 0,
+            "originDelayed": false,
+            "originCancelled": false,
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "destinationArrival": 1796633040,
+            "destinationArrivalTime": "2026-12-07T08:44:00.000Z",
+            "destinationEstimatedArrivalTime": "2026-12-07T08:44:00.000Z",
+            "destinationArrivalVariation": 0,
+            "destinationDelayed": false,
+            "destinationCancelled": false,
+            "realtimeDepartureDate": "2026-12-07T08:12:00.000Z",
+            "realtimeDepartureDateTime": 1796631120,
+            "realtimeArrivalDate": "2026-12-07T08:44:00.000Z",
+            "realtimeArrivalDateTime": 1796633040,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {
+                  "platform": "COVNTRY:2"
+                },
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "trigger": {
+              "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+              "platform": "crm",
+              "channelId": "YOUR_CHANNEL_ID",
+              "active": true,
+              "optedOut": false,
+              "notification": true,
+              "isReturn": false,
+              "isOutbound": true,
+              "region": "GB",
+              "originKey": "GB|GTFS|RAIL:COVNTRY",
+              "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+              "schedule": {
+                "departAtTime": true,
+                "scheduledDepartureDateTime": "2026-12-07T08:12:00.000Z",
+                "time": "08:12"
+              },
+              "origin": {
+                "name": "Coventry",
+                "stopCode": "rail:COVNTRY",
+                "stopCodeType": "GTFS",
+                "crsCode": "COV"
+              },
+              "destination": {
+                "name": "Birmingham New Street",
+                "stopCode": "rail:BHAMNWS",
+                "stopCodeType": "GTFS",
+                "crsCode": "BHM"
+              },
+              "originCrs": "COV",
+              "destinationCrs": "BHM",
+              "travelMode": "RAIL",
+              "legIndex": 0,
+              "isFinalLeg": true,
+              "finalLeg": true,
+              "dateCreated": 1796623562,
+              "lastModified": 1796623562,
+              "customData": {
+                "legId": "rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
+                "tripId": "rail:Y80791-c_P_2026-11-28_2026-12-11",
+                "routeId": "rail:153913",
+                "tripHeadsign": "Birmingham New Street",
+                "tripRouteShortName": "Y80791",
+                "routeShortName": "Y80791",
+                "routeLongName": "London Euston - Birmingham New Street",
+                "agencyName": "West Midlands Trains",
+                "agencyTimezone": "Europe/London",
+                "distance": 29305.43,
+                "stoptimesForDate": [
+                  {
+                    "stopPosition": 1,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 22860,
+                    "scheduledDeparture": 22860,
+                    "realtimeArrival": 22860,
+                    "realtimeDeparture": 22860,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "London Euston",
+                      "code": "EUS",
+                      "gtfsId": "rail:EUSTON",
+                      "lat": 51.52846,
+                      "lon": -0.13496,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 10,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 29460,
+                    "scheduledDeparture": 29520,
+                    "realtimeArrival": 29460,
+                    "realtimeDeparture": 29520,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Coventry",
+                      "code": "COV",
+                      "gtfsId": "rail:COVNTRY",
+                      "lat": 52.40081,
+                      "lon": -1.51346,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 16,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 31440,
+                    "scheduledDeparture": 31440,
+                    "realtimeArrival": 31440,
+                    "realtimeDeparture": 31440,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Birmingham New Street",
+                      "code": "BHM",
+                      "gtfsId": "rail:BHAMNWS",
+                      "lat": 52.47782,
+                      "lon": -1.90021,
+                      "platformCode": null
+                    }
+                  }
+                ]
+              },
+              "scheduledDepartureDateTime": 1796631120,
+              "scheduledDepartureDate": "2026-12-07",
+              "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+              "_expiry": 1796633040
+            },
+            "_updated": 1796628130,
+            "_updatedDiff": [
+              {
+                "eventType": "legdepart_realtime",
+                "timedEvent": false,
+                "_updated": 1796628130,
+                "_updatedDateTime": "2026-12-07T07:22:10+00:00",
+                "_createTriggerEvent": false,
+                "_triggerReason": "platform alert received",
+                "_triggerDecision": "Suppressed — health-check journeys ignore minor platform alerts",
+                "_updatedDiff": {
+                  "liveLegData": {
+                    "additionalData": {
+                      "origin": {
+                        "platform": "COVNTRY:2"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "_expiry": 1796709962
+          }
+        ],
+        [
+          {
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "active": true,
+            "isHealthCheck": true,
+            "healthCheckSource": "pipeline",
+            "region": "GB",
+            "tripId": "GB|rail:C01369_P_2026-05-18_2026-12-11",
+            "routeId": "GB|rail:445145",
+            "legReference": "GB|rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+            "itineraryReference": "",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "originDeparture": 1796631960,
+            "originDepartureTime": "2026-12-07T08:26:00.000Z",
+            "originEstimatedDepartureTime": "2026-12-07T08:26:00.000Z",
+            "originDepartureVariation": 0,
+            "originDelayed": false,
+            "originCancelled": false,
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "destinationArrival": 1796633280,
+            "destinationArrivalTime": "2026-12-07T08:48:00.000Z",
+            "destinationEstimatedArrivalTime": "2026-12-07T08:48:00.000Z",
+            "destinationArrivalVariation": 0,
+            "destinationDelayed": false,
+            "destinationCancelled": false,
+            "realtimeDepartureDate": "2026-12-07T08:26:00.000Z",
+            "realtimeDepartureDateTime": 1796631960,
+            "realtimeArrivalDate": "2026-12-07T08:48:00.000Z",
+            "realtimeArrivalDateTime": 1796633280,
+            "liveLegData": {
+              "additionalData": {
+                "origin": {},
+                "destination": {},
+                "trip": {}
+              }
+            },
+            "trigger": {
+              "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+              "platform": "crm",
+              "channelId": "YOUR_CHANNEL_ID",
+              "active": true,
+              "optedOut": false,
+              "notification": true,
+              "isReturn": false,
+              "isOutbound": true,
+              "region": "GB",
+              "originKey": "GB|GTFS|RAIL:COVNTRY",
+              "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+              "schedule": {
+                "departAtTime": true,
+                "scheduledDepartureDateTime": "2026-12-07T08:26:00.000Z",
+                "time": "08:26"
+              },
+              "origin": {
+                "name": "Coventry",
+                "stopCode": "rail:COVNTRY",
+                "stopCodeType": "GTFS",
+                "crsCode": "COV"
+              },
+              "destination": {
+                "name": "Birmingham New Street",
+                "stopCode": "rail:BHAMNWS",
+                "stopCodeType": "GTFS",
+                "crsCode": "BHM"
+              },
+              "originCrs": "COV",
+              "destinationCrs": "BHM",
+              "travelMode": "RAIL",
+              "legIndex": 0,
+              "isFinalLeg": true,
+              "finalLeg": true,
+              "dateCreated": 1796623562,
+              "lastModified": 1796623562,
+              "customData": {
+                "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+                "tripId": "rail:C01369_P_2026-05-18_2026-12-11",
+                "routeId": "rail:445145",
+                "tripHeadsign": "Glasgow Central",
+                "tripRouteShortName": "C01369",
+                "routeShortName": "C01369",
+                "routeLongName": "London Euston - Glasgow Central",
+                "agencyName": "Avanti West Coast",
+                "agencyTimezone": "Europe/London",
+                "distance": 27625.18,
+                "stoptimesForDate": [
+                  {
+                    "stopPosition": 1,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 26160,
+                    "scheduledDeparture": 26160,
+                    "realtimeArrival": 26160,
+                    "realtimeDeparture": 26160,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "London Euston",
+                      "code": "EUS",
+                      "gtfsId": "rail:EUSTON",
+                      "lat": 51.52846,
+                      "lon": -0.13496,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 5,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 30240,
+                    "scheduledDeparture": 30360,
+                    "realtimeArrival": 30240,
+                    "realtimeDeparture": 30360,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Coventry",
+                      "code": "COV",
+                      "gtfsId": "rail:COVNTRY",
+                      "lat": 52.40081,
+                      "lon": -1.51346,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 7,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 31680,
+                    "scheduledDeparture": 32820,
+                    "realtimeArrival": 31680,
+                    "realtimeDeparture": 32820,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Birmingham New Street",
+                      "code": "BHM",
+                      "gtfsId": "rail:BHAMNWS",
+                      "lat": 52.47782,
+                      "lon": -1.90021,
+                      "platformCode": null
+                    }
+                  },
+                  {
+                    "stopPosition": 17,
+                    "realtime": false,
+                    "realtimeState": "SCHEDULED",
+                    "scheduledArrival": 47700,
+                    "scheduledDeparture": 47700,
+                    "realtimeArrival": 47700,
+                    "realtimeDeparture": 47700,
+                    "arrivalDelay": 0,
+                    "departureDelay": 0,
+                    "stop": {
+                      "name": "Glasgow Central",
+                      "code": "GLC",
+                      "gtfsId": "rail:GLGC",
+                      "lat": 55.8597,
+                      "lon": -4.25804,
+                      "platformCode": null
+                    }
+                  }
+                ]
+              },
+              "scheduledDepartureDateTime": 1796631960,
+              "scheduledDepartureDate": "2026-12-07",
+              "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+              "_expiry": 1796633280
+            },
+            "_updated": 1796623562,
+            "_updatedDiff": [],
+            "_expiry": 1796709962
+          }
+        ]
+      ],
+      "monitoredTriggerReasons": [
+        {
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+          "nodeRef": "bbbbbbbb-1111-4222-8333-444444444444",
+          "tripId": "rail:W34105_P_2026-05-18_2026-12-11",
+          "eventType": "legdepart_realtime_cancellation",
+          "_triggerReason": "Service has been cancelled",
+          "_triggerDecision": "Triggered — first cancellation alert received",
+          "_updated": 1796629290,
+          "_updatedDateTime": "2026-12-07T07:41:30+00:00"
+        }
+      ]
+    }
+  }
+]

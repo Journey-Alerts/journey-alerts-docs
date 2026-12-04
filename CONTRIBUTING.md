@@ -175,7 +175,7 @@ Use these terms, and only these, for these things.
 
 - Use relative links between pages, and link to a section by its anchor.
 - Make the link text say where it goes: *see [Rate limits](reference/errors-and-limits.md#rate-limits)*, not *see [here](reference/errors-and-limits.md#rate-limits)*.
-- Link to external sites only for public standards and the journey planner's own documentation.
+- Link to external sites only for public standards, the journey planner's own documentation, and the Journey Alerts website, `www.journey-alerts.com`, where a page introduces the product.
 
 ## What must never appear
 

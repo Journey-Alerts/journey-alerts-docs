@@ -558,9 +558,9 @@ A journey registered with either kind of code is followed in the same way.
 
 ## Register a regular journey
 
-A regular journey is one the user makes on chosen days of the week at the same time, such as a commute. On each of those days, ahead of the journey's time, Journey Alerts produces an event about the upcoming journey. If the services the user could take are then disrupted, it produces further events that carry the live status of those services.
+A regular journey is one the user makes on chosen days of the week at the same time, such as a commute. On each of those days, ahead of the journey's time, Journey Alerts chooses the services the user could take and produces an event that lists them, each with its live status. If one of those services is then cancelled or delayed, it produces further events, which carry the live status of all of them and say what changed.
 
-As for a one-off journey, you decide what to do with those events. If you use Journey Alerts' messaging, the user is also messaged at the same points.
+As for a one-off journey, you decide what to do with those events. If you register the journey on a messaging platform, Journey Alerts also messages the user about that day's journey.
 
 Use the `createRegularJourney` mutation. Its first three arguments are the same as for `createJourney`.
 
@@ -667,21 +667,44 @@ As with a one-off journey, the result is one leg id for each leg. Keep them.
 
 ### Events produced by a regular journey
 
+A regular journey is followed through its events. On each chosen day, Journey Alerts chooses up to three ways of making the journey, monitors those services until the journey's time, and tells you about them in two types of event.
+
 ```mermaid
 flowchart LR
     R[Registered:<br/>weekdays at 08:05] --> C{Is today one of<br/>the chosen days?}
-    C -- yes --> H[Ahead of 08:05:<br/>a journeyhealthcheck event]
-    H --> X{Is a service around<br/>08:05 disrupted?}
-    X -- yes --> M[A journeyhealthcheck_update event,<br/>with the live status of<br/>the services around 08:05]
     C -- no --> W[Nothing today]
+    C -- yes --> H[Ahead of 08:05:<br/>journeyhealthcheck,<br/>with the services monitored today]
+    H --> X{Is one of them cancelled<br/>or delayed before 08:05?}
+    X -- yes --> M[journeyhealthcheck_update,<br/>with every service as it now<br/>stands, and what changed]
+    M --> X
+    X -- no --> N[Nothing more today]
 ```
 
 | Event | When | What it carries |
 |-------|------|-----------------|
-| `journeyhealthcheck` | Once on each chosen day, ahead of the journey's time. How far ahead depends on the region: typically between half an hour and two hours | The regular journey as you registered it, and the date and time of that day's journey |
-| `journeyhealthcheck_update` | After that, each time something significant changes for a service the user could take that day: a cancellation, a delay, a reason. Not after the journey's time has passed | The same, plus the live status of the services around that time, and what changed |
+| `journeyhealthcheck` | Once on each chosen day, ahead of the journey's time. How far ahead depends on the region: for example, two hours in `GB` and 30 minutes in `FR` | The regular journey as you registered it, the date and time of that day's journey, and `monitoredJourneys`: up to three ways of making the journey, the earliest expected to leave at or after its time, each with its live status |
+| `journeyhealthcheck_update` | After that, each time something significant changes for one of those services: a cancellation, a delay, a reason. Not after the journey's time has passed | The same, with every monitored service as it now stands, and `monitoredTriggerReasons`: what changed |
 
-Both are described, with complete examples, in [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys). [Step 5](05-following-a-journey.md#receive-events) shows how to receive events.
+For the journey registered above, the events of Monday 7 December 2026 could be these:
+
+| Time | Event | What `monitoredJourneys` shows |
+|------|-------|--------------------------------|
+| 06:06 | `journeyhealthcheck` | Three direct trains: the 08:06, the 08:12 and the 08:26, all on time |
+| 07:41 | `journeyhealthcheck_update` | The same three trains. The 08:06 is now cancelled at Coventry. `monitoredTriggerReasons` names the 08:06 and says that it was cancelled |
+
+Both events are shown in full in [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys).
+
+When you handle these events:
+
+- **Read `monitoredJourneys`.** It is a list of ways of making the journey. Each is a list of leg statuses in travelling order: one status for a direct service, and one for each leg, including walks, for a journey with changes. The statuses have the same fields as the status of a one-off journey's leg ([Interpret a status](05-following-a-journey.md#interpret-a-status)).
+- **Treat each event as the whole picture for that day.** Every event carries every monitored service. Replace what you hold for that journey and day with the newest event's `monitoredJourneys`.
+- **Use `monitoredTriggerReasons` to find what changed.** Each entry names the status that changed, by its `journeyId`.
+- **Expect the same services all day.** They are chosen once, for `journeyhealthcheck`. A cancelled service stays in the list, marked as cancelled.
+- **Allow for an empty list.** When no service is found, `monitoredJourneys` is an empty list and no update follows that day.
+- **Follow a regular journey through its events only.** `journeyStatus` returns an empty list for a regular journey, and these events are not sent again. The identifiers inside `monitoredJourneys` are for that day only. They are not leg ids, and `journeyStatus` does not accept them.
+- **Expect no events while the journey is paused.** A day on which notifications are off or paused produces neither event ([Pause a regular journey until a date](06-managing-journeys.md#pause-a-regular-journey-until-a-date)).
+
+[Events for regular journeys](../reference/events-api.md#events-for-regular-journeys) describes exactly when each event is produced, which changes produce an update, and every member of both events. [Step 5](05-following-a-journey.md#receive-events) shows how to receive events, and [Build notifications from events](building-notifications.md#notifications-for-a-regular-journey) how to turn these two into notifications.
 
 ## Check what you registered
 

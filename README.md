@@ -4,6 +4,7 @@ The Journey Alerts Client API lets your systems register journeys for your users
 
 **On this page**
 
+- [About Journey Alerts](#about-journey-alerts)
 - [Capabilities](#capabilities)
 - [How it works](#how-it-works)
 - [Documentation structure](#documentation-structure)
@@ -11,6 +12,27 @@ The Journey Alerts Client API lets your systems register journeys for your users
 - [Authentication](#authentication)
 - [For AI agents](#for-ai-agents)
 - [Support](#support)
+
+## About Journey Alerts
+
+Journey Alerts sends people automatic, real-time alerts about the journeys they make on public transport. A person tells Journey Alerts which journey they are making, and Journey Alerts follows it from before they set off until after they arrive, and tells them what they need to know at each point:
+
+- before they leave: whether their service is on time, and which platform or stop it leaves from
+- when something changes: a delay, a cancellation, a change of platform, and the reason where one is given
+- as they travel: when they are due to arrive, and their next connection
+
+The person does not have to keep checking a departure board or an app: the information reaches them when it matters. Journey Alerts covers many kinds of public transport, including trains, buses, trams and metro services, in a growing number of regions.
+
+There are two ways to bring this to your users:
+
+| Option | How your users are informed |
+|--------|-----------------------------|
+| Journey Alerts' messaging | Journey Alerts messages each user itself, on a messaging service that they already use, such as WhatsApp. There is no app to install. [www.journey-alerts.com](https://www.journey-alerts.com) shows the service in this form |
+| Your own systems, with this API | Your system registers each user's journey and receives its live information as events. You inform the user in your own app, on your own website or in your own messages |
+
+The two can be combined: with this API you can also register journeys for Journey Alerts to message about.
+
+**Journey Alerts is not a journey planner.** It follows a journey that has already been chosen. To help you choose one, the API includes a full journey planner, with live information: use it to find the stops and services your users travel on, so that you can register their journeys.
 
 ## Capabilities
 
@@ -20,7 +42,7 @@ With an API key you can:
 - register a journey for one of your users, once or as a regular journey on chosen days of the week
 - read a journey's live status
 - receive a journey's events as they happen
-- receive an event ahead of each day a regular journey is made
+- receive an event ahead of each day a regular journey is made, listing the services the user could take with their live status, and further events when one of those services is cancelled or delayed
 - pause, restart or stop a journey's notifications, and remove a journey
 
 What your system does with the events is for you to decide: show them in your own app, send your own messages, or both. Journey Alerts can also message your users for you, on a messaging channel that you provide. Messaging is optional: an events-only integration never contacts the user, and needs no phone number or other contact details. See [Events and messages](guides/02-key-concepts.md#events-and-messages).

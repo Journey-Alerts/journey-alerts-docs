@@ -148,7 +148,7 @@ A journey of one leg still has a leg id in two parts.
 | Description | One trip at one date and time | The same trip on chosen days of the week, such as a commute |
 | Registered with | `createJourney` | `createRegularJourney` |
 | Tied to | Particular services. You must know which service the user is taking: a ticket valid on any service cannot be registered as it stands ([step 3](03-finding-a-journey.md)) | An origin, a destination and a time of day |
-| What you receive | Events before, during and after that trip, each with the trip's live status | An event ahead of each day the journey is made, and further events if the services for that day are disrupted |
+| What you receive | Events before, during and after that trip, each with the trip's live status | An event ahead of each day the journey is made, listing the services the user could take that day with their live status, and further events if one of those services is cancelled or delayed |
 
 ## Region
 

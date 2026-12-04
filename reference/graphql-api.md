@@ -338,6 +338,8 @@ What the query returns depends on the arguments given:
 | A leg id | Not given, or the leg's user | The status of that leg |
 | A journey id | The journey's user | The status of every leg of the journey, in travelling order |
 | A journey id | Not given | Nothing: the request is refused with `BAD_REQUEST` |
+| A leg id or a journey id of a regular journey | As in the rows above | An empty list. The live status of a regular journey's services is given in its events. See [Events for regular journeys](events-api.md#events-for-regular-journeys) |
+| The `journeyId` of a status in a regular journey's events, or any part of it | Given or not | Nothing: the request is refused with `NOT_FOUND`. These identifiers are not leg ids |
 
 A journey that has been removed with [`deleteJourney`](#deletejourney) can still be read with a leg id, but not with its journey id.
 
@@ -778,7 +780,7 @@ Registers a regular journey: a journey that the user makes at the same time on c
 
 **Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered, because no user could be found or created for `userChannelId`.
 
-On each of the chosen days, Journey Alerts produces an event ahead of the journey's time and, if the services around that time are disrupted, further events that carry the live status of those services. See [Events for regular journeys](events-api.md#events-for-regular-journeys). If you use Journey Alerts' messaging, Journey Alerts also messages the user.
+On each of the chosen days, ahead of the journey's time, Journey Alerts chooses the services the user could take and produces an event that lists them with their live status. If one of those services is then cancelled or delayed, it produces further events that carry the live status of all of them and say what changed. See [Events for regular journeys](events-api.md#events-for-regular-journeys). If the journey is on a messaging platform, Journey Alerts also messages the user.
 
 **Errors**
 

@@ -187,7 +187,7 @@ There are three kinds of event, which differ in what `detail` holds:
 |------|---------------|----------|
 | [About one leg](#events-about-one-leg) | Most event types | The leg's status |
 | [About a whole journey](#events-about-a-whole-journey) | `journeycreate`, `journeyupdate` | The journey id, and the status of each of the journey's legs |
-| [For regular journeys](#events-for-regular-journeys) | `journeyhealthcheck`, `journeyhealthcheck_update` | The regular journey, the date and time of that day's journey and, in an update, the live status of the services around that time |
+| [For regular journeys](#events-for-regular-journeys) | `journeyhealthcheck`, `journeyhealthcheck_update` | The regular journey, the date and time of that day's journey, and the services monitored for it that day, each with its live status. An update also says what changed |
 
 In events, free-form data (`customData`, and the three parts of `liveLegData.additionalData`) is given as JSON objects. In the GraphQL API the same data is given as strings containing JSON.
 
@@ -564,105 +564,84 @@ In the GraphQL API, [`JourneyStatus._updatedDiff`](graphql-types.md#journeystatu
 
 ### Events for regular journeys
 
-A regular journey produces two types of event on each day it is made. Both are about the journey as a whole, not about one registered leg.
+A regular journey is not tied to particular services. On each day that it is made, Journey Alerts works out which services the user could take, monitors them until the journey's time, and produces two types of event. Both are about the journey as a whole, not about one registered leg.
 
-| `detail-type` | When | What `detail` adds |
-|---------------|------|--------------------|
-| `journeyhealthcheck` | Once, ahead of the journey's time. How far ahead depends on the region: typically between half an hour and two hours | Nothing more. The event tells you that the journey is approaching |
-| `journeyhealthcheck_update` | After that and before the journey's time, each time something significant changes for a service the user could take: a cancellation, a delay, a reason | `journeyStatuses` and `triggerReasons` |
+| `detail-type` | When | What `detail` holds |
+|---------------|------|---------------------|
+| `journeyhealthcheck` | Once, ahead of the journey's time | The regular journey, the date and time of that day's journey, and the services that Journey Alerts monitors for it that day, each with its live status |
+| `journeyhealthcheck_update` | After that and before the journey's time, each time something significant changes for one of those services: a cancellation, a delay, a reason | The same, with the live status of every monitored service as it now stands, and the reasons the event was produced |
+
+```mermaid
+flowchart LR
+    A[Ahead of the<br/>journey's time] --> H[journeyhealthcheck:<br/>the services monitored today,<br/>with their live status]
+    H --> W{A significant change<br/>to one of them, before<br/>the journey's time?}
+    W -- yes --> U[journeyhealthcheck_update:<br/>every monitored service as it<br/>now stands, and what changed]
+    U --> W
+    W -- no --> N[No further events today]
+```
 
 | Member of `detail` | Type | In | Description |
 |--------------------|------|----|-------------|
 | `trigger` | Object | Both | The regular journey's leg as it was registered, with the fields of [`Journey`](graphql-types.md#journey). Its `journeyId` is the leg id you were given when you registered it |
 | `regularityDateTime` | Number | Both | The date and time of this day's journey, in seconds since 1 January 1970 UTC |
-| `journeyStatuses` | List of lists | `journeyhealthcheck_update` | The services the user could take around that time: up to three ways of making the journey. Each inner list is one of them, as the live status of each of its legs in travelling order, with the fields of [`JourneyStatus`](graphql-types.md#journeystatus). They are not in order of time |
-| `triggerReasons` | List | `journeyhealthcheck_update` | What changed to cause this event. See below |
+| `monitoredJourneys` | List of lists | Both | The services monitored for this day's journey: up to three ways of making it. Each inner list is one of them, as the live status of each of its legs in travelling order. An empty list when no service was found. See [The monitored services](#the-monitored-services) |
+| `monitoredTriggerReasons` | List | `journeyhealthcheck_update` | What changed to cause this event: one entry for each change. See [Reasons for an update](#reasons-for-an-update) |
+| `journeyStatuses` | List of lists | `journeyhealthcheck_update` | An empty list for a journey on the events-only platform. See [Regular journeys on a messaging platform](#regular-journeys-on-a-messaging-platform) |
+| `triggerReasons` | List | `journeyhealthcheck_update` | An empty list for a journey on the events-only platform. See [Regular journeys on a messaging platform](#regular-journeys-on-a-messaging-platform) |
+
+Read `monitoredJourneys` and `monitoredTriggerReasons`. They are present whichever platform the journey is registered on.
+
+These events are the only place where the live status of a regular journey's services is given. For a regular journey, [`journeyStatus`](graphql-api.md#journeystatus) returns an empty list.
+
+#### When the events are produced
+
+| Event | Produced |
+|-------|----------|
+| `journeyhealthcheck` | Once on each day of the week chosen in `regularity`, a fixed time ahead of the journey's time of day. How far ahead depends on the region: for example, two hours in `GB` and 30 minutes in `FR`. The event arrives within about two minutes of that moment |
+| `journeyhealthcheck_update` | Between that event and the journey's time, `regularityDateTime`. No update is produced after the journey's time, even for a monitored service that leaves later |
+
+No event is produced on a day when, at the moment the first event is due, any of the following is true:
+
+- the journey's notifications are off: `notification` is `false`
+- the journey is paused until a later time: `muteUntil` is still ahead ([Pause a regular journey until a date](../guides/06-managing-journeys.md#pause-a-regular-journey-until-a-date))
+- the user has opted out
+- the journey has been removed
+
+Regular journeys are not monitored in every region. Ask your Journey Alerts account manager which regions are covered.
+
+On rare occasions `journeyhealthcheck` is produced twice for the same day, with two different `id` values and the same contents. Treat a second `journeyhealthcheck` with the same `trigger.journeyId` and `regularityDateTime` as a repeat of the first.
+
+These events are not sent again, and they cannot be read back: if you were not subscribed when one was produced, the next `journeyhealthcheck_update` that day, if there is one, brings you up to date, because every update carries every monitored service as it stands.
+
+#### The monitored services
+
+When it produces `journeyhealthcheck`, Journey Alerts looks for services from the journey's origin to its destination and takes up to three ways of making the journey: the earliest that are expected to leave at or after the journey's time, looking up to 12 hours ahead. These are the monitored services, and they are listed in `monitoredJourneys`. As in the journey planner API, a delayed service that is scheduled before the journey's time, and expected after it, can be among them.
+
+| Property | Behaviour |
+|----------|-----------|
+| One way of making the journey | One inner list. A direct service is a list of one status. A journey with changes is a list with one status for each leg, in travelling order, including a status for each walk between services, with a `travelMode` of `WALK` |
+| Live status | Each status holds the live information known when the event was produced. A delay or a cancellation that is already known appears in `journeyhealthcheck` itself, and does not produce an update |
+| Fixed for the day | The services are chosen once, for `journeyhealthcheck`. Every update that day reports the same services. A service that is cancelled stays in the list, marked as cancelled, and no other service is added in its place |
+| No services | `monitoredJourneys` is an empty list when no service was found. No update follows that day |
+| Order | In `journeyhealthcheck`, the earliest to leave is first. In an update, the order is not defined: sort by the `originDeparture` of each inner list's first status |
+
+Each status has the fields of [`JourneyStatus`](graphql-types.md#journeystatus), with the differences listed in [Statuses of monitored services](#statuses-of-monitored-services).
 
 #### `journeyhealthcheck`
 
-This is the event for the regular journey registered in [Register a regular journey](../guides/04-registering-a-journey.md#register-a-regular-journey), produced ahead of its 08:05 departure on Monday 7 December 2026:
+This is the event for the regular journey in [Register a regular journey](../guides/04-registering-a-journey.md#register-a-regular-journey), registered on the events-only platform, produced two hours ahead of its 08:05 departure on Monday 7 December 2026. Three services are monitored, each a direct train: the 08:06, the 08:12 and the 08:26. All three are on time.
 
 ```json
 {
   "id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
   "source": "com.journey-alerts.journeyhealthcheck.trigger",
   "detail-type": "journeyhealthcheck",
-  "time": "2026-12-07T06:05:46Z",
+  "time": "2026-12-07T06:06:02Z",
   "detail": {
-    "regularityDateTime": 1796630700,
     "trigger": {
       "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
       "journeyId": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444",
-      "platform": "whatsapp",
-      "channelId": "YOUR_CHANNEL_ID",
-      "active": true,
-      "optedOut": false,
-      "notification": true,
-      "isReturn": false,
-      "isOutbound": true,
-      "region": "GB",
-      "originKey": "GB|GTFS|RAIL:COVNTRY",
-      "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
-      "schedule": {
-        "time": "08:05",
-        "departAtTime": true,
-        "monitoringWindow": 0,
-        "scheduledDepartureDateTime": "2026-12-07T08:05:00+00:00"
-      },
-      "origin": {
-        "name": "Coventry",
-        "stopCode": "rail:COVNTRY",
-        "stopCodeType": "GTFS",
-        "countryCode": "GB"
-      },
-      "destination": {
-        "name": "Birmingham New Street",
-        "stopCode": "rail:BHAMNWS",
-        "stopCodeType": "GTFS",
-        "countryCode": "GB"
-      },
-      "travelMode": "RAIL",
-      "legIndex": 0,
-      "isFinalLeg": true,
-      "dateCreated": 1796292000,
-      "lastModified": 1796292000,
-      "customData": {
-        "apiKeyId": "AbCdEfGhIjKl",
-        "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01"
-      },
-      "regularity": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        false,
-        false
-      ],
-      "regularityDays": "mon_tue_wed_thu_fri_08",
-      "regularityTime": "08:05",
-      "outboundTime|journeyId": "08:05|44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444"
-    }
-  }
-}
-```
-
-#### `journeyhealthcheck_update`
-
-Later the same morning, the call at Coventry of the 08:06, the first of the three services around 08:05, is cancelled, and this event follows. Its `journeyStatuses` holds three ways of making the journey, each a single train: the 08:06, now cancelled at Coventry (`originCancelled` is `true`), and the 08:12 and the 08:26, both on time.
-
-```json
-{
-  "id": "d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a",
-  "source": "com.journey-alerts.journeyhealthcheck.update",
-  "detail-type": "journeyhealthcheck_update",
-  "time": "2026-12-07T07:41:36Z",
-  "detail": {
-    "regularityDateTime": 1796630700,
-    "trigger": {
-      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-      "journeyId": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444",
-      "platform": "whatsapp",
+      "platform": "crm",
       "channelId": "YOUR_CHANNEL_ID",
       "active": true,
       "optedOut": false,
@@ -712,13 +691,15 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
       "regularityTime": "08:05",
       "outboundTime|journeyId": "08:05|44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444"
     },
-    "journeyStatuses": [
+    "regularityDateTime": 1796630700,
+    "monitoredJourneys": [
       [
         {
-          "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
           "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
           "active": true,
           "isHealthCheck": true,
+          "healthCheckSource": "pipeline",
           "region": "GB",
           "tripId": "GB|rail:W34105_P_2026-05-18_2026-12-11",
           "routeId": "GB|rail:452374",
@@ -728,7 +709,424 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "origin": {
             "name": "Coventry",
             "stopCode": "rail:COVNTRY",
-            "stopCodeType": "GTFS"
+            "stopCodeType": "GTFS",
+            "crsCode": "COV"
+          },
+          "originDeparture": 1796630760,
+          "originDepartureTime": "2026-12-07T08:06:00.000Z",
+          "originEstimatedDepartureTime": "2026-12-07T08:06:00.000Z",
+          "originDepartureVariation": 0,
+          "originDelayed": false,
+          "originCancelled": false,
+          "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+          "destination": {
+            "name": "Birmingham New Street",
+            "stopCode": "rail:BHAMNWS",
+            "stopCodeType": "GTFS",
+            "crsCode": "BHM"
+          },
+          "destinationArrival": 1796632020,
+          "destinationArrivalTime": "2026-12-07T08:27:00.000Z",
+          "destinationEstimatedArrivalTime": "2026-12-07T08:27:00.000Z",
+          "destinationArrivalVariation": 0,
+          "destinationDelayed": false,
+          "destinationCancelled": false,
+          "realtimeDepartureDate": "2026-12-07T08:06:00.000Z",
+          "realtimeDepartureDateTime": 1796630760,
+          "realtimeArrivalDate": "2026-12-07T08:27:00.000Z",
+          "realtimeArrivalDateTime": 1796632020,
+          "liveLegData": {
+            "additionalData": {
+              "origin": {},
+              "destination": {},
+              "trip": {}
+            }
+          },
+          "trigger": {
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+            "platform": "crm",
+            "channelId": "YOUR_CHANNEL_ID",
+            "active": true,
+            "optedOut": false,
+            "notification": true,
+            "isReturn": false,
+            "isOutbound": true,
+            "region": "GB",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "schedule": {
+              "departAtTime": true,
+              "scheduledDepartureDateTime": "2026-12-07T08:06:00.000Z",
+              "time": "08:06"
+            },
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "originCrs": "COV",
+            "destinationCrs": "BHM",
+            "travelMode": "RAIL",
+            "legIndex": 0,
+            "isFinalLeg": true,
+            "finalLeg": true,
+            "dateCreated": 1796623562,
+            "lastModified": 1796623562,
+            "customData": {
+              "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+              "tripId": "rail:W34105_P_2026-05-18_2026-12-11",
+              "routeId": "rail:452374",
+              "tripHeadsign": "Birmingham New Street",
+              "tripRouteShortName": "W34105",
+              "routeShortName": "W34105",
+              "routeLongName": "London Euston - Birmingham New Street",
+              "agencyName": "Avanti West Coast",
+              "agencyTimezone": "Europe/London",
+              "distance": 27625.18
+            },
+            "scheduledDepartureDateTime": 1796630760,
+            "scheduledDepartureDate": "2026-12-07",
+            "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+            "_expiry": 1796632020
+          },
+          "_updated": 1796623562,
+          "_updatedDiff": [],
+          "_expiry": 1796709962
+        }
+      ],
+      [
+        {
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+          "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+          "active": true,
+          "isHealthCheck": true,
+          "healthCheckSource": "pipeline",
+          "region": "GB",
+          "tripId": "GB|rail:Y80791-c_P_2026-11-28_2026-12-11",
+          "routeId": "GB|rail:153913",
+          "legReference": "GB|rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
+          "itineraryReference": "",
+          "originKey": "GB|GTFS|RAIL:COVNTRY",
+          "origin": {
+            "name": "Coventry",
+            "stopCode": "rail:COVNTRY",
+            "stopCodeType": "GTFS",
+            "crsCode": "COV"
+          },
+          "originDeparture": 1796631120,
+          "originDepartureTime": "2026-12-07T08:12:00.000Z",
+          "originEstimatedDepartureTime": "2026-12-07T08:12:00.000Z",
+          "originDepartureVariation": 0,
+          "originDelayed": false,
+          "originCancelled": false,
+          "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+          "destination": {
+            "name": "Birmingham New Street",
+            "stopCode": "rail:BHAMNWS",
+            "stopCodeType": "GTFS",
+            "crsCode": "BHM"
+          },
+          "destinationArrival": 1796633040,
+          "destinationArrivalTime": "2026-12-07T08:44:00.000Z",
+          "destinationEstimatedArrivalTime": "2026-12-07T08:44:00.000Z",
+          "destinationArrivalVariation": 0,
+          "destinationDelayed": false,
+          "destinationCancelled": false,
+          "realtimeDepartureDate": "2026-12-07T08:12:00.000Z",
+          "realtimeDepartureDateTime": 1796631120,
+          "realtimeArrivalDate": "2026-12-07T08:44:00.000Z",
+          "realtimeArrivalDateTime": 1796633040,
+          "liveLegData": {
+            "additionalData": {
+              "origin": {},
+              "destination": {},
+              "trip": {}
+            }
+          },
+          "trigger": {
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "platform": "crm",
+            "channelId": "YOUR_CHANNEL_ID",
+            "active": true,
+            "optedOut": false,
+            "notification": true,
+            "isReturn": false,
+            "isOutbound": true,
+            "region": "GB",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "schedule": {
+              "departAtTime": true,
+              "scheduledDepartureDateTime": "2026-12-07T08:12:00.000Z",
+              "time": "08:12"
+            },
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "originCrs": "COV",
+            "destinationCrs": "BHM",
+            "travelMode": "RAIL",
+            "legIndex": 0,
+            "isFinalLeg": true,
+            "finalLeg": true,
+            "dateCreated": 1796623562,
+            "lastModified": 1796623562,
+            "customData": {
+              "legId": "rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
+              "tripId": "rail:Y80791-c_P_2026-11-28_2026-12-11",
+              "routeId": "rail:153913",
+              "tripHeadsign": "Birmingham New Street",
+              "tripRouteShortName": "Y80791",
+              "routeShortName": "Y80791",
+              "routeLongName": "London Euston - Birmingham New Street",
+              "agencyName": "West Midlands Trains",
+              "agencyTimezone": "Europe/London",
+              "distance": 29305.43
+            },
+            "scheduledDepartureDateTime": 1796631120,
+            "scheduledDepartureDate": "2026-12-07",
+            "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "_expiry": 1796633040
+          },
+          "_updated": 1796623562,
+          "_updatedDiff": [],
+          "_expiry": 1796709962
+        }
+      ],
+      [
+        {
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+          "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+          "active": true,
+          "isHealthCheck": true,
+          "healthCheckSource": "pipeline",
+          "region": "GB",
+          "tripId": "GB|rail:C01369_P_2026-05-18_2026-12-11",
+          "routeId": "GB|rail:445145",
+          "legReference": "GB|rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+          "itineraryReference": "",
+          "originKey": "GB|GTFS|RAIL:COVNTRY",
+          "origin": {
+            "name": "Coventry",
+            "stopCode": "rail:COVNTRY",
+            "stopCodeType": "GTFS",
+            "crsCode": "COV"
+          },
+          "originDeparture": 1796631960,
+          "originDepartureTime": "2026-12-07T08:26:00.000Z",
+          "originEstimatedDepartureTime": "2026-12-07T08:26:00.000Z",
+          "originDepartureVariation": 0,
+          "originDelayed": false,
+          "originCancelled": false,
+          "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+          "destination": {
+            "name": "Birmingham New Street",
+            "stopCode": "rail:BHAMNWS",
+            "stopCodeType": "GTFS",
+            "crsCode": "BHM"
+          },
+          "destinationArrival": 1796633280,
+          "destinationArrivalTime": "2026-12-07T08:48:00.000Z",
+          "destinationEstimatedArrivalTime": "2026-12-07T08:48:00.000Z",
+          "destinationArrivalVariation": 0,
+          "destinationDelayed": false,
+          "destinationCancelled": false,
+          "realtimeDepartureDate": "2026-12-07T08:26:00.000Z",
+          "realtimeDepartureDateTime": 1796631960,
+          "realtimeArrivalDate": "2026-12-07T08:48:00.000Z",
+          "realtimeArrivalDateTime": 1796633280,
+          "liveLegData": {
+            "additionalData": {
+              "origin": {},
+              "destination": {},
+              "trip": {}
+            }
+          },
+          "trigger": {
+            "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+            "platform": "crm",
+            "channelId": "YOUR_CHANNEL_ID",
+            "active": true,
+            "optedOut": false,
+            "notification": true,
+            "isReturn": false,
+            "isOutbound": true,
+            "region": "GB",
+            "originKey": "GB|GTFS|RAIL:COVNTRY",
+            "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+            "schedule": {
+              "departAtTime": true,
+              "scheduledDepartureDateTime": "2026-12-07T08:26:00.000Z",
+              "time": "08:26"
+            },
+            "origin": {
+              "name": "Coventry",
+              "stopCode": "rail:COVNTRY",
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
+            },
+            "destination": {
+              "name": "Birmingham New Street",
+              "stopCode": "rail:BHAMNWS",
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
+            },
+            "originCrs": "COV",
+            "destinationCrs": "BHM",
+            "travelMode": "RAIL",
+            "legIndex": 0,
+            "isFinalLeg": true,
+            "finalLeg": true,
+            "dateCreated": 1796623562,
+            "lastModified": 1796623562,
+            "customData": {
+              "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+              "tripId": "rail:C01369_P_2026-05-18_2026-12-11",
+              "routeId": "rail:445145",
+              "tripHeadsign": "Glasgow Central",
+              "tripRouteShortName": "C01369",
+              "routeShortName": "C01369",
+              "routeLongName": "London Euston - Glasgow Central",
+              "agencyName": "Avanti West Coast",
+              "agencyTimezone": "Europe/London",
+              "distance": 27625.18
+            },
+            "scheduledDepartureDateTime": 1796631960,
+            "scheduledDepartureDate": "2026-12-07",
+            "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+            "_expiry": 1796633280
+          },
+          "_updated": 1796623562,
+          "_updatedDiff": [],
+          "_expiry": 1796709962
+        }
+      ]
+    ]
+  }
+}
+```
+
+#### `journeyhealthcheck_update`
+
+An update is produced when live information changes for a monitored service in one of the ways below. A change to a service in any of the ways of making the journey produces an update: the second and third are monitored exactly as the first is.
+
+| Change | Reported for |
+|--------|--------------|
+| The service is cancelled, at the stop where the user boards or the stop where they get off | Every service, on every leg |
+| A reason is given for a cancellation, in the live information or in a notice from the operator | Every service, on every leg |
+| The departure is delayed by at least three minutes plus one tenth of the leg's scheduled length, rounded down: five minutes for a leg scheduled to take 21 minutes. Then each later change to that delay, in either direction, of at least the same amount | The service the user boards first, in each way of making the journey, from two hours before it leaves |
+| A delay of unknown length is announced | The service the user boards first, in each way of making the journey, from two hours before it leaves |
+| A reason is given for a delay, in the live information or in a notice from the operator | The service the user boards first, in each way of making the journey, from two hours before it leaves |
+
+The difference between the rows matters only for a way of making the journey that has changes. A delay to a later service on it is not reported, because the user has not yet reached that service. Its cancellation is reported.
+
+Other changes do not produce an update: a platform, the number of carriages, a change to an arrival time alone, or a smaller change to a delay. They are recorded in the status, so the next update carries them, and each status's `_updatedDiff` lists them.
+
+Changes that happen within about five seconds of each other are reported in one event.
+
+Later the same morning, the 08:12 is given a platform, which produces no event. Then the call at Coventry of the 08:06 is cancelled, and this event follows. Its `monitoredJourneys` holds the same three services: the 08:06, now cancelled at Coventry (`originCancelled` is `true`), the 08:12, with its platform, and the 08:26. The journey is on the events-only platform, so `journeyStatuses` and `triggerReasons` are empty lists.
+
+```json
+{
+  "id": "d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a",
+  "source": "com.journey-alerts.journeyhealthcheck.update",
+  "detail-type": "journeyhealthcheck_update",
+  "time": "2026-12-07T07:41:36Z",
+  "detail": {
+    "trigger": {
+      "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "journeyId": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444",
+      "platform": "crm",
+      "channelId": "YOUR_CHANNEL_ID",
+      "active": true,
+      "optedOut": false,
+      "notification": true,
+      "isReturn": false,
+      "isOutbound": true,
+      "region": "GB",
+      "originKey": "GB|GTFS|RAIL:COVNTRY",
+      "destinationKey": "GB|GTFS|RAIL:BHAMNWS",
+      "schedule": {
+        "time": "08:05",
+        "departAtTime": true,
+        "monitoringWindow": 0,
+        "scheduledDepartureDateTime": "2026-12-07T08:05:00+00:00"
+      },
+      "origin": {
+        "name": "Coventry",
+        "stopCode": "rail:COVNTRY",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "destination": {
+        "name": "Birmingham New Street",
+        "stopCode": "rail:BHAMNWS",
+        "stopCodeType": "GTFS",
+        "countryCode": "GB"
+      },
+      "travelMode": "RAIL",
+      "legIndex": 0,
+      "isFinalLeg": true,
+      "dateCreated": 1796292000,
+      "lastModified": 1796292000,
+      "customData": {
+        "apiKeyId": "AbCdEfGhIjKl",
+        "apiOwnerId": "0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01"
+      },
+      "regularity": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "regularityDays": "mon_tue_wed_thu_fri_08",
+      "regularityTime": "08:05",
+      "outboundTime|journeyId": "08:05|44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444"
+    },
+    "regularityDateTime": 1796630700,
+    "journeyStatuses": [],
+    "triggerReasons": [],
+    "monitoredJourneys": [
+      [
+        {
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+          "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+          "active": true,
+          "isHealthCheck": true,
+          "healthCheckSource": "pipeline",
+          "region": "GB",
+          "tripId": "GB|rail:W34105_P_2026-05-18_2026-12-11",
+          "routeId": "GB|rail:452374",
+          "legReference": "GB|rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
+          "itineraryReference": "",
+          "originKey": "GB|GTFS|RAIL:COVNTRY",
+          "origin": {
+            "name": "Coventry",
+            "stopCode": "rail:COVNTRY",
+            "stopCodeType": "GTFS",
+            "crsCode": "COV"
           },
           "originDeparture": 1796630760,
           "originDepartureTime": "2026-12-07T08:06:00.000Z",
@@ -740,7 +1138,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "destination": {
             "name": "Birmingham New Street",
             "stopCode": "rail:BHAMNWS",
-            "stopCodeType": "GTFS"
+            "stopCodeType": "GTFS",
+            "crsCode": "BHM"
           },
           "destinationArrival": 1796632020,
           "destinationArrivalTime": "2026-12-07T08:27:00.000Z",
@@ -764,8 +1163,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           },
           "trigger": {
             "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-            "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
-            "platform": "whatsapp",
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+            "platform": "crm",
             "channelId": "YOUR_CHANNEL_ID",
             "active": true,
             "optedOut": false,
@@ -783,21 +1182,23 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
             "origin": {
               "name": "Coventry",
               "stopCode": "rail:COVNTRY",
-              "stopCodeType": "GTFS"
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
             },
             "destination": {
               "name": "Birmingham New Street",
               "stopCode": "rail:BHAMNWS",
-              "stopCodeType": "GTFS"
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
             },
-            "originCrs": "",
-            "destinationCrs": "",
+            "originCrs": "COV",
+            "destinationCrs": "BHM",
             "travelMode": "RAIL",
             "legIndex": 0,
             "isFinalLeg": true,
             "finalLeg": true,
-            "dateCreated": 1796623551,
-            "lastModified": 1796623551,
+            "dateCreated": 1796623562,
+            "lastModified": 1796623562,
             "customData": {
               "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6VzM0MTA1X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAAAQAAAAMADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
               "tripId": "rail:W34105_P_2026-05-18_2026-12-11",
@@ -812,7 +1213,7 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
             },
             "scheduledDepartureDateTime": 1796630760,
             "scheduledDepartureDate": "2026-12-07",
-            "outboundTimeJourneyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+            "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
             "_expiry": 1796632020
           },
           "_updated": 1796629290,
@@ -855,15 +1256,16 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
               }
             }
           ],
-          "_expiry": 1796709951
+          "_expiry": 1796709962
         }
       ],
       [
         {
-          "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
           "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
           "active": true,
           "isHealthCheck": true,
+          "healthCheckSource": "pipeline",
           "region": "GB",
           "tripId": "GB|rail:Y80791-c_P_2026-11-28_2026-12-11",
           "routeId": "GB|rail:153913",
@@ -873,7 +1275,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "origin": {
             "name": "Coventry",
             "stopCode": "rail:COVNTRY",
-            "stopCodeType": "GTFS"
+            "stopCodeType": "GTFS",
+            "crsCode": "COV"
           },
           "originDeparture": 1796631120,
           "originDepartureTime": "2026-12-07T08:12:00.000Z",
@@ -885,7 +1288,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "destination": {
             "name": "Birmingham New Street",
             "stopCode": "rail:BHAMNWS",
-            "stopCodeType": "GTFS"
+            "stopCodeType": "GTFS",
+            "crsCode": "BHM"
           },
           "destinationArrival": 1796633040,
           "destinationArrivalTime": "2026-12-07T08:44:00.000Z",
@@ -899,15 +1303,17 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "realtimeArrivalDateTime": 1796633040,
           "liveLegData": {
             "additionalData": {
-              "origin": {},
+              "origin": {
+                "platform": "COVNTRY:2"
+              },
               "destination": {},
               "trip": {}
             }
           },
           "trigger": {
             "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-            "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
-            "platform": "whatsapp",
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "platform": "crm",
             "channelId": "YOUR_CHANNEL_ID",
             "active": true,
             "optedOut": false,
@@ -925,21 +1331,23 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
             "origin": {
               "name": "Coventry",
               "stopCode": "rail:COVNTRY",
-              "stopCodeType": "GTFS"
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
             },
             "destination": {
               "name": "Birmingham New Street",
               "stopCode": "rail:BHAMNWS",
-              "stopCodeType": "GTFS"
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
             },
-            "originCrs": "",
-            "destinationCrs": "",
+            "originCrs": "COV",
+            "destinationCrs": "BHM",
             "travelMode": "RAIL",
             "legIndex": 0,
             "isFinalLeg": true,
             "finalLeg": true,
-            "dateCreated": 1796623551,
-            "lastModified": 1796623551,
+            "dateCreated": 1796623562,
+            "lastModified": 1796623562,
             "customData": {
               "legId": "rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJXJhaWw6WTgwNzkxLWNfUF8yMDI2LTExLTI4XzIwMjYtMTItMTEACjIwMjYtMTItMDcAAAAJAAAADwAMcmFpbDpDT1ZOVFJZAAxyYWlsOkJIQU1OV1MAAA==",
               "tripId": "rail:Y80791-c_P_2026-11-28_2026-12-11",
@@ -954,20 +1362,40 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
             },
             "scheduledDepartureDateTime": 1796631120,
             "scheduledDepartureDate": "2026-12-07",
-            "outboundTimeJourneyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
+            "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-2222-4333-8444-555555555555|rail:Y80791-c_P_2026-11-28_2026-12-11",
             "_expiry": 1796633040
           },
-          "_updated": 1796623551,
-          "_updatedDiff": [],
-          "_expiry": 1796709951
+          "_updated": 1796628130,
+          "_updatedDiff": [
+            {
+              "eventType": "legdepart_realtime",
+              "timedEvent": false,
+              "_updated": 1796628130,
+              "_updatedDateTime": "2026-12-07T07:22:10+00:00",
+              "_createTriggerEvent": false,
+              "_triggerReason": "platform alert received",
+              "_triggerDecision": "Suppressed — health-check journeys ignore minor platform alerts",
+              "_updatedDiff": {
+                "liveLegData": {
+                  "additionalData": {
+                    "origin": {
+                      "platform": "COVNTRY:2"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "_expiry": 1796709962
         }
       ],
       [
         {
-          "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+          "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
           "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
           "active": true,
           "isHealthCheck": true,
+          "healthCheckSource": "pipeline",
           "region": "GB",
           "tripId": "GB|rail:C01369_P_2026-05-18_2026-12-11",
           "routeId": "GB|rail:445145",
@@ -977,7 +1405,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "origin": {
             "name": "Coventry",
             "stopCode": "rail:COVNTRY",
-            "stopCodeType": "GTFS"
+            "stopCodeType": "GTFS",
+            "crsCode": "COV"
           },
           "originDeparture": 1796631960,
           "originDepartureTime": "2026-12-07T08:26:00.000Z",
@@ -989,7 +1418,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           "destination": {
             "name": "Birmingham New Street",
             "stopCode": "rail:BHAMNWS",
-            "stopCodeType": "GTFS"
+            "stopCodeType": "GTFS",
+            "crsCode": "BHM"
           },
           "destinationArrival": 1796633280,
           "destinationArrivalTime": "2026-12-07T08:48:00.000Z",
@@ -1010,8 +1440,8 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
           },
           "trigger": {
             "userId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-            "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
-            "platform": "whatsapp",
+            "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+            "platform": "crm",
             "channelId": "YOUR_CHANNEL_ID",
             "active": true,
             "optedOut": false,
@@ -1029,21 +1459,23 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
             "origin": {
               "name": "Coventry",
               "stopCode": "rail:COVNTRY",
-              "stopCodeType": "GTFS"
+              "stopCodeType": "GTFS",
+              "crsCode": "COV"
             },
             "destination": {
               "name": "Birmingham New Street",
               "stopCode": "rail:BHAMNWS",
-              "stopCodeType": "GTFS"
+              "stopCodeType": "GTFS",
+              "crsCode": "BHM"
             },
-            "originCrs": "",
-            "destinationCrs": "",
+            "originCrs": "COV",
+            "destinationCrs": "BHM",
             "travelMode": "RAIL",
             "legIndex": 0,
             "isFinalLeg": true,
             "finalLeg": true,
-            "dateCreated": 1796623551,
-            "lastModified": 1796623551,
+            "dateCreated": 1796623562,
+            "lastModified": 1796623562,
             "customData": {
               "legId": "rO0ABXdxABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAI3JhaWw6QzAxMzY5X1BfMjAyNi0wNS0xOF8yMDI2LTEyLTExAAoyMDI2LTEyLTA3AAAABAAAAAYADHJhaWw6Q09WTlRSWQAMcmFpbDpCSEFNTldTAAA=",
               "tripId": "rail:C01369_P_2026-05-18_2026-12-11",
@@ -1058,18 +1490,18 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
             },
             "scheduledDepartureDateTime": 1796631960,
             "scheduledDepartureDate": "2026-12-07",
-            "outboundTimeJourneyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
+            "outboundTimeJourneyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-3333-4444-8555-666666666666|rail:C01369_P_2026-05-18_2026-12-11",
             "_expiry": 1796633280
           },
-          "_updated": 1796623551,
+          "_updated": 1796623562,
           "_updatedDiff": [],
-          "_expiry": 1796709951
+          "_expiry": 1796709962
         }
       ]
     ],
-    "triggerReasons": [
+    "monitoredTriggerReasons": [
       {
-        "journeyId": "44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
+        "journeyId": "jhc-44444444-5555-4666-8777-888888888888|20261207|bbbbbbbb-1111-4222-8333-444444444444|rail:W34105_P_2026-05-18_2026-12-11",
         "nodeRef": "bbbbbbbb-1111-4222-8333-444444444444",
         "tripId": "rail:W34105_P_2026-05-18_2026-12-11",
         "eventType": "legdepart_realtime_cancellation",
@@ -1083,28 +1515,60 @@ Later the same morning, the call at Coventry of the 08:06, the first of the thre
 }
 ```
 
-The statuses in `journeyStatuses` are of services that Journey Alerts is watching for that day only. They differ from the statuses of a registered one-off journey in these ways:
+An update carries every monitored service, not only the one that changed. To find what changed, read `monitoredTriggerReasons`.
 
-| Field or feature | In `journeyStatuses` |
+#### Statuses of monitored services
+
+The statuses in `monitoredJourneys` are of services that Journey Alerts monitors for that day only. They differ from the statuses of a registered one-off journey in these ways:
+
+| Field or feature | In `monitoredJourneys` |
 |---|---|
-| `journeyId` | Not a leg id. It has four parts joined by `\|`: the regular journey's journey id, the date as `YYYYMMDD`, a reference shared by the legs of one way of making the journey, and the service's id |
+| `journeyId` | Not a leg id. It has four parts joined by `\|`: `jhc-` followed by the regular journey's journey id, the date as `YYYYMMDD`, a reference shared by the legs of one way of making the journey, and the service's id. For a leg that is not on a service, such as a walk, the last part is the leg's `originKey` and `destinationKey` joined by `\|`, so it contains `\|` itself: take the first three parts from the left |
 | `isHealthCheck` | `true` |
+| `healthCheckSource` | Reserved. Present only on these statuses |
+| `userId` | The regular journey's user |
 | `legReference` | The region, a `\|`, and the journey planner's `id` for the leg |
 | Scheduled times | Written in UTC with milliseconds, for example `2026-12-07T08:06:00.000Z` |
-| `trigger` | Describes the service, not something you registered. Its `customData` holds the journey planner's details of the service. Real events have two more members there, `stoptimesForDate` (the service's calls) and `tileData`, which are omitted from the example above for length. They are for Journey Alerts' own use: do not rely on them |
-| Walking | A way of making the journey that involves a walk between services has a status for the walk too, with a `travelMode` of `WALK` |
+| `origin`, `destination` | The stops where this leg starts and ends, which for a journey with changes are not the regular journey's own. Each can carry a `crsCode` as well |
+| `trigger` | Describes the service, not something you registered. Its `platform`, `channelId` and `userId` are the regular journey's. Its `legIndex` is the leg's position in its inner list. Its `customData` holds the journey planner's details of the service: its `tripId`, `routeId` and `legId`, the operator (`agencyName`), where the service is going (`tripHeadsign`), the route's names and the leg's `distance` in metres. It also holds `stoptimesForDate`, a list of up to four of the service's calls: its first stop, the stops where this leg starts and ends, and its last stop. `stoptimesForDate` is omitted from the examples above for length |
+| `_updated` | When the status last changed. Until the first change, when the services were chosen |
+| `_updatedDiff` | Every change to the status since the services were chosen, newest first, whether or not it produced an event: `_createTriggerEvent` is `true` on the entries that did. Empty in `journeyhealthcheck`. In a very large event, only the newest entries are kept |
+| Walking | A way of making the journey that involves a walk between services has a status for the walk too, with a `travelMode` of `WALK`. A walk's times are not updated after the services are chosen |
 
-Each entry in `triggerReasons` is one change that caused the event:
+The identifiers in `monitoredJourneys` are for that day only, and they cannot be used with the GraphQL API: [`journeyStatus`](graphql-api.md#journeystatus) refuses one with `NOT_FOUND`. Use the leg id in `detail.trigger.journeyId` to read or manage the regular journey.
+
+#### Reasons for an update
+
+Each entry in `monitoredTriggerReasons` is one change that caused the event:
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `journeyId` | String | The `journeyId` of the status that changed, as it appears in `journeyStatuses` |
+| `journeyId` | String | The `journeyId` of the status that changed, as it appears in `monitoredJourneys` |
 | `nodeRef` | String | The third part of that `journeyId`: the reference of the way of making the journey |
 | `tripId` | String | The service's id |
 | `eventType` | String | The kind of change, named as the event types in [Live information event types](#live-information-event-types) |
 | `_triggerReason` | String | A sentence saying what was noticed |
 | `_triggerDecision` | String | A sentence saying why it produced an event |
 | `_updated`, `_updatedDateTime` | Number, String | When the change happened, in seconds since 1 January 1970 UTC and as a date and time |
+
+`_triggerReason` and `_triggerDecision` are short English sentences for your logs. They are not written for passengers. To tell a user what has changed, find the status whose `journeyId` matches the entry, and read its fields: `originCancelled`, `destinationCancelled`, `originDepartureVariation`, `originEstimatedDepartureTime`, `originDelayed` and, for a reason, `liveLegData.additionalData.trip`. In that status's `_updatedDiff`, the entry with the same `_updated` whose `_createTriggerEvent` is `true` holds only the fields that changed.
+
+The list can hold more than one entry for the same status, when one service changes more than once within a few seconds. Any member can be `null`.
+
+#### Regular journeys on a messaging platform
+
+When a regular journey is registered on a messaging platform, Journey Alerts also messages the user about that day's journey, and draws up its own list of services for those messages. `journeyStatuses` and `triggerReasons` describe that list:
+
+| Member of `detail` | Events-only platform | Messaging platform |
+|--------------------|----------------------|--------------------|
+| `monitoredJourneys` | The monitored services | The monitored services |
+| `monitoredTriggerReasons` | One entry for each change that caused the event | One entry for each entry of `triggerReasons` whose service is among the monitored services. It can be an empty list |
+| `journeyStatuses` | An empty list | The services in Journey Alerts' own list, in the same form as `monitoredJourneys`. Their `journeyId` does not begin `jhc-`, and their `trigger.customData` holds a further member, `tileData`, which is for Journey Alerts' own use |
+| `triggerReasons` | An empty list | What changed in that list to cause the event, in the same form as `monitoredTriggerReasons` |
+
+The two lists are drawn up separately, a moment apart. They normally hold the same services, but they can differ, and on a messaging platform an update is produced when a service in Journey Alerts' own list changes. `journeyhealthcheck` is the same on every platform: it carries `monitoredJourneys` and neither of the other two lists.
+
+Whichever platform you use, read `monitoredJourneys`. Do not rely on `journeyStatuses` or `triggerReasons`.
 
 ## Event types
 
@@ -1176,8 +1640,8 @@ These events are produced for regular journeys.
 
 | `detail-type` | When |
 |---------------|------|
-| `journeyhealthcheck` | Once on each day the journey is made, ahead of its time |
-| `journeyhealthcheck_update` | After that and before the journey's time, each time something significant changes for a service the user could take |
+| `journeyhealthcheck` | Once on each day the journey is made, ahead of its time. It lists the services monitored for that day, each with its live status |
+| `journeyhealthcheck_update` | After that and before the journey's time, each time something significant changes for one of the monitored services. It lists every monitored service as it now stands, and what changed |
 
 See [Events for regular journeys](#events-for-regular-journeys).
 
@@ -1186,7 +1650,7 @@ See [Events for regular journeys](#events-for-regular-journeys).
 | Behaviour | Description |
 |---|---|
 | At least once | An event can occasionally arrive twice. Keep the `id` of each event you have handled, and ignore repeats |
-| Only while subscribed | Events produced while you are not subscribed are not sent later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read [`journeyStatus`](graphql-api.md#journeystatus) and replay what you missed. See [Catch up on missed events](../guides/05-following-a-journey.md#catch-up-on-missed-events) |
+| Only while subscribed | Events produced while you are not subscribed are not sent later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read [`journeyStatus`](graphql-api.md#journeystatus) and replay what you missed. See [Catch up on missed events](../guides/05-following-a-journey.md#catch-up-on-missed-events). A regular journey's events cannot be read back in this way: see [Events for regular journeys](#events-for-regular-journeys) |
 | Usually in order | Events about a journey nearly always arrive in the order they were produced, but two produced close together can arrive in the opposite order. `time`, and `_updated` in a status, show which is later |
 | Quickly | An event normally arrives within one or two seconds of being produced |
 | Not while notifications are off | A journey whose notifications are off or paused, or whose user has opted out, produces no events |

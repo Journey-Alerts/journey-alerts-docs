@@ -8,6 +8,7 @@ Events are designed for your system, not for your passengers. This page explains
   - [Events that Journey Alerts' messaging uses](#events-that-journey-alerts-messaging-uses)
 - [Fields to use in a notification](#fields-to-use-in-a-notification)
 - [Set-point events and change events](#set-point-events-and-change-events)
+- [Notifications for a regular journey](#notifications-for-a-regular-journey)
 - [Example implementation](#example-implementation)
   - [Run the example](#run-the-example)
   - [Sample events](#sample-events)
@@ -46,6 +47,8 @@ A journey of one leg produces about ten events even when nothing goes wrong ([Th
 | `legdeparted`, `legupdate`, `journeyarrive` | The leg has left; every thirty minutes during the leg; the leg has arrived | Usually do not forward them. They confirm what the passenger can already see |
 | `journeydeparted_5`, `journeyarrived_2`, `journeyarrived_10` | A few minutes after leaving and after arriving | Do not forward them as travel information. They are convenient moments for content of your own, such as a request for feedback after arrival |
 | `journeycreate`, `journeyupdate` | The journey was registered, or its settings changed | Do not forward them. These events are for your records |
+| `journeyhealthcheck` | Ahead of each day a regular journey is made | Forward it, as one notification about the day's journey. See [Notifications for a regular journey](#notifications-for-a-regular-journey) |
+| `journeyhealthcheck_update` | One of the services monitored for a regular journey is cancelled or delayed before the journey's time | Forward it. Report only the services that changed |
 
 You do not need to filter out small changes yourself. Journey Alerts produces an event only for a significant change: a delay that changes by one minute is recorded in the status without an event (see [Step 5: Delivery behaviour](05-following-a-journey.md#delivery-behaviour)).
 
@@ -108,6 +111,24 @@ The fields in its `_updatedDiff` all concern times, so the change is a delay. If
 
 `_triggerReason` and `_triggerDecision` are short English sentences that describe what was detected. They are useful in your logs, but they are not written for passengers.
 
+## Notifications for a regular journey
+
+A regular journey's two events differ from the events of a one-off journey. Each is about that day's journey as a whole, and each carries several services in `detail.monitoredJourneys`: up to three ways of making the journey, each a list with the status of every leg ([Events produced by a regular journey](04-registering-a-journey.md#events-produced-by-a-regular-journey)). The fields of each status are those in [Fields to use in a notification](#fields-to-use-in-a-notification).
+
+| Event | What to send |
+|-------|--------------|
+| `journeyhealthcheck` | One notification that says how the day's journey looks: each service the user could take, in order of departure, and whether it is on time, late or cancelled. When every service is on time, a short confirmation is enough |
+| `journeyhealthcheck_update` | One notification about what has changed. The event carries every monitored service again, so report only the services named in `detail.monitoredTriggerReasons` |
+
+To build the notification:
+
+1. Identify the journey to the user by its own time of day, `detail.trigger.regularityTime`, and its origin and destination, `detail.trigger.origin.name` and `detail.trigger.destination.name`. These are the journey as the user set it up, not a particular service.
+2. Sort the inner lists of `monitoredJourneys` by the `originDeparture` of their first status. In an update they are not in order of time.
+3. For each inner list, describe the service the user boards: the first status whose `trigger.travelMode` is not `WALK`. Use its scheduled departure to name it, and its `originCancelled`, `originDelayed`, `originDepartureVariation` and `originEstimatedDepartureTime` to say how it is running. Treat the whole list as cancelled when any of its services is cancelled, because the user can no longer complete the journey that way.
+4. For an update, keep only the inner lists that hold a status whose `journeyId` is the `journeyId` of an entry in `monitoredTriggerReasons`.
+
+These events cover the time before the journey only: none is produced after the journey's time. To inform the user while they travel, register the service they choose as a one-off journey ([Step 4: Register a journey](04-registering-a-journey.md)).
+
 ## Example implementation
 
 The example program [`examples/notifications.mjs`](../examples/notifications.mjs) combines the guidance on this page in one function, `notificationFor`. The function takes an event and returns the text to send, or `null` when the event is not one to forward. The program requires Node.js 22 or later, and nothing else.
@@ -118,6 +139,7 @@ The example program [`examples/notifications.mjs`](../examples/notifications.mjs
 //
 //   node notifications.mjs                               # the delayed sample journey
 //   node notifications.mjs events/cancelled-journey.json
+//   node notifications.mjs events/regular-journey.json
 //
 // Needs Node.js 22 or later. `notificationFor` is the part to copy into your own code.
 // It takes an event as the Events API delivers it and returns the text to send, or
@@ -144,11 +166,46 @@ function reasonText(value) {
 /** "2026-12-03T09:06:00+00:00" becomes "09:06", in the passenger's time zone. */
 const clock = (isoTime, timeZone) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(isoTime));
 
+/**
+ * A regular journey's events (journeyhealthcheck, journeyhealthcheck_update) are about
+ * that day's journey as a whole. detail.monitoredJourneys lists the services monitored
+ * for it: each inner list is one way of making the journey, as the status of each leg.
+ */
+function regularNotificationFor(event, timeZone) {
+  const { trigger, monitoredJourneys = [], monitoredTriggerReasons = [] } = event.detail;
+  const journey = `${trigger.regularityTime} journey from ${trigger.origin.name} to ${trigger.destination.name}`;
+
+  // One phrase for one way of making the journey: the service the user boards, and its state.
+  const describe = (legs) => {
+    const services = legs.filter((leg) => leg.trigger?.travelMode !== "WALK");
+    const first = services[0] ?? legs[0];
+    const service = `the ${clock(first.originDepartureTime, timeZone)}`;
+    const changes = services.length > 1 ? ` (${services.length - 1} change${services.length > 2 ? "s" : ""})` : "";
+    if (services.some((leg) => leg.originCancelled || leg.destinationCancelled)) return `${service} is cancelled`;
+    if (first.originDelayed) return `${service} is delayed, with no new time yet`;
+    if (first.originDepartureVariation > 0) return `${service} is expected at ${clock(first.originEstimatedDepartureTime, timeZone)}, ${first.originDepartureVariation} minutes late`;
+    return `${service} is on time${changes}`;
+  };
+  const inOrder = [...monitoredJourneys].sort((a, b) => a[0].originDeparture - b[0].originDeparture);
+
+  if (event["detail-type"] === "journeyhealthcheck") {
+    if (inOrder.length === 0) return null; // no service was found for today
+    return `Your ${journey}: ${inOrder.map(describe).join("; ")}.`;
+  }
+
+  // An update carries every monitored service. Report only those that changed.
+  const changedIds = new Set(monitoredTriggerReasons.map((reason) => reason.journeyId));
+  const changed = inOrder.filter((legs) => legs.some((leg) => changedIds.has(leg.journeyId)));
+  return changed.length ? `Update for your ${journey}: ${changed.map(describe).join("; ")}.` : null;
+}
+
 export function notificationFor(event, timeZone = "Europe/London") {
   const type = event["detail-type"];
+  if (event.detail?.regularityDateTime) return regularNotificationFor(event, timeZone);
+
   const leg = event.detail;
   // Only events about one leg carry that leg's status. Events about a whole journey
-  // (journeycreate, journeyupdate) and a regular journey's events are skipped here.
+  // (journeycreate, journeyupdate) are skipped here.
   if (!leg?.origin || !leg?.destination || !leg.originDepartureTime) return null;
 
   const live = leg.liveLegData?.additionalData ?? {};
@@ -211,12 +268,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
 ### Run the example
 
-The example comes with two files of sample events, in [`examples/events/`](../examples/events). Each file holds the events of the journey used throughout this guide, the 09:06 from Coventry to Birmingham New Street, in the order in which they would arrive:
+The example comes with three files of sample events, in [`examples/events/`](../examples/events). The first two hold the events of the journey used throughout this guide, the 09:06 from Coventry to Birmingham New Street, in the order in which they would arrive. The third holds the events of one day of a regular journey:
 
 | File | Contents |
 |------|----------|
 | [`delayed-journey.json`](../examples/events/delayed-journey.json) | Platforms are announced, the train becomes 12 and then 13 minutes late, a reason is given, and the train arrives late |
 | [`cancelled-journey.json`](../examples/events/cancelled-journey.json) | The train is cancelled 25 minutes before it is due to leave, and a reason follows |
+| [`regular-journey.json`](../examples/events/regular-journey.json) | A regular journey from Coventry to Birmingham New Street at 08:05: the day's three services are listed, and then the first of them is cancelled |
 
 To run the example with the delayed journey, use the following commands:
 
@@ -254,11 +312,24 @@ The program prints:
 08:41  legdepart_realtime               This service has been cancelled because of a fault on this train.
 ```
 
-The [ticket desk demo](../examples/ticket-desk/README.md) uses the same function. It shows the notification text beside each event of a journey, either live or replayed from these sample files, and opens the event itself with one click.
+To run the example with the regular journey:
+
+```bash
+node notifications.mjs events/regular-journey.json
+```
+
+The program prints:
+
+```text
+06:06  journeyhealthcheck               Your 08:05 journey from Coventry to Birmingham New Street: the 08:06 is on time; the 08:12 is on time; the 08:26 is on time.
+07:41  journeyhealthcheck_update        Update for your 08:05 journey from Coventry to Birmingham New Street: the 08:06 is cancelled.
+```
+
+The [ticket desk demo](../examples/ticket-desk/README.md) uses the same function. It shows the notification text beside each event of a journey, either live or replayed from the first two of these sample files, and opens the event itself with one click.
 
 ### Sample events
 
-The sample files are in exactly the form in which the Events API delivers events: each entry is the result of parsing the `event` member of a `data` message. They were created from real events, with the identifiers replaced.
+The sample files are in exactly the form in which the Events API delivers events: each entry is the result of parsing the `event` member of a `data` message. The delayed and the cancelled journey were created from real events, with the identifiers replaced. The regular journey's two events are the ones shown in [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys), with each service's calls taken from the timetable.
 
 The test environment does not monitor journeys, so it produces no events ([Environments](01-getting-access.md#environments)). Use these files to build and test the part of your system that reads events, then register a journey in the production environment to receive real events.
 
