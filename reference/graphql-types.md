@@ -158,28 +158,28 @@ A stop or station, as it was given when the journey was registered.
 
 ### JourneyStatus
 
-The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-api.md#journeystatus), and carried by events: as the `detail` of an event about one leg, in `journeyLegs` of an event about a whole journey, and in `monitoredJourneys` of a regular journey's events.
+The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-api.md#journeystatus), and carried by events: as the `detail` of an event about one leg, in `journeyLegs` of an event about a whole journey, and in `monitoredJourneys` of a regular journey's events. For a regular journey, it is the status of one leg of a service monitored for the journey.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `journeyId` | `ID` | The leg id: the journey id, a `\|`, and the leg's own part. In the `monitoredJourneys` of a regular journey's events it has four parts instead. See [Statuses of monitored services](events-api.md#statuses-of-monitored-services). |
+| `journeyId` | `ID` | The leg id: the journey id, a `\|`, and the leg's own part. For a service monitored for a regular journey it has four parts instead. See [Statuses of monitored services](events-api.md#statuses-of-monitored-services). |
 | `userId` | `ID` | The user the journey is for. |
 | `active` | `Boolean` | Whether the leg is being followed. |
 | `region` | `String` | The region's code. |
 | `platform` | `String` | May be `null`. Read the platform from `trigger`. |
 | `channelId` | `String` | May be `null`. Read the channel from `trigger`. |
 | `legIndex` | `Int` | May be `null`. Read the leg's position from `trigger`. |
-| `isHealthCheck` | `Boolean` | `true` on the statuses in a regular journey's events. Otherwise `null`. |
+| `isHealthCheck` | `Boolean` | `true` on the statuses of the services monitored for a regular journey. Otherwise `null`. |
 | `tripId` | `String` | The service being followed, as `{region}\|{service id}`, for example `GB\|rail:W33945_P_2026-05-18_2026-12-11`. `null` when no service was found for the leg. |
 | `routeId` | `String` | The service's route, as `{region}\|{route id}`. |
 | `itineraryReference` | `String` | Reserved. `null` or an empty string. |
-| `legReference` | `String` | For a registered leg: the `legReference` given when registering, as `{region}\|{legReference}`. In a regular journey's events: the region, a `\|`, and the journey planner's `id` for the leg. |
+| `legReference` | `String` | For a registered leg: the `legReference` given when registering, as `{region}\|{legReference}`. For a service monitored for a regular journey: the region, a `\|`, and the journey planner's `id` for the leg. |
 | `originKey` | `String` | The stop where the leg starts, as `{region}\|{code type}\|{code}` in upper case. |
 | `origin` | [`Stop`](#stop) | The stop where the leg starts. |
 | `originCancelled` | `Boolean` | `true` when the service's call at the origin is cancelled. |
 | `originDelayed` | `Boolean` | `true` when the departure has been reported as delayed without saying by how long. A delay of known length is given in `originDepartureVariation` instead, and this stays `false`. |
 | `originDeparture` | `AWSTimestamp` | The scheduled departure, in seconds since 1 January 1970 UTC. |
-| `originDepartureTime` | `String` | The scheduled departure, as an ISO 8601 date and time: with an offset for a registered leg (`2026-12-03T09:06:00+00:00`), in UTC with milliseconds in a regular journey's events (`2026-12-07T08:06:00.000Z`). |
+| `originDepartureTime` | `String` | The scheduled departure, as an ISO 8601 date and time: with an offset for a registered leg (`2026-12-03T09:06:00+00:00`), in UTC with milliseconds for a service monitored for a regular journey (`2026-12-07T08:06:00.000Z`). |
 | `originEstimatedDepartureTime` | `String` | The expected departure, as an ISO 8601 date and time. The same as the scheduled departure when the service is on time. |
 | `originDepartureVariation` | `Float` | How late the departure is expected to be, in minutes. Negative when early, `0` when on time. Can be `null` when it is not known. |
 | `destinationKey` | `String` | The stop where the leg ends, in the same form as `originKey`. |
@@ -197,7 +197,7 @@ The live status of one leg of a journey. Returned by [`journeyStatus`](graphql-a
 | `realtimeArrivalDate` | `String` | The expected arrival as text. Usually the date and hour, as `YYYY-MM-DDTHH`, but its form varies: use `realtimeArrivalDateTime` instead. |
 | `realtimeArrivalDateTime` | `AWSTimestamp` | The expected arrival, in seconds since 1 January 1970 UTC. |
 | `liveLegData` | [`LiveLegData`](#livelegdata) | Further live information about the leg: platforms, the number of carriages, cancellations, and the reasons for delays and cancellations. |
-| `trigger` | [`Journey`](#journey) | The leg as it was registered, with your `customData`. In a regular journey's events it describes the monitored service instead. |
+| `trigger` | [`Journey`](#journey) | The leg as it was registered, with your `customData`. For a service monitored for a regular journey it describes that service instead. |
 | `_updated` | `AWSTimestamp` | When the status last changed, in seconds since 1 January 1970 UTC. `null` until the first change. |
 | `_createTriggerEvent` | `Boolean` | `true` when the latest change to the status produced an event. `false` when it was recorded without one. |
 | `_updatedDiff` | [`[JourneyStatusChange]`](#journeystatuschange) | The leg's history: every change to the status, newest first. `null` until the first change. |

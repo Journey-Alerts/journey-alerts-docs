@@ -591,7 +591,7 @@ flowchart LR
 
 Read `monitoredJourneys` and `monitoredTriggerReasons`. They are present whichever platform the journey is registered on.
 
-These events are the only place where the live status of a regular journey's services is given. For a regular journey, [`journeyStatus`](graphql-api.md#journeystatus) returns an empty list.
+The same statuses can be read at any time with [`journeyStatus`](graphql-api.md#status-of-a-regular-journey), which returns the monitored services of a regular journey as they now stand.
 
 #### When the events are produced
 
@@ -611,7 +611,7 @@ Regular journeys are not monitored in every region. Ask your Journey Alerts acco
 
 On rare occasions `journeyhealthcheck` is produced twice for the same day, with two different `id` values and the same contents. Treat a second `journeyhealthcheck` with the same `trigger.journeyId` and `regularityDateTime` as a repeat of the first.
 
-These events are not sent again, and they cannot be read back: if you were not subscribed when one was produced, the next `journeyhealthcheck_update` that day, if there is one, brings you up to date, because every update carries every monitored service as it stands.
+These events are not sent again. If you were not subscribed when one was produced, read the monitored services with [`journeyStatus`](graphql-api.md#status-of-a-regular-journey). Every update also carries every monitored service as it stands, so the next one brings you up to date.
 
 #### The monitored services
 
@@ -1535,7 +1535,7 @@ The statuses in `monitoredJourneys` are of services that Journey Alerts monitors
 | `_updatedDiff` | Every change to the status since the services were chosen, newest first, whether or not it produced an event: `_createTriggerEvent` is `true` on the entries that did. Empty in `journeyhealthcheck`. In a very large event, only the newest entries are kept |
 | Walking | A way of making the journey that involves a walk between services has a status for the walk too, with a `travelMode` of `WALK`. A walk's times are not updated after the services are chosen |
 
-The identifiers in `monitoredJourneys` are for that day only, and they cannot be used with the GraphQL API: [`journeyStatus`](graphql-api.md#journeystatus) refuses one with `NOT_FOUND`. Use the leg id in `detail.trigger.journeyId` to read or manage the regular journey.
+The identifiers in `monitoredJourneys` are for that day only. [`journeyStatus`](graphql-api.md#status-of-a-regular-journey) accepts one, with the journey's user, and returns that status as it now stands. No other operation accepts them: use the leg id in `detail.trigger.journeyId` to read or manage the regular journey.
 
 #### Reasons for an update
 
@@ -1650,7 +1650,7 @@ See [Events for regular journeys](#events-for-regular-journeys).
 | Behaviour | Description |
 |---|---|
 | At least once | An event can occasionally arrive twice. Keep the `id` of each event you have handled, and ignore repeats |
-| Only while subscribed | Events produced while you are not subscribed are not sent later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read [`journeyStatus`](graphql-api.md#journeystatus) and replay what you missed. See [Catch up on missed events](../guides/05-following-a-journey.md#catch-up-on-missed-events). A regular journey's events cannot be read back in this way: see [Events for regular journeys](#events-for-regular-journeys) |
+| Only while subscribed | Events produced while you are not subscribed are not sent later. They are not lost: each leg's status records them in `_updatedDiff`. After reconnecting, read [`journeyStatus`](graphql-api.md#journeystatus) and replay what you missed. See [Catch up on missed events](../guides/05-following-a-journey.md#catch-up-on-missed-events). For a regular journey, `journeyStatus` returns the services monitored for it: see [Events for regular journeys](#events-for-regular-journeys) |
 | Usually in order | Events about a journey nearly always arrive in the order they were produced, but two produced close together can arrive in the opposite order. `time`, and `_updated` in a status, show which is later |
 | Quickly | An event normally arrives within one or two seconds of being produced |
 | Not while notifications are off | A journey whose notifications are off or paused, or whose user has opted out, produces no events |

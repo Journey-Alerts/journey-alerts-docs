@@ -38,7 +38,7 @@ Both carry the same information. Most integrations use both: events to know that
 
 Neither depends on Journey Alerts' messaging. Whether or not Journey Alerts messages the user, you can use the status and the events as you choose: to update your own app, to send your own messages, or both.
 
-This page follows a one-off journey. A regular journey is followed through its events only: `journeyStatus` returns an empty list for it, and its two events carry the live status of the services monitored each day. See [Events produced by a regular journey](04-registering-a-journey.md#events-produced-by-a-regular-journey).
+This page follows a one-off journey. A regular journey is followed in the same two ways, but what you follow is the services monitored for it each day: its two events carry their live status, and `journeyStatus` returns it. See [Events produced by a regular journey](04-registering-a-journey.md#events-produced-by-a-regular-journey).
 
 > [!IMPORTANT]
 > In the test environment, journeys are not monitored. You can read status there, but it does not change after registering, it has no history (`_updated`, `_createTriggerEvent` and `_updatedDiff` are `null`), and no events are produced. See [Environments](01-getting-access.md#environments).
@@ -992,7 +992,7 @@ Allow for the following when you receive events:
 - **Connections end.** A connection lasts at most 24 hours, and some networks (VPNs, proxies, mobile connections) drop a quiet connection without telling either end. Reconnect when the connection closes, and when the keep-alives stop.
 - **Not every event produces a message.** If you use Journey Alerts' messaging, the user is messaged about some events and not about others, so do not use events to count messages. If you do not use it, no event produces a message.
 - **Not every change produces an event.** Small changes, such as a delay moving by a minute, are recorded in the status without an event. `_createTriggerEvent` says which: it is `true` when the latest change produced an event.
-- **A regular journey's events cannot be read back.** `journeyStatus` returns an empty list for a regular journey. If you miss one of its events, the next update that day carries every monitored service as it stands. See [Events for regular journeys](../reference/events-api.md#events-for-regular-journeys).
+- **A regular journey's events are not kept as history.** If you miss one, read the services monitored for the journey with `journeyStatus`, which returns them as they now stand. See [Status of a regular journey](../reference/graphql-api.md#status-of-a-regular-journey).
 - **A cancellation is the last news of a leg.** Once a leg is cancelled, no further events follow for it or for the legs after it, and its status is no longer brought up to date. See [Build notifications from events: Best practices](building-notifications.md#best-practices).
 - **A journey registered well ahead is not moved to a retimed service.** If the timetable changes after you register, check the service again before travel. See [A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead).
 - **New event types and fields are added.** Ignore any you do not recognise.
