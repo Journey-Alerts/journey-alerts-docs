@@ -1,0 +1,19 @@
+{
+  "name": "journey-alerts-docs",
+  "private": true,
+  "type": "module",
+  "description": "Public documentation of the Journey Alerts Client API. Builds the customer PDF from the markdown pages.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "docs:build-pdf": "node scripts/build-pdf.mjs",
+    "prepare": "node scripts/install-hooks.mjs"
+  },
+  "dependencies": {
+    "github-slugger": "^2.0.0",
+    "marked": "^18.0.0",
+    "mermaid": "^11.12.0",
+    "puppeteer": "^24.36.0"
+  }
+}

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Rebuild the customer PDF when the pages it is generated from change, and
+# include the new PDF in this commit. Installed into .git/hooks by
+# scripts/install-hooks.mjs (npm install).
+
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! git diff --cached --name-only --diff-filter=ACMRD | grep -Eq '^(README\.md|CHANGELOG\.md|guides/.*\.md|reference/.*\.md|examples/README\.md|examples/ticket-desk/README\.md|examples/ticket-desk/screenshot\.png|scripts/build-pdf\.mjs|pdf/assets/)'; then
+  exit 0
+fi
+
+if [ ! -d node_modules/puppeteer ] || [ ! -d node_modules/mermaid ]; then
+  echo "Customer PDF: dependencies are missing. From the repository root, run npm install, then commit again." >&2
+  exit 1
+fi
+
+echo "Rebuilding the customer PDF…"
+node scripts/build-pdf.mjs
+git add -- pdf/journey-alerts-client-api.pdf pdf/journey-alerts-client-api-print.html

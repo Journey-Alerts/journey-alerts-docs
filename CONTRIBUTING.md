@@ -19,6 +19,7 @@ This page sets out how the Journey Alerts Client API documentation is structured
 - [Terminology](#terminology)
 - [Links](#links)
 - [What must never appear](#what-must-never-appear)
+- [Customer PDF](#customer-pdf)
 - [Checking a change](#checking-a-change)
 
 ## Principles
@@ -37,6 +38,7 @@ This page sets out how the Journey Alerts Client API documentation is structured
 | Reference | Describes every operation, type, field, event, error and limit of one API | `reference/` |
 | Example | Explains how to run and read one example program | `examples/` |
 | Agent guide | Orients a software agent that is reading or using the repository | `AGENTS.md` |
+| Changelog | Records changes to the API and to this documentation, by date. The API has no version number | `CHANGELOG.md` |
 
 ## Page templates
 
@@ -184,6 +186,12 @@ The documentation is public. Never include:
 - real API keys, phone numbers, email addresses (other than `api-support@journey-alerts.com`), user ids, journey ids or other identifiers of real people or accounts
 - names of internal systems or services, or of the infrastructure the API runs on
 - descriptions of how a request is processed behind the API
+
+## Customer PDF
+
+A PDF of the customer documentation is kept at [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf). It is the guides, the reference, the example guides and the [changelog](CHANGELOG.md), in one file, for download and circulation. The changelog is the last part. The print HTML beside the PDF is its generated source.
+
+The markdown pages are the source. Do not edit the PDF or the print HTML directly. Whenever one of those pages, or the ticket desk screenshot, changes, the pre-commit hook rebuilds both files and adds them to the commit. `npm install` at the repository root installs the hook. To rebuild it yourself, run `npm run docs:build-pdf`.
 
 ## Checking a change
 

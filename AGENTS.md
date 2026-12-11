@@ -30,6 +30,7 @@ Hostnames are in the [root README](README.md#endpoints). There is no SDK and no 
 | Path | Contents | Read it when |
 |------|----------|--------------|
 | [`README.md`](README.md) | Overview, endpoints, authentication | First |
+| [`CHANGELOG.md`](CHANGELOG.md) | Changes to the API and to this documentation, by date. There is no version number | Seeing what changed |
 | [`guides/`](guides/README.md) | The integration guide, steps 1 to 7, and pages on notifications and production | Implementing an integration, in order |
 | [`guides/02-key-concepts.md`](guides/02-key-concepts.md) | Terms, identifiers, dates and times, and a glossary | Before writing any code |
 | [`reference/`](reference/README.md) | Every operation, argument, type, field, event, error and limit | Looking up an exact name, type or behaviour |
@@ -39,6 +40,7 @@ Hostnames are in the [root README](README.md#endpoints). There is no SDK and no 
 | [`examples/notifications.mjs`](examples/notifications.mjs) | Turns an event into a sentence for a passenger | Implementing notifications |
 | [`examples/events/`](examples/events) | Sample events: two one-off journeys and one day of a regular journey | Testing event handling offline |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How the documentation is structured and written | Editing this repository |
+| [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf) | The customer documentation as one PDF, with the changelog at the end. Generated from the guides, the reference, the example guides and the changelog | Sharing the documentation |
 
 Every page starts with a summary and an **On this page** list of its sections, so a page can be scanned before it is read.
 
@@ -54,6 +56,7 @@ Every page starts with a summary and an **On this page** list of its sections, s
 | Error codes and what to do about each | [Errors and limits](reference/errors-and-limits.md) |
 | Rate limits and the cost of each request | [Rate limits](reference/errors-and-limits.md#rate-limits) |
 | Planner queries beyond those documented here | The [journey planner reference](reference/planner-api.md), which links to the planner's own documentation |
+| What changed, and when | [Changelog](CHANGELOG.md). Record a new change there by its date |
 
 ## Rules for an integration
 
@@ -106,4 +109,4 @@ These cannot be settled from the repository. Ask your Journey Alerts account man
 
 ## Editing this repository
 
-If you are changing the documentation rather than using it, follow [`CONTRIBUTING.md`](CONTRIBUTING.md): the page templates, heading and table rules, terminology, and what must never appear. An example program is the source of truth for its code; a guide that shows a whole program marks it with `<!-- embed: examples/<file> -->`, and the block must match the file exactly.
+If you are changing the documentation rather than using it, follow [`CONTRIBUTING.md`](CONTRIBUTING.md): the page templates, heading and table rules, terminology, and what must never appear. An example program is the source of truth for its code; a guide that shows a whole program marks it with `<!-- embed: examples/<file> -->`, and the block must match the file exactly. A change to a page that is part of the customer PDF must include a rebuilt PDF in the same commit. The pre-commit hook does that. See [Customer PDF](CONTRIBUTING.md#customer-pdf).

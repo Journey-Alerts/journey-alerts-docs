@@ -79,6 +79,8 @@ flowchart LR
 | Guides | Step-by-step instructions, with complete requests and responses, for each stage of an integration | [Integration guide](guides/README.md) |
 | Reference | Every operation, argument, type, field, event, error and limit | [API reference](reference/README.md) |
 | Examples | Programs you can run: a browser demo of the whole API, scripts that register and follow a journey, receive events and turn events into notifications, and sample events | [Examples](examples/README.md) |
+| Changelog | Changes to the API and to this documentation, recorded by date. The API has no version number | [Changelog](CHANGELOG.md) |
+| PDF | This documentation in one file, for download and circulation. The changelog is at the end | [Journey Alerts Client API (PDF)](pdf/journey-alerts-client-api.pdf) |
 
 If you are new to the API, read the guides in order; they take about half an hour. To see the API working before you read, run the [ticket desk demo](examples/ticket-desk/README.md) on your own machine.
 

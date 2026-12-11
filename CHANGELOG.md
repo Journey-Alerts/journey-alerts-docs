@@ -1,0 +1,32 @@
+# Changelog
+
+Changes to the Journey Alerts Client API and to this documentation, newest first. The API is not published as numbered releases. Each change is identified by its date, which is the record the API itself keeps.
+
+**On this page**
+
+- [How changes are recorded](#how-changes-are-recorded)
+- [Changes](#changes)
+
+## How changes are recorded
+
+There is no version number. A change is recorded by the date it was made, written as 4 December 2026. This documentation uses those same dates. The date on the PDF is the date that copy was produced. The table below is the record of what changed.
+
+## Changes
+
+| Date | Change |
+|------|--------|
+| 11 December 2026 | This documentation is published as one PDF for download, and this changelog is added |
+| 4 December 2026 | A regular journey's events list the services monitored for that day and their live status. `journeyStatus`, given the regular journey's leg id, returns the same list |
+| 4 December 2026 | An update to a regular journey carries what changed, including the reason. When a reason is known before a new time, a notification says the service may be delayed |
+| 4 December 2026 | The overview describes what Journey Alerts does |
+| 3 December 2026 | Regular journeys can be registered in the test environment and in production |
+| 3 December 2026 | `journeyStatus` returns one leg when given a leg id, and every leg when given a journey id together with `userId`. A status keeps a typed history of its changes |
+| 3 December 2026 | The language is sent with every registration. An events-only registration produces events and messages no one. Return journeys, and the fixed fields of a registration, are described |
+| 3 December 2026 | A service you already know is confirmed with the journey planner before it is registered, and the limits of matching a service by its stops and time are described |
+| 3 December 2026 | A journey registered well ahead is looked up again about two hours before departure, whether or not a service was found at registration. A service withdrawn from the timetable is distinguished from a cancellation. Noticing that a service has been retimed, and registering its replacement, is your system's responsibility |
+| 3 December 2026 | The ticket desk demo is added, a local application that runs the whole API in any region. The documentation is arranged as guides, a reference and examples |
+| 2 December 2026 | The API is available in production as well as the test environment. Events are received on the Events API. A key can read and receive events only for journeys registered with keys of the same owner |
+| 2 December 2026 | Messaging is optional. An events-only integration sends no phone number. Where a phone number is sent, it includes its country code |
+| 2 December 2026 | Leg ids, live information on the journey planner, and catching up on events missed while disconnected are described. A departure board can be used to choose a service, and `legReference` is sent when registering |
+| 2 December 2026 | When Journey Alerts messages a user for you, it also sends its own follow-up messages. The documentation is rewritten as guides, a reference and runnable examples |
+| 1 December 2026 | The first edition of this documentation, describing the Client API in the test environment |

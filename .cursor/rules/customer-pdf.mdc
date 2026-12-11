@@ -1,0 +1,27 @@
+---
+description: Rebuild the customer PDF when documentation changes, and include it in the same commit
+alwaysApply: true
+---
+
+# Customer PDF
+
+The customer documentation is also published as one branded PDF, `pdf/journey-alerts-client-api.pdf`, for download and circulation. `pdf/journey-alerts-client-api-print.html` is the generated print source of that PDF. The cover, type and colour follow the tracking API integration guide.
+
+The markdown is the only source of truth. Never hand-edit the PDF or the print HTML.
+
+## What the PDF contains
+
+In this order: `README.md`, every page under `guides/`, every page under `reference/`, `examples/README.md`, `examples/ticket-desk/README.md` (including the ticket desk screenshot), and `CHANGELOG.md` last. The wording is the markdown as it stands. `AGENTS.md`, `CONTRIBUTING.md`, `feedback/` and program source are not in the PDF. A link to a file that is not one of those pages is left as plain text, because a PDF cannot open it.
+
+## When it must be rebuilt
+
+Rebuild it in the same commit as any change to those pages, to `CHANGELOG.md`, to `examples/ticket-desk/screenshot.png`, to `pdf/assets/`, or to `scripts/build-pdf.mjs`. When the API or the documentation changes, add a dated row to `CHANGELOG.md` in the same commit. The Client API has no version number: record the change by its date.
+
+The pre-commit hook `.githooks/pre-commit` does this. `npm install` at the repository root copies the hook into `.git/hooks`. On commit, the hook runs `npm run docs:build-pdf` and stages the PDF and the print HTML.
+
+If the hook is not installed, run `npm run docs:build-pdf` and stage both generated files before committing. A documentation change is incomplete while the PDF still shows the previous text.
+
+```bash
+npm install
+npm run docs:build-pdf
+```
