@@ -26,6 +26,7 @@ The API reference describes every operation, type, event, error and limit of the
 | [GraphQL API](graphql-api.md) | The queries and mutations for registering, reading and managing journeys |
 | [GraphQL types](graphql-types.md) | Every object, input object and scalar the GraphQL API uses |
 | [Journey planner API](planner-api.md) | Finding stops, planning journeys, reading departure boards, and live information |
+| [Live alerts](alerts.md) | Every kind of live alert, such as platforms, carriages, delays, cancellations and their reasons |
 | [Events API](events-api.md) | Connecting, subscribing, every type of event, and what each carries |
 | [Errors and limits](errors-and-limits.md) | Error codes, HTTP statuses, rate limits and size limits |
 

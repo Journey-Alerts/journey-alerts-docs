@@ -1062,15 +1062,16 @@ Each alert has a kind, in `alertHeaderText`, and a value, in `alertDescriptionTe
 | `cancellation` | `{stop}`, for example `RUGBY` | The service's call at that stop is cancelled. A service that is cancelled altogether has one for each of its stops |
 | `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all |
 | `delay_reason` | A string containing JSON. See below | Why the service is delayed |
-| `cancel_reason` | A string containing JSON | Why the service is cancelled |
+| `cancel_reason` | A string containing JSON | Why the service, or part of it, is cancelled |
 | `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON | A disruption that was planned in advance, such as engineering work |
 
 `{stop}` is the stop's id without the part up to its first colon: `RUGBY` for the stop `rail:RUGBY`.
 
-When you read alerts, note these three points:
+[Live alerts](../reference/alerts.md) defines every kind in full. When you read alerts, note these points:
 
 - **Each alert has a period.** `effectiveStartDate` and `effectiveEndDate` are when it applies from and to, in seconds since 1 January 1970 UTC. `effectiveEndDate` can be `null`.
 - **A stop can have both a `cancellation` and a `cancellation_cleared`.** The one with the later `effectiveStartDate` is the current state.
+- **Some reasons do not apply now.** In France, the planner also returns disruptions that have ended (`SiriProgress` is `closed`) and work planned for a later date (`validityStart`). Leave these out. See [Reasons](../reference/alerts.md#reasons).
 - **New kinds are added over time**, and which kinds appear depends on the region and the operator. Ignore any you do not recognise.
 
 ### Reasons for delays and cancellations

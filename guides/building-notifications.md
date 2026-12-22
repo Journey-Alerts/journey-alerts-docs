@@ -72,10 +72,10 @@ Every event about a leg carries the leg's complete status in `detail`, so a sing
 | A delay of unknown length | `originDelayed`, `destinationDelayed` | `true` only when no new time has been given. When the length of the delay is known, these fields stay `false` and the variation holds the delay |
 | A cancellation | `originCancelled`, `destinationCancelled` | `originCancelled` concerns the stop where the passenger boards, and `destinationCancelled` the stop where they get off. See [Best practices](#best-practices) |
 | The platform | `liveLegData.additionalData.origin.platform` and `.destination.platform` | A value such as `COVNTRY:3`. The platform is the part after the last colon |
-| The reason for a delay or a cancellation | `liveLegData.additionalData.trip.delay_reason` and `.cancel_reason` | A string containing JSON. Parse it and show its `summary`, which is a sentence written for passengers |
+| The reason for a delay or a cancellation | `liveLegData.additionalData.trip.delay_reason` and `.cancel_reason` | A string containing JSON. Parse it and show its `summary`, which is written for passengers, unless its `SiriProgress` is `closed`: the disruption has then [ended](../reference/alerts.md#reasons-that-have-ended) |
 | The booking | `trigger.customData` | Your own values, such as a booking reference, exactly as you sent them |
 
-The [types reference](../reference/graphql-types.md#livelegadditionaldata) lists every name that can appear under `liveLegData.additionalData`.
+[Live alerts](../reference/alerts.md) defines every name that can appear under `liveLegData.additionalData`, and what its value means.
 
 ## Set-point events and change events
 
@@ -155,10 +155,15 @@ const LIVE_CHANGES = new Set(["legdepart_realtime", "legupdate_realtime", "realt
 /** "COVNTRY:3" becomes "3". A value about a stop begins with the stop, then a colon. */
 const afterStop = (value) => (typeof value === "string" && value.includes(":") ? value.slice(value.lastIndexOf(":") + 1) : undefined);
 
-/** The sentence inside a reason for a delay or a cancellation. A reason is a string containing JSON. */
+/**
+ * The sentence inside a reason for a delay or a cancellation. A reason is a string
+ * containing JSON. One that is "closed" announces that the disruption has ended, so it
+ * explains nothing and is left out.
+ */
 function reasonText(value) {
   try {
-    return JSON.parse(value).summary;
+    const reason = JSON.parse(value);
+    return reason.SiriProgress === "closed" ? undefined : reason.summary;
   } catch {
     return undefined;
   }
@@ -238,7 +243,10 @@ export function notificationFor(event, timeZone = "Europe/London") {
   if (leg.originCancelled || leg.destinationCancelled) {
     if (!SET_POINTS.has(type) && !LIVE_CHANGES.has(type)) return null;
     // The reason often follows the cancellation in an event of its own.
-    if (changedLive.trip?.cancel_reason && !("originCancelled" in changed)) return `${reasonText(changedLive.trip.cancel_reason)}.`;
+    if (changedLive.trip?.cancel_reason && !("originCancelled" in changed)) {
+      const text = reasonText(changedLive.trip.cancel_reason);
+      return text ? `${text}.` : null;
+    }
     return sentence(`Your ${train} has been cancelled.`, reason && `${reason}.`);
   }
 
@@ -260,7 +268,7 @@ export function notificationFor(event, timeZone = "Europe/London") {
     }
     if (changed.originDelayed === true) return `Your ${train} is delayed. No new time has been given yet.`;
     if (changedLive.origin?.platform) return `Your ${train} will leave from platform ${afterStop(changedLive.origin.platform)}.`;
-    if (changedLive.trip?.delay_reason) return `${reasonText(changedLive.trip.delay_reason)}.`;
+    if (reasonText(changedLive.trip?.delay_reason)) return `${reasonText(changedLive.trip.delay_reason)}.`;
     return null; // a change this example does not report, such as the number of carriages
   }
 

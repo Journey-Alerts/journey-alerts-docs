@@ -50,6 +50,7 @@ const PAGES = [
   { file: 'reference/graphql-api.md', code: 'gql', title: 'GraphQL API', group: 'API reference' },
   { file: 'reference/graphql-types.md', code: 'types', title: 'GraphQL types', group: 'API reference' },
   { file: 'reference/planner-api.md', code: 'planner', title: 'Journey planner API', group: 'API reference' },
+  { file: 'reference/alerts.md', code: 'alerts', title: 'Live alerts', group: 'API reference' },
   { file: 'reference/events-api.md', code: 'events', title: 'Events API', group: 'API reference' },
   { file: 'reference/errors-and-limits.md', code: 'errors', title: 'Errors and limits', group: 'API reference' },
   { file: 'examples/README.md', code: 'examples', title: 'Examples', group: 'Examples' },

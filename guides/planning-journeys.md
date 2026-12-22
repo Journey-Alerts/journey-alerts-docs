@@ -405,6 +405,8 @@ These fields of a leg are useful for a map or a detailed view. Add them to the q
 | `stopCalls { stopLocation { ... on Stop { name } } schedule { time { ... on ArrivalDepartureTime { arrival departure } } } }` | Every stop on the ride, with its times |
 | `nextLegs(numberOfLegs: 3) { id start { scheduledTime } end { scheduledTime } }` | The next services between the same two stops, for a traveller who misses this one |
 
+To show live information, add `alerts { alertHeaderText alertDescriptionText(language: "en") }` to a leg. [Live alerts](../reference/alerts.md) says what each alert means, and which to leave out.
+
 ## Handle an empty result
 
 When `edges` is empty, look at `routingErrors`. This is the response to a request for a date beyond the timetable:

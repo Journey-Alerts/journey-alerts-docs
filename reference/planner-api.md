@@ -1181,25 +1181,13 @@ A piece of live information about a service, or about a service at one of its st
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `alertHeaderText` | `String` | The kind of alert, for example `platform`. See the table of kinds of alert below |
-| `alertDescriptionText(language: String)` | `String!` | The alert's value. Its form depends on the kind. Always give `language`, for example `"en"`: without it, the language of a reason may not be the one you expect |
-| `effectiveStartDate`, `effectiveEndDate` | `Long` | When the alert applies from and to, in seconds since 1 January 1970 UTC. The end can be `null` |
+| `alertHeaderText` | `String` | The kind of alert, for example `platform`. See [Kinds of alert](alerts.md#kinds-of-alert) |
+| `alertDescriptionText(language: String)` | `String!` | The alert's value. Its form depends on the kind. Always give `language`, for example `"en"`: without it, the language of a reason may not be the one you expect. See [Language](alerts.md#language) |
+| `effectiveStartDate`, `effectiveEndDate` | `Long` | When the alert applies from and to, in seconds since 1 January 1970 UTC. The end can be `null`. For planned work, the start is when it was published: see [Planned disruption](alerts.md#planned-disruption) |
 | `alertSeverityLevel` | `AlertSeverityLevelType` | `INFO`, `WARNING`, `SEVERE` or `UNKNOWN_SEVERITY` |
-| `alertCause`, `alertEffect` | `AlertCauseType`, `AlertEffectType` | The cause and the effect, where they are known |
+| `alertCause`, `alertEffect` | `AlertCauseType`, `AlertEffectType` | The cause and the effect. Both are usually unknown: see [Severity, cause and effect](alerts.md#severity-cause-and-effect) |
 
-The following table lists kinds of alert. The list is not complete: which kinds appear depends on the region and the operator, and new kinds are added.
-
-| `alertHeaderText` | `alertDescriptionText` | Meaning |
-|-------------------|------------------------|---------|
-| `platform` | `{stop}:{platform}`, for example `RUGBY:5` | The platform the service uses at that stop |
-| `carriages` | `{stop}:{number}` | How many carriages the service has at that stop |
-| `departure_delayed`, `arrival_delayed` | `{stop}:true` or `{stop}:false` | `true` when the departure from, or arrival at, that stop is delayed by an unknown amount |
-| `cancellation` | `{stop}` | The service's call at that stop is cancelled |
-| `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all. Of a `cancellation` and a `cancellation_cleared` for the same stop, the one with the later `effectiveStartDate` is the current state |
-| `delay_reason`, `cancel_reason` | A string containing JSON, with the reason in `summary` | Why the service is delayed, or cancelled |
-| `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON, with the reason in `summary` | A disruption planned in advance |
-
-`{stop}` is the stop's id without the part up to its first colon: `RUGBY` for `rail:RUGBY`.
+[Live alerts](alerts.md) defines every [kind of alert](alerts.md#kinds-of-alert), the form of its value, and how to tell whether it applies to a leg. The planner returns every alert published for the service, including planned work that has not begun and disruptions that have ended, so read [Reasons](alerts.md#reasons) before you show one to a passenger.
 
 The same kinds, under the same names, appear in the live status of a registered journey. See [`LiveLegAdditionalData`](graphql-types.md#livelegadditionaldata).
 
@@ -1207,6 +1195,7 @@ The same kinds, under the same names, appear in the live status of a registered 
 
 - [API reference](README.md): the conventions that apply to every API, including identifiers, and dates and times
 - [Errors and limits](errors-and-limits.md#journey-planner-api-errors): the errors the journey planner API returns, and the rate limits
+- [Live alerts](alerts.md): what each kind of alert means, and when it applies
 - [Plan journeys](../guides/planning-journeys.md): how to use the journey planner API on its own, with an example of each option
 - [Find a journey](../guides/03-finding-a-journey.md): how to use the journey planner API to find a journey to register, and how to read its live information
 - [Key concepts](../guides/02-key-concepts.md): regions, stops and stop ids, and dates and times

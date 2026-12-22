@@ -54,6 +54,7 @@ Every page starts with a summary and an **On this page** list of its sections, s
 | The exact current schema | Introspection on either GraphQL endpoint, with an API key. Introspection is enabled on both |
 | How a planned leg becomes a registration | [Step 4: Register a journey](guides/04-registering-a-journey.md) |
 | Event types, when each is produced, and its payload | [Events API](reference/events-api.md) |
+| What an alert means, such as `platform`, `carriages` or `delay_reason`, in a plan, a status or an event | [Live alerts](reference/alerts.md) |
 | Error codes and what to do about each | [Errors and limits](reference/errors-and-limits.md) |
 | Rate limits and the cost of each request | [Rate limits](reference/errors-and-limits.md#rate-limits) |
 | How to filter, page and shape a journey plan | [Plan journeys](guides/planning-journeys.md) |
