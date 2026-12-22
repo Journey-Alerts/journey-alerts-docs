@@ -5,6 +5,7 @@ This page defines every kind of live alert: what it means, the form of its value
 **On this page**
 
 - [Where alerts appear](#where-alerts-appear)
+  - [What the planner leaves out](#what-the-planner-leaves-out)
 - [Kinds of alert](#kinds-of-alert)
 - [Values about a stop](#values-about-a-stop)
   - [`platform` and `platsup`](#platform-and-platsup)
@@ -34,6 +35,20 @@ An alert has a kind, such as `platform`, and a value, such as `COVNTRY:3`. The k
 | Events API: `liveLegData.additionalData` in an event | The name of a member of `origin`, `destination` or `trip` | The value of that member. Each of the three parts is a JSON object |
 
 A delay of known length is not an alert. It is in the expected times: `estimated` in the planner, and `originDepartureVariation` and `destinationArrivalVariation` in a status.
+
+### What the planner leaves out
+
+The journey planner API returns only the alerts that apply when you ask. What is left out depends on what the alerts are a field of:
+
+| Alerts of | What you receive |
+|-----------|------------------|
+| A leg, and the `trip` of a leg | The latest alert of each kind that has not ended. Reasons that do not concern the leg are left out: those that end before it departs, begin after it arrives, or affect another part of the route |
+| A service, from the `trip` query or a departure board | The latest alert of each kind that has not ended. A reason can be about work that has not begun, because there is no leg to compare it with: see [Planned disruption](#planned-disruption) |
+| A stop, a route or an operator | Every alert that has not ended. They concern many services, so there can be several of one kind |
+
+For the kinds about a stop, "the latest of each kind" means the latest for each stop. Of a cancellation and a `cancellation_cleared` for the same stop, you receive only the current one.
+
+Ask again for up-to-date alerts. An alert that you keep can end, at its `effectiveEndDate`, or be replaced.
 
 ## Kinds of alert
 
@@ -110,7 +125,7 @@ Every `cancellation` is accompanied by a `cancellation_v2` for the same stop. It
 
 When both `prevStop` and `nextStop` are absent, the whole service is cancelled.
 
-A `cancellation_cleared` does not remove the `cancellation` that came before it, so the planner can return both for one stop. The one with the later `effectiveStartDate` is the current state. In a journey's status, `originCancelled` and `destinationCancelled` already take this into account: use them instead.
+On a leg or a service, the planner returns either the cancellation or the `cancellation_cleared` for a stop, whichever is current. In the alerts of a stop, a route or an operator, both can be present for one service: the one with the later `effectiveStartDate` is the current state. In a journey's status, `originCancelled` and `destinationCancelled` already take this into account: use them instead.
 
 ## Reasons
 
@@ -172,7 +187,7 @@ Other members can be present. Ignore any that you do not recognise.
 
 ### Reasons that have ended
 
-In France, the end of a disruption is itself published as a reason. It has the same kind as before, `SiriProgress` is `closed`, and `summary` begins with *Fin de perturbation* (end of disruption), in French only:
+In France, the end of a disruption is itself published as a reason. The journey planner API leaves these out, but they can appear in a journey's status and events. Such a reason has the same kind as before, `SiriProgress` is `closed`, and `summary` begins with *Fin de perturbation* (end of disruption), in French only:
 
 ```json
 {
@@ -191,7 +206,7 @@ In France, the end of a disruption is itself published as a reason. It has the s
 
 ### Planned disruption
 
-A planned disruption is published before it begins, often by several weeks, and the planner returns it from the moment it is published. A leg on 23 December can therefore carry an alert about engineering work in January.
+A planned disruption is published before it begins, often by several weeks, and applies from the moment it is published. The planner leaves it out of a leg that arrives before the work begins. Elsewhere, such as on a service, a stop or a route, an alert in December can be about engineering work in January.
 
 | Field | What it says |
 |-------|--------------|
@@ -325,7 +340,7 @@ function readAlert(kind, value, legEnd) {
 
 For example, `readAlert("platform", "IDFM:monomodalStopPlace:47876:M", legEnd)` returns the stop `IDFM:monomodalStopPlace:47876` and the value `M`.
 
-With the planner's alerts, also compare `affectedSections` and `affectedStops` with the stops of the leg. In a journey's status, this has been done for `affectedSections`.
+For the alerts of a leg from the planner, these checks have already been made, and do no harm. For the alerts of a service, a stop or a route, also compare `affectedSections` and `affectedStops` with the user's own stops. In a journey's status, this has been done for `affectedSections`.
 
 ## See also
 

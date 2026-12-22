@@ -1187,7 +1187,7 @@ A piece of live information about a service, or about a service at one of its st
 | `alertSeverityLevel` | `AlertSeverityLevelType` | `INFO`, `WARNING`, `SEVERE` or `UNKNOWN_SEVERITY` |
 | `alertCause`, `alertEffect` | `AlertCauseType`, `AlertEffectType` | The cause and the effect. Both are usually unknown: see [Severity, cause and effect](alerts.md#severity-cause-and-effect) |
 
-[Live alerts](alerts.md) defines every [kind of alert](alerts.md#kinds-of-alert), the form of its value, and how to tell whether it applies to a leg. The planner returns every alert published for the service, including planned work that has not begun and disruptions that have ended, so read [Reasons](alerts.md#reasons) before you show one to a passenger.
+[Live alerts](alerts.md) defines every [kind of alert](alerts.md#kinds-of-alert), the form of its value, and how to tell whether it applies to a leg. Alerts that no longer apply are left out of the response: see [What the planner leaves out](alerts.md#what-the-planner-leaves-out).
 
 The same kinds, under the same names, appear in the live status of a registered journey. See [`LiveLegAdditionalData`](graphql-types.md#livelegadditionaldata).
 

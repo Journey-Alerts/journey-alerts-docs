@@ -15,6 +15,7 @@ There is no version number. A change is recorded by the date it was made, writte
 
 | Date | Change |
 |------|--------|
+| 22 December 2026 | The journey planner API leaves out alerts that no longer apply. On a leg or a service it returns the latest alert of each kind. See [What the planner leaves out](reference/alerts.md#what-the-planner-leaves-out) |
 | 22 December 2026 | Every kind of live alert is defined in one place, [Live alerts](reference/alerts.md), for the journey planner, a journey's status and events. It adds what a reason contains in France, how to recognise a disruption that has ended or has not begun, and the languages available. The notifications example leaves out a reason that has ended |
 | 22 December 2026 | Using the journey planner on its own is described, in a new guide, [Plan journeys](guides/planning-journeys.md), and a planner-only key can be requested. The planner reference adds paging, filters, places on the way and nearby stops, and explains that a plan by arrival time needs a search window |
 | 11 December 2026 | This documentation is published as one PDF for download, and this changelog is added |

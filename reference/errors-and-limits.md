@@ -105,7 +105,7 @@ A request with no API key, or with a key that is wrong, revoked, expired or for 
 
 ## Journey planner API errors
 
-The journey planner API returns the planner's own responses unchanged, including its own GraphQL errors, which have HTTP status `200`:
+The journey planner API returns the planner's own GraphQL errors, which have HTTP status `200`:
 
 ```json
 {

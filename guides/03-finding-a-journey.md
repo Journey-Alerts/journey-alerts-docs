@@ -1070,8 +1070,7 @@ Each alert has a kind, in `alertHeaderText`, and a value, in `alertDescriptionTe
 [Live alerts](../reference/alerts.md) defines every kind in full. When you read alerts, note these points:
 
 - **Each alert has a period.** `effectiveStartDate` and `effectiveEndDate` are when it applies from and to, in seconds since 1 January 1970 UTC. `effectiveEndDate` can be `null`.
-- **A stop can have both a `cancellation` and a `cancellation_cleared`.** The one with the later `effectiveStartDate` is the current state.
-- **Some reasons do not apply now.** In France, the planner also returns disruptions that have ended (`SiriProgress` is `closed`) and work planned for a later date (`validityStart`). Leave these out. See [Reasons](../reference/alerts.md#reasons).
+- **Alerts that no longer apply are left out.** On a leg or a service, you receive the latest alert of each kind, and only while it applies. See [What the planner leaves out](../reference/alerts.md#what-the-planner-leaves-out).
 - **New kinds are added over time**, and which kinds appear depends on the region and the operator. Ignore any you do not recognise.
 
 ### Reasons for delays and cancellations
