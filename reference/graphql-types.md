@@ -238,7 +238,7 @@ Live information about a leg that is not in the fields of [`JourneyStatus`](#jou
 | `destination` | `AWSJSON` | What is known about the stop where the leg ends. |
 | `trip` | `AWSJSON` | What is known about the service as a whole, and about the other stops it calls at. |
 
-Each field is a string that contains a JSON object. Every value in that object is a string, and its name says what kind of information the value is. The names are the same as the `alertHeaderText` of the journey planner's alerts ([Alert](planner-api.md#alert)), and the values are the alerts' `alertDescriptionText`.
+Each field is a string that contains a JSON object. Every value in that object is a string, and its name says what kind of information the value is. The names are the same as the `alertHeaderText` of the journey planner's alerts ([Alert](../journey-planner/reference.md#alert)), and the values are the alerts' `alertDescriptionText`.
 
 [Live alerts](alerts.md) defines every [kind](alerts.md#kinds-of-alert), the members of a [reason](alerts.md#members-of-a-reason), and [how alerts are arranged in the three parts](alerts.md#alerts-in-a-journeys-status).
 
@@ -483,6 +483,6 @@ Use `GTFS` unless you need another code type: it works for every stop in every r
 
 - [GraphQL API](graphql-api.md): the queries and mutations that use these types
 - [Events API](events-api.md): the events in which the same objects appear
-- [Journey planner API](planner-api.md): finding the stops, services and stop ids to register
+- [Planner reference](../journey-planner/reference.md): finding the stops, services and stop ids to register
 - [Errors and limits](errors-and-limits.md): error codes, HTTP statuses, rate limits and size limits
 - [API reference conventions](README.md#conventions): the notation, identifiers, and dates and times used across the reference

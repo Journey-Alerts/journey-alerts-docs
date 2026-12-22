@@ -30,7 +30,7 @@ An alert has a kind, such as `platform`, and a value, such as `COVNTRY:3`. The k
 
 | Where | The kind | The value |
 |-------|----------|-----------|
-| Journey planner API: [`Alert`](planner-api.md#alert), on a leg or a service | `alertHeaderText` | `alertDescriptionText` |
+| Journey planner API: [`Alert`](../journey-planner/reference.md#alert), on a leg or a service | `alertHeaderText` | `alertDescriptionText` |
 | GraphQL API: `liveLegData.additionalData` in [`JourneyStatus`](graphql-types.md#journeystatus) | The name of a member of `origin`, `destination` or `trip` | The value of that member. Each of the three parts is a string containing JSON |
 | Events API: `liveLegData.additionalData` in an event | The name of a member of `origin`, `destination` or `trip` | The value of that member. Each of the three parts is a JSON object |
 
@@ -110,6 +110,8 @@ The number can differ from stop to stop, because some trains divide or join on t
 ### `cancellation`, `cancellation_v2` and `cancellation_cleared`
 
 A cancellation concerns one stop. A service that is cancelled altogether has a `cancellation` for every stop, and a service that is cut short has one only for the stops it no longer serves. Look at the stops where the user boards and gets off.
+
+The journey planner API keeps a cancelled service in its results, so that you can show it as cancelled. These alerts are what say so: the service keeps its scheduled times, and its `realtimeState` does not change. See [Recognise a cancellation](../journey-planner/live-information.md#recognise-a-cancellation).
 
 Every `cancellation` is accompanied by a `cancellation_v2` for the same stop. Its value is a string containing a JSON object:
 
@@ -344,8 +346,8 @@ For the alerts of a leg from the planner, these checks have already been made, a
 
 ## See also
 
-- [Journey planner API](planner-api.md#alert): the `Alert` type, and the queries that return alerts.
+- [Planner reference](../journey-planner/reference.md#alert): the `Alert` type, and the queries that return alerts.
 - [GraphQL types](graphql-types.md#livelegadditionaldata): the fields of a journey's status that hold alerts.
 - [Events API](events-api.md): the events that an alert can produce.
-- [Get live information](../guides/03-finding-a-journey.md#get-live-information): how to ask the planner for live information.
+- [Get live information](../journey-planner/live-information.md): how to ask the planner for live information.
 - [Build notifications from events](../guides/building-notifications.md): how to turn alerts into text for a passenger.

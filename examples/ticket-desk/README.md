@@ -101,7 +101,7 @@ flowchart LR
 3. **Sell a ticket.** Type a stop's name in **From** and choose it from the list, then do the same for **To**, and select **Find journeys**. Select a journey; no journey is selected until you choose one. Select **Simulate purchase**. The ticket appears on the right, and the log shows the requests it took: the plan, `createJourney`, and the two requests that check what was registered.
 4. **Follow the journey.** With a production key, events arrive under the ticket, tagged **Live**, as the departure approaches and as live information changes. Choose a journey that leaves within the hour to see several. With a test key, no live events arrive: see [Environments](#environments).
 
-A journey's results are listed in order of expected departure. Where a service is running late, its card shows the expected time below the scheduled one, and a delayed service scheduled before the time you searched for can appear first. See [How results are ordered](../../guides/03-finding-a-journey.md#how-results-are-ordered).
+A journey's results are listed in order of expected departure. Where a service is running late, its card shows the expected time below the scheduled one, and a delayed service scheduled before the time you searched for can appear first. See [How results are ordered](../../journey-planner/plan-journeys.md#how-results-are-ordered).
 
 The **Passenger** box is filled with a sample name. The desk uses the name that is in the box when you select **Simulate purchase**, and then fills the box with a different sample name for the next sale. To use a name of your own, type it before you sell the ticket.
 

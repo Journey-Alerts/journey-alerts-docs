@@ -1,16 +1,16 @@
 # Plan journeys
 
-This page shows how to use the journey planner API on its own, to build a planning experience of your own: a search page, an internal tool, or a report. It covers planning by departure or arrival time, moving through results, and controlling which journeys are returned. You do not have to register a journey to use anything on this page.
+This page shows how to plan journeys between two places with the `planConnection` query: by departure or arrival time, with earlier and later journeys, and with control over the kinds of transport, operators, changes and places on the way.
 
 **On this page**
 
-- [How the planner fits into Journey Alerts](#how-the-planner-fits-into-journey-alerts)
 - [Before you begin](#before-you-begin)
-- [Choose the queries you need](#choose-the-queries-you-need)
 - [Send a plan request](#send-a-plan-request)
   - [The query](#the-query)
+  - [Plan by departure time](#plan-by-departure-time)
   - [Plan by arrival time](#plan-by-arrival-time)
   - [Read the itineraries](#read-the-itineraries)
+  - [How results are ordered](#how-results-are-ordered)
 - [Set the search window](#set-the-search-window)
 - [Show earlier and later journeys](#show-earlier-and-later-journeys)
 - [Control which journeys are returned](#control-which-journeys-are-returned)
@@ -22,52 +22,20 @@ This page shows how to use the journey planner API on its own, to build a planni
   - [Drive to a station](#drive-to-a-station)
 - [Show a journey in detail](#show-a-journey-in-detail)
 - [Handle an empty result](#handle-an-empty-result)
-- [Keep requests fast](#keep-requests-fast)
-- [Information the planner does not supply](#information-the-planner-does-not-supply)
-- [Add live updates to a planned journey](#add-live-updates-to-a-planned-journey)
+- [Add live information](#add-live-information)
 - [Troubleshooting](#troubleshooting)
 - [Next steps](#next-steps)
 
 > [!NOTE]
 > The examples on this page were recorded on 22 December 2026, for journeys from Coventry to Shrewsbury on 6 January 2027. Timetables change, so your results will differ. Change the date to one that is still ahead before you send any of these requests.
 
-## How the planner fits into Journey Alerts
-
-Journey Alerts is a service that follows people's journeys and keeps them informed. The journey planner is the part of it that produces the details of a trip, the stops, services and times, so that the trip can be registered and followed. That is what it is designed for.
-
-It is also a complete planner, and you can use it by itself. Two approaches are supported:
-
-| Approach | What you build | What Journey Alerts does after the plan |
-|----------|----------------|-----------------------------------------|
-| Plan and follow | Your user chooses a journey, and your system registers it | Monitors the journey, sends your system its events and, if you want, messages the user |
-| Plan only | Your own search, tool or report, from the planner's responses | Nothing. A planned journey is not stored or monitored. To know whether it has changed, your system asks the planner again |
-
-You can start with planning only and register journeys later, with the same responses. See [Add live updates to a planned journey](#add-live-updates-to-a-planned-journey).
-
 ## Before you begin
 
-You need:
+You need an API key, the function or `curl` command in [Send a request](README.md#send-a-request), and the id of each stop you plan between ([Find stops](find-stops.md)) or the coordinates of each place.
 
-- an API key ([Step 1: Get access](01-getting-access.md)). If you only want to plan journeys, ask for a planner-only key: it needs no messaging platform or channel
-- the region you are planning in, such as `gb` ([Region](02-key-concepts.md#region))
-- the id of each stop you plan between ([Find stops](03-finding-a-journey.md#find-stops)), or the coordinates of each place
-
-Read [Dates and times](02-key-concepts.md#dates-and-times) before you send a time to the planner. The other key concepts are about registered journeys, and you do not need them here.
-
-## Choose the queries you need
-
-| Your user wants to | Use | Described in |
-|--------------------|-----|--------------|
-| Find a stop by name | `stops` | [Search by name](03-finding-a-journey.md#search-by-name) |
-| Find the stops near a place | `stopsByRadius` | [`stopsByRadius`](../reference/planner-api.md#stopsbyradius) |
-| Plan a journey between two places | `planConnection` | This page |
-| See the next departures from a stop | `stop`, with `stoptimesWithoutPatterns` | [Read a departure board](03-finding-a-journey.md#option-b-read-a-departure-board) |
-| See every stop a service calls at | `trip` | [`trip`](../reference/planner-api.md#trip) |
-| Check whether a planned service is on time | `leg` | [Live information for a leg](03-finding-a-journey.md#live-information-for-a-leg) |
+Read [Dates and times](README.md#dates-and-times) before you send a time to the planner.
 
 ## Send a plan request
-
-Send every request on this page to the journey planner API, with your key, as described in [Make a planner request](03-finding-a-journey.md#make-a-planner-request).
 
 ### The query
 
@@ -125,11 +93,28 @@ query (
 }
 ```
 
-If you might register a journey later, also ask for each leg's `id`, `trip { gtfsId }` and `route { gtfsId }`.
+To check a journey again later, or to register it, also ask for each leg's `id`, `trip { gtfsId }` and `route { gtfsId }`.
+
+### Plan by departure time
+
+This request asks for journeys that leave Coventry at or after 09:00:
+
+```json
+{
+  "origin": { "location": { "stopLocation": { "stopLocationId": "rail:COVNTRY" } } },
+  "destination": { "location": { "stopLocation": { "stopLocationId": "rail:SHRWBY" } } },
+  "dateTime": { "earliestDeparture": "2027-01-06T09:00:00+00:00" },
+  "searchWindow": "PT3H",
+  "first": 5,
+  "modes": { "transitOnly": true }
+}
+```
+
+To plan for now, leave out `dateTime`. `transitOnly` leaves out itineraries that are made on foot all the way.
 
 ### Plan by arrival time
 
-This request asks for journeys that reach Shrewsbury by 12:00:
+Send `latestArrival` in place of `earliestDeparture`. This request asks for journeys that reach Shrewsbury by 12:00:
 
 ```json
 {
@@ -142,14 +127,12 @@ This request asks for journeys that reach Shrewsbury by 12:00:
 }
 ```
 
-To plan by departure time, send `earliestDeparture` in place of `latestArrival`.
-
 > [!IMPORTANT]
 > **Always send `searchWindow` with `latestArrival`.** The window must be longer than the journey itself. Without it, this request searched only 40 minutes, less than the journey takes, and returned no itineraries and no error. See [Set the search window](#set-the-search-window).
 
 ### Read the itineraries
 
-The response has three itineraries. This is the response with the first of them only:
+Each entry in `edges` is one itinerary: one way of making the journey. Its `legs` are in travelling order. The response to the last request has three itineraries. This is the response with the first of them only:
 
 ```json
 {
@@ -215,9 +198,15 @@ The three itineraries, in the order returned:
 | 10:06 | 11:47 | 2, at Birmingham New Street and Wolverhampton |
 | 09:45 | 11:20 | 1, at Birmingham New Street |
 
-- **Order.** With `latestArrival`, the latest departure comes first. With `earliestDeparture`, the earliest comes first.
 - **Duration.** `duration` is in seconds, and `walkDistance` in metres.
-- **Live information.** `estimated` holds the expected time when the service has live information, and is `null` when it does not, as for a journey two weeks ahead. See [Get live information](03-finding-a-journey.md#get-live-information).
+- **Walks.** A leg whose `transitLeg` is `false` is a walk, or another way of travelling under the traveller's own power.
+- **Live information.** `estimated` holds the expected time when the service has live information, and is `null` when it does not, as for a journey two weeks ahead. See [Add live information](#add-live-information).
+
+### How results are ordered
+
+With `earliestDeparture`, the earliest departure comes first. With `latestArrival`, the latest departure comes first.
+
+The planner uses the expected departure, not the scheduled one, where it has live information. A delayed service that was scheduled before `earliestDeparture` can therefore come first, because it is now expected to leave after that time and can still be caught. To offer only services scheduled at or after a particular time, keep the itineraries whose first leg on public transport has a `start.scheduledTime` at or after that time.
 
 ## Set the search window
 
@@ -234,7 +223,7 @@ When you do not send `searchWindow`, the planner chooses one, often less than an
 | Planning by arrival time | The longest time the journey could take, and two hours more |
 | Rural services, ferries, or anywhere with few services a day | `PT6H` or more. If the result is still empty, ask for the next page |
 
-A longer window takes longer to search. See [Keep requests fast](#keep-requests-fast).
+A longer window takes longer to search. See [Keep requests fast](README.md#keep-requests-fast).
 
 ## Show earlier and later journeys
 
@@ -304,20 +293,11 @@ Give the ids of operators in `preferences.transit.filters`. This request returns
 
 It returned the departures at 09:06, 09:27 and 09:36, all by Avanti West Coast. To leave an operator out, write `exclude` in place of `include`. To filter by route, give `routes`, a list of route ids, in place of `agencies`.
 
-An operator's id is the `agency { gtfsId }` of a leg's route. To list every operator in a region:
-
-```graphql
-query {
-  feeds {
-    feedId
-    agencies { gtfsId name }
-  }
-}
-```
+An operator's id is the `agency { gtfsId }` of a leg's route. To find the others, see [List the operators](find-stops.md#list-the-operators).
 
 ### Limit changes and allow time for them
 
-`maximumTransfers` is the most changes a journey may have. `slack` is the least time to allow for each change, as an ISO 8601 duration. This request allows one change, of at least ten minutes:
+`maximumTransfers` is the most changes a journey may have. With `0`, only direct services are returned: see [Show departures to one destination](departures.md#show-departures-to-one-destination). `slack` is the least time to allow for each change, as an ISO 8601 duration. This request allows one change, of at least ten minutes:
 
 ```json
 {
@@ -405,8 +385,6 @@ These fields of a leg are useful for a map or a detailed view. Add them to the q
 | `stopCalls { stopLocation { ... on Stop { name } } schedule { time { ... on ArrivalDepartureTime { arrival departure } } } }` | Every stop on the ride, with its times |
 | `nextLegs(numberOfLegs: 3) { id start { scheduledTime } end { scheduledTime } }` | The next services between the same two stops, for a traveller who misses this one |
 
-To show live information, add `alerts { alertHeaderText alertDescriptionText(language: "en") }` to a leg. [Live alerts](../reference/alerts.md) says what each alert means. Those that no longer apply are left out for you.
-
 ## Handle an empty result
 
 When `edges` is empty, look at `routingErrors`. This is the response to a request for a date beyond the timetable:
@@ -446,52 +424,20 @@ When `edges` is empty, look at `routingErrors`. This is the response to a reques
 | `OUTSIDE_SERVICE_PERIOD` | The timetable does not cover the date | Choose an earlier date |
 | `WALKING_BETTER_THAN_TRANSIT` | Walking is quicker than any service | Tell the user to walk, or send `transitOnly: true` |
 
-How far ahead the timetable goes depends on the region, from a few weeks to several months. To read it, in seconds since 1 January 1970 UTC:
+How far ahead the timetable goes depends on the region, from a few weeks to several months. See [Regions](README.md#regions).
 
-```graphql
-query {
-  serviceTimeRange { start end }
-}
+## Add live information
+
+For a journey made today, ask for the alerts of each leg. Add this field to `legs` in [the query](#the-query):
+
+```text
+alerts { alertHeaderText alertDescriptionText(language: "en") }
 ```
 
-A plan far ahead can be incomplete, because operators publish and amend their timetables nearer the time.
+> [!IMPORTANT]
+> **A plan includes services that have been cancelled, so that you can show them as cancelled.** The planner does not route around them. They keep their scheduled times, and have a `cancellation` alert. Check every leg on public transport, and show an itinerary with a cancelled leg as not running. [Recognise a cancellation](live-information.md#recognise-a-cancellation) shows how.
 
-## Keep requests fast
-
-The API allows about 30 seconds for a request. A plan between two stops usually takes one to five seconds. These choices have the largest effect:
-
-- **Name the kinds of transport you need** in `modes.transit.transit`.
-- **Send the shortest `searchWindow` that serves the purpose**, and use paging for the rest.
-- **Plan between stops, not coordinates**, when the traveller has already chosen a station.
-- **Do not repeat a request that failed with status `502`** without changing it. Make the search smaller first.
-
-Each planner request costs 5 from your key's budget, which allows 24 a minute unless a different figure has been agreed. If you are planning many journeys at once, for a report for example, spread the requests over time or ask for a larger budget. See [Rate limits](../reference/errors-and-limits.md#rate-limits).
-
-Send requests from your server, never from a browser or a mobile app: a request carries your API key. See [Keep your key secure](01-getting-access.md#keep-your-key-secure).
-
-## Information the planner does not supply
-
-The planner's schema has fields for the following, but the information is missing, or is not available in every region. Check what your region returns before you build a feature on it.
-
-| Information | What you receive |
-|-------------|------------------|
-| Fares and tickets | `fareProducts` is empty |
-| Carbon emissions | `emissionsPerPerson` is `null` |
-| Step-free access | It depends on the region. In France, many stops state whether they are accessible (`wheelchairBoarding`). In Great Britain, stops report `NO_INFORMATION`, so asking for a wheelchair-accessible journey does not confirm that the journey is step-free |
-
-> [!WARNING]
-> Do not tell a traveller that a journey is accessible on the strength of a plan. Direct them to the operator to confirm it.
-
-## Add live updates to a planned journey
-
-A plan describes a journey at the moment you ask. If your users travel on the journeys they plan, they also need to know when something changes: a delay, a cancellation or a different platform.
-
-| Approach | What your system does |
-|----------|-----------------------|
-| Ask the planner again | Sends a [`leg`](../reference/planner-api.md#leg) request for each leg, as often as you need the latest information. Suits a page that a user has open |
-| Register the journey | Sends one request. Journey Alerts then monitors the journey and sends your system an event when something changes. Suits everything else, because nothing has to be polled |
-
-To register a journey that you have planned, continue with [Step 4: Register a journey](04-registering-a-journey.md). A planner-only key cannot register journeys: ask Journey Alerts support (api-support@journey-alerts.com) for a key with a platform and channel. An events-only key never contacts your users.
+The alerts also give platforms, the number of carriages and the reasons for delays. See [Read the alerts](live-information.md#read-the-alerts). To bring a planned journey up to date later, use its legs' ids: see [Check a planned journey](live-information.md#check-a-planned-journey).
 
 ## Troubleshooting
 
@@ -499,14 +445,14 @@ To register a journey that you have planned, continue with [Step 4: Register a j
 |---------|-------|------------|
 | A plan by arrival time returns nothing, with no error | The search window is shorter than the journey | Send `searchWindow` ([Set the search window](#set-the-search-window)) |
 | Fewer journeys are returned than `first` asks for | Only those leave within the search window | Send a longer `searchWindow`, or ask for the next page |
-| Status `502` after about 30 seconds | The search is too large | Name the kinds of transport, and shorten `searchWindow` ([Keep requests fast](#keep-requests-fast)) |
-| Times are an hour out | The time was sent with the wrong offset | Write the time with the region's offset on that date ([Converting a local time](02-key-concepts.md#converting-a-local-time)) |
-| An itinerary leaves before `earliestDeparture` | The service is late, and is now expected after that time | See [How results are ordered](03-finding-a-journey.md#how-results-are-ordered) |
-| `FORBIDDEN` when registering a journey | The key is planner-only | Ask for a key with a platform and channel |
+| Status `502` after about 30 seconds | The search is too large | Name the kinds of transport, and shorten `searchWindow` ([Keep requests fast](README.md#keep-requests-fast)) |
+| Times are an hour out | The time was sent with the wrong offset, or shown in UTC | See [Dates and times](README.md#dates-and-times) |
+| An itinerary was scheduled before `earliestDeparture` | The service is late, and is now expected after that time | See [How results are ordered](#how-results-are-ordered) |
+| A cancelled service is shown as running | Plans include cancelled services, with an alert | Check the alerts of each leg, and mark it as cancelled ([Add live information](#add-live-information)) |
 
 ## Next steps
 
-- [Journey planner API](../reference/planner-api.md): the queries, arguments and types used on this page.
-- [Find a journey](03-finding-a-journey.md): stop search, departure boards and live information, with complete responses.
-- [Step 4: Register a journey](04-registering-a-journey.md): have Journey Alerts follow a journey that you have planned.
-- [Errors and limits](../reference/errors-and-limits.md#journey-planner-api-errors): the errors the journey planner API returns, and the rate limits.
+- [Get live information](live-information.md): expected times, cancellations and platforms for a journey you have planned.
+- [Read departures](departures.md): show the next services from a stop.
+- [Planner reference](reference.md#planconnection): the arguments and types used on this page.
+- [Step 4: Register a journey](../guides/04-registering-a-journey.md): have Journey Alerts follow a journey that you have planned.

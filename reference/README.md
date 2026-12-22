@@ -25,7 +25,7 @@ The API reference describes every operation, type, event, error and limit of the
 |------|----------|
 | [GraphQL API](graphql-api.md) | The queries and mutations for registering, reading and managing journeys |
 | [GraphQL types](graphql-types.md) | Every object, input object and scalar the GraphQL API uses |
-| [Journey planner API](planner-api.md) | Finding stops, planning journeys, reading departure boards, and live information |
+| [Planner reference](../journey-planner/reference.md) | The queries and types of the journey planner API. It is part of the [Journey planner](../journey-planner/README.md) section |
 | [Live alerts](alerts.md) | Every kind of live alert, such as platforms, carriages, delays, cancellations and their reasons |
 | [Events API](events-api.md) | Connecting, subscribing, every type of event, and what each carries |
 | [Errors and limits](errors-and-limits.md) | Error codes, HTTP statuses, rate limits and size limits |
@@ -35,7 +35,7 @@ The API reference describes every operation, type, event, error and limit of the
 | Endpoint | Protocol | Test environment | Production environment |
 |----------|----------|------------------|------------------------|
 | [GraphQL API](graphql-api.md) | GraphQL over HTTPS `POST` | `https://staging-client-api.journey-alerts.com/graphql` | `https://client-api.journey-alerts.com/graphql` |
-| [Journey planner API](planner-api.md) | GraphQL over HTTPS `POST` | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
+| [Journey planner API](../journey-planner/reference.md) | GraphQL over HTTPS `POST` | `https://planner.staging-client-api.journey-alerts.com/otp/{region}/gtfs/v1` | `https://planner.client-api.journey-alerts.com/otp/{region}/gtfs/v1` |
 | [Events API](events-api.md) | WebSocket | `wss://events.staging-client-api.journey-alerts.com/event/realtime` | `wss://events.client-api.journey-alerts.com/event/realtime` |
 
 ## Authentication
@@ -105,7 +105,7 @@ Types are written as in GraphQL:
 |------|---------|-------|
 | ISO 8601 date and time with an offset | `2026-12-03T09:06:00+00:00` | Fields of type `String` that hold a time, and `OffsetDateTime` in the planner |
 | Seconds since 1 January 1970 UTC | `1796288760` | Fields of type `AWSTimestamp`, and `Long` in the planner |
-| Seconds after the start of the service's day | `32760` | Stop times in the planner. See [Stop times](planner-api.md#stoptime) |
+| Seconds after the start of the service's day | `32760` | Stop times in the planner. See [Stop times](../journey-planner/reference.md#stoptime) |
 | `HH:mm` in the region's local time | `09:06` | The time of day of a regular journey |
 
 ### Free-form fields
@@ -123,4 +123,5 @@ Journey Alerts adds regions, platforms, kinds of transport, stop code types, eve
 ## See also
 
 - [Integration guide](../guides/README.md): build an integration step by step, from getting an API key to following a journey.
+- [Journey planner](../journey-planner/README.md): find stops, plan journeys, read departures and get live information.
 - [Examples](../examples/README.md): run example programs that use the GraphQL API, the journey planner API and the Events API.

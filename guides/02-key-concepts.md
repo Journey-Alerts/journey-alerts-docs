@@ -194,8 +194,9 @@ A timetable gives clock times in its region's time zone. To send such a time to 
 |--------|-----------|
 | `GB` | `Europe/London` |
 | `FR` | `Europe/Paris` |
+| `DE` | `Europe/Berlin` |
 
-The journey planner reports the time zone of each region's timetable. See [Time zones](../reference/planner-api.md#time-zones).
+The journey planner reports the time zone of each region's timetable. See [Time zones](../journey-planner/reference.md#time-zones).
 
 | Clock time in the region | Time zone | Offset on that date | Written for the API |
 |--------------------------|-----------|---------------------|---------------------|

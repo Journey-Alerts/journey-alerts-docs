@@ -8,7 +8,6 @@ Before you can register a journey, you need to know which services the user is t
 - [Make a planner request](#make-a-planner-request)
 - [Find stops](#find-stops)
   - [Search by name](#search-by-name)
-  - [Look up a stop you already have an id for](#look-up-a-stop-you-already-have-an-id-for)
   - [Convert codes you already hold](#convert-codes-you-already-hold)
 - [Option A: plan a journey](#option-a-plan-a-journey)
   - [Send the request](#send-the-request)
@@ -24,11 +23,8 @@ Before you can register a journey, you need to know which services the user is t
   - [Confirm the service with the planner](#confirm-the-service-with-the-planner)
   - [Registering without the planner's ids](#registering-without-the-planners-ids)
 - [Get live information](#get-live-information)
-  - [Where live information appears](#where-live-information-appears)
   - [Live information for a leg](#live-information-for-a-leg)
-  - [Kinds of alert](#kinds-of-alert)
-  - [Reasons for delays and cancellations](#reasons-for-delays-and-cancellations)
-  - [Live information for a whole service](#live-information-for-a-whole-service)
+  - [Cancelled services](#cancelled-services)
 - [Next steps](#next-steps)
 
 > [!NOTE]
@@ -47,7 +43,7 @@ All three options end the same way: with the details of each leg, ready to regis
 > [!IMPORTANT]
 > **A journey is always a particular service.** Journey Alerts follows the train, bus or other service that the user is on, so you must know which one that is before you register. A ticket that is valid on any service within a period, such as a flexible or anytime ticket, cannot be registered as it stands, because there is no way to follow "whichever service they take". It is your application's responsibility to find out which service the user means to catch, for example by asking them to choose it from a departure board shortly before they travel ([option B](#option-b-read-a-departure-board)), and to register that service.
 
-If you only want to plan journeys, and not to register them, see [Plan journeys](planning-journeys.md). It also describes more of what a plan can do: paging, filters, places on the way, and driving to a station.
+This page covers what you need to register a journey. The [Journey planner](../journey-planner/README.md) section describes everything else the planner can do, with an example of each: planning by arrival time, paging, filters, places on the way, arrivals and more. Read it instead of this guide if you only want to plan journeys and not to register them.
 
 The planner also has live information about services that are running: the times now expected, platforms, cancellations and the reasons for delays. See [Get live information](#get-live-information).
 
@@ -70,7 +66,7 @@ curl https://planner.staging-client-api.journey-alerts.com/otp/gb/gtfs/v1 \
 
 The examples on this page show each query and its variables separately, so that they are easier to read. Send them as the `query` and `variables` members of the body, as above.
 
-The planner is an [OpenTripPlanner](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/) GTFS GraphQL API. This page covers what you need to register journeys. The [planner reference](../reference/planner-api.md) describes more of the API, and links to OpenTripPlanner's own documentation for everything else.
+The planner is OpenTripPlanner, and this endpoint is its GTFS GraphQL API. [Send a request](../journey-planner/README.md#send-a-request) has more about requests, and [Use OpenTripPlanner's documentation](../journey-planner/README.md#use-opentripplanners-documentation) lists where the rest of the API is described.
 
 ## Find stops
 
@@ -110,39 +106,7 @@ The response lists every stop whose name contains the text. For "Coventry" there
 
 **Stations with several platforms.** In some regions, each platform or stand of a station is a stop of its own, and these stops share a `parentStation`. Ask for `parentStation { gtfsId name }` with each stop to see which stops belong together. To plan a journey from anywhere in a station, give the station's `gtfsId` in place of a stop's. The legs of the plan name the exact stops used, and those are the stops to register.
 
-### Look up a stop you already have an id for
-
-```graphql
-query ($id: String!) {
-  stop(id: $id) {
-    gtfsId
-    name
-    code
-    vehicleMode
-    lat
-    lon
-  }
-}
-```
-
-```json
-{ "id": "rail:COVNTRY" }
-```
-
-```json
-{
-  "data": {
-    "stop": {
-      "gtfsId": "rail:COVNTRY",
-      "name": "Coventry",
-      "code": "COV",
-      "vehicleMode": "RAIL",
-      "lat": 52.40081,
-      "lon": -1.51346
-    }
-  }
-}
-```
+To find the stops near a place, or to look up a stop by its id, see [Find stops](../journey-planner/find-stops.md).
 
 ### Convert codes you already hold
 
@@ -277,7 +241,7 @@ The table describes each part of the request, and the optional `searchWindow`, w
 | `origin`, `destination` | Where the journey starts and ends. Here each is a stop, given by its `gtfsId` |
 | `dateTime: { earliestDeparture }` | The earliest time the user wants to leave. Use `latestArrival` instead to plan for a time by which they must arrive, and send `searchWindow` with it |
 | `first` | The most itineraries to return. When it is not given, the planner returns at most 12. Fewer are returned when fewer leave within the search window |
-| `searchWindow` | Optional. A `Duration`: the period after `earliestDeparture`, or before `latestArrival`, in which to look, as an ISO 8601 duration such as `PT2H`. Without it, the planner chooses the window itself, often less than an hour. With `latestArrival` it must be longer than the journey, or nothing is found. See [Set the search window](planning-journeys.md#set-the-search-window) |
+| `searchWindow` | Optional. A `Duration`: the period after `earliestDeparture`, or before `latestArrival`, in which to look, as an ISO 8601 duration such as `PT2H`. Without it, the planner chooses the window itself, often less than an hour. With `latestArrival` it must be longer than the journey, or nothing is found. See [Set the search window](../journey-planner/plan-journeys.md#set-the-search-window) |
 | `modes: { transitOnly: true }` | Leave out itineraries that are walking all the way |
 
 ### Read the response
@@ -432,108 +396,7 @@ Legs where `transitLeg` is `false` are walking, or another way of travelling und
 
 ### Plan from a place that is not a stop
 
-`origin` and `destination` can each be a point on the map instead of a stop. Give a `coordinate` in place of a `stopLocation`:
-
-```graphql
-query ($when: OffsetDateTime!) {
-  planConnection(
-    origin: { location: { coordinate: { latitude: 52.4008, longitude: -1.5135 } } }
-    destination: { location: { coordinate: { latitude: 52.4778, longitude: -1.8985 } } }
-    dateTime: { earliestDeparture: $when }
-    first: 1
-  ) {
-    edges {
-      node {
-        start
-        end
-        legs {
-          mode
-          transitLeg
-          from { name }
-          to { name }
-          start { scheduledTime }
-          end { scheduledTime }
-        }
-      }
-    }
-  }
-}
-```
-
-```json
-{ "when": "2026-12-03T09:00:00+00:00" }
-```
-
-The itinerary then usually begins and ends with a walking leg. In this response, the user walks to Coventry station, takes the 09:15 train, and walks from Birmingham New Street:
-
-```json
-{
-  "data": {
-    "planConnection": {
-      "edges": [
-        {
-          "node": {
-            "start": "2026-12-03T09:05:57Z",
-            "end": "2026-12-03T09:49:45Z",
-            "legs": [
-              {
-                "mode": "WALK",
-                "transitLeg": false,
-                "from": {
-                  "name": "Origin"
-                },
-                "to": {
-                  "name": "Coventry"
-                },
-                "start": {
-                  "scheduledTime": "2026-12-03T09:05:57Z"
-                },
-                "end": {
-                  "scheduledTime": "2026-12-03T09:15:00Z"
-                }
-              },
-              {
-                "mode": "RAIL",
-                "transitLeg": true,
-                "from": {
-                  "name": "Coventry"
-                },
-                "to": {
-                  "name": "Birmingham New Street"
-                },
-                "start": {
-                  "scheduledTime": "2026-12-03T09:15:00Z"
-                },
-                "end": {
-                  "scheduledTime": "2026-12-03T09:45:00Z"
-                }
-              },
-              {
-                "mode": "WALK",
-                "transitLeg": false,
-                "from": {
-                  "name": "Birmingham New Street"
-                },
-                "to": {
-                  "name": "Destination"
-                },
-                "start": {
-                  "scheduledTime": "2026-12-03T09:45:00Z"
-                },
-                "end": {
-                  "scheduledTime": "2026-12-03T09:49:45Z"
-                }
-              }
-            ]
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-Register only the leg where `transitLeg` is `true`.
+`origin` and `destination` can each be a point on the map instead of a stop: give `{ location: { coordinate: { latitude: 52.4008, longitude: -1.5135 } } }` in place of a `stopLocation`. The itinerary then usually begins and ends with a walking leg. Register only the legs where `transitLeg` is `true`. See [Plan from door to door](../journey-planner/plan-journeys.md#plan-from-door-to-door).
 
 ## Option B: read a departure board
 
@@ -727,7 +590,7 @@ query ($stop: String!, $from: Long!, $n: Int!) {
 | The scheduled departure | `serviceDay + scheduledDeparture` | `1796256000 + 32760 = 1796288760`, which is 09:06 on 3 December 2026 |
 | The expected departure | `serviceDay + realtimeDeparture` | The same, as the service is on time |
 
-`departureDelay` is in seconds. `realtime` is `true` when the service has live information, and `realtimeState` says what kind of live information it is. The list is in order of expected departure, so a late-running service can appear after one that is scheduled later. Cancelled services are left out unless you add the argument `omitCanceled: false`. See [Get live information](#get-live-information).
+`departureDelay` is in seconds. `realtime` is `true` when the service has live information. The list is in order of expected departure, so a late-running service can appear after one that is scheduled later. Cancelled services stay on the board: see [Cancelled services](#cancelled-services). To show platforms, arrivals or a whole station, see [Read departures](../journey-planner/departures.md).
 
 ### Request 2: Read the stops the service calls at
 
@@ -921,20 +784,9 @@ The journey planner has more than the timetable. For a service that is running, 
 
 You can ask for live information wherever the planner returns a service: in a plan, on a departure board, and again later for a leg you planned earlier.
 
+This section shows the live information for one leg, and how to recognise a cancelled service, which you need before you register. [Get live information](../journey-planner/live-information.md) covers the rest: departure boards, whole services, every field, and the reasons for delays.
+
 Once a journey is registered, you do not have to ask the planner for any of this. Journey Alerts puts the same live information into the journey's status and events ([step 5](05-following-a-journey.md)).
-
-### Where live information appears
-
-| In | Field | Meaning |
-|----|-------|---------|
-| A leg (from `planConnection` or `leg`) | `realTime` | `true` when the leg has live information |
-| A leg (from `planConnection` or `leg`) | `realtimeState` | `SCHEDULED`: timetable only. `UPDATED`: live information has been applied. `CANCELED`: the service is cancelled |
-| A leg (from `planConnection` or `leg`) | `start.estimated`, `end.estimated` | The expected time (`time`) and how late that is (`delay`, as an ISO 8601 duration such as `PT5M` for five minutes). `null` when there is no live information |
-| A leg (from `planConnection` or `leg`) | `alerts` | The alerts that apply to the leg: those about its service, and those about the two stops it runs between |
-| A departure or a call (from `stoptimesWithoutPatterns` or `stoptimesForDate`) | `realtime`, `realtimeState` | As for a leg |
-| A departure or a call (from `stoptimesWithoutPatterns` or `stoptimesForDate`) | `realtimeDeparture`, `realtimeArrival` | The expected times, in seconds after `serviceDay` |
-| A departure or a call (from `stoptimesWithoutPatterns` or `stoptimesForDate`) | `departureDelay`, `arrivalDelay` | How late, in seconds |
-| A service (from `trip`) | `alerts(types: [TRIP, STOPS_ON_TRIP])` | The alerts about the service, and about every stop it calls at |
 
 ### Live information for a leg
 
@@ -1049,254 +901,16 @@ The response shows the following:
 
 The same fields can be asked for on the legs of a `planConnection` query, so you can show live information in the plan itself.
 
-### Kinds of alert
+Each alert has a kind, in `alertHeaderText`, and a value, in `alertDescriptionText`. [Read the alerts](../journey-planner/live-information.md#read-the-alerts) describes the kinds you are most likely to meet, and [Live alerts](../reference/alerts.md) defines every one. Always give the `language` argument: without it, a reason can be in a language you do not expect.
 
-Each alert has a kind, in `alertHeaderText`, and a value, in `alertDescriptionText`. These are the kinds you are most likely to meet:
+### Cancelled services
 
-| `alertHeaderText` | `alertDescriptionText` | Meaning |
-|-------------------|------------------------|---------|
-| `platform` | `{stop}:{platform}`, for example `RUGBY:5` | The platform the service uses at that stop |
-| `carriages` | `{stop}:{number}`, for example `COVNTRY:8` | How many carriages the service has at that stop |
-| `departure_delayed` | `{stop}:true` or `{stop}:false` | `true` when the departure from that stop is delayed and it is not known by how long. A delay of known length appears in the expected times instead |
-| `arrival_delayed` | `{stop}:true` or `{stop}:false` | The same, for the arrival at that stop |
-| `cancellation` | `{stop}`, for example `RUGBY` | The service's call at that stop is cancelled. A service that is cancelled altogether has one for each of its stops |
-| `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all |
-| `delay_reason` | A string containing JSON. See below | Why the service is delayed |
-| `cancel_reason` | A string containing JSON | Why the service, or part of it, is cancelled |
-| `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON | A disruption that was planned in advance, such as engineering work |
+> [!IMPORTANT]
+> **The planner keeps cancelled services in its results, in plans and on departure boards, so that you can show them as cancelled.** They keep their scheduled times, and `realtimeState` does not change. The sign is a `cancellation` alert whose value is the stop's id without the part up to its first colon: `COVNTRY` for `rail:COVNTRY`.
 
-`{stop}` is the stop's id without the part up to its first colon: `RUGBY` for the stop `rail:RUGBY`.
-
-[Live alerts](../reference/alerts.md) defines every kind in full. When you read alerts, note these points:
-
-- **Each alert has a period.** `effectiveStartDate` and `effectiveEndDate` are when it applies from and to, in seconds since 1 January 1970 UTC. `effectiveEndDate` can be `null`.
-- **Alerts that no longer apply are left out.** On a leg or a service, you receive the latest alert of each kind, and only while it applies. See [What the planner leaves out](../reference/alerts.md#what-the-planner-leaves-out).
-- **New kinds are added over time**, and which kinds appear depends on the region and the operator. Ignore any you do not recognise.
-
-### Reasons for delays and cancellations
-
-For the reason kinds, `alertDescriptionText` is a string containing a JSON object. This leg, from London Euston to Milton Keynes Central, is twenty minutes late and has a reason. The request is the `leg` query shown in [Live information for a leg](#live-information-for-a-leg), with these variables:
-
-```json
-{
-  "id": "rO0ABXdzABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJnJhaWw6VzMzODcxLWExX1BfMjAyNi0wNS0xOF8yMDI2LTEyLTEwAAoyMDI2LTEyLTAyAAAAAAAAAAEAC3JhaWw6RVVTVE9OAAxyYWlsOk1LTlNDRU4AAA=="
-}
-```
-
-```json
-{
-  "data": {
-    "leg": {
-      "mode": "RAIL",
-      "realTime": true,
-      "realtimeState": "UPDATED",
-      "start": {
-        "scheduledTime": "2026-12-02T23:30:00Z",
-        "estimated": {
-          "time": "2026-12-02T23:50:00Z",
-          "delay": "PT20M"
-        }
-      },
-      "end": {
-        "scheduledTime": "2026-12-03T00:27:00Z",
-        "estimated": {
-          "time": "2026-12-03T00:47:00Z",
-          "delay": "PT20M"
-        }
-      },
-      "from": {
-        "stop": {
-          "gtfsId": "rail:EUSTON",
-          "name": "London Euston"
-        }
-      },
-      "to": {
-        "stop": {
-          "gtfsId": "rail:MKNSCEN",
-          "name": "Milton Keynes Central"
-        }
-      },
-      "trip": {
-        "gtfsId": "rail:W33871-a1_P_2026-05-18_2026-12-10",
-        "tripHeadsign": "Wolverhampton"
-      },
-      "alerts": [
-        {
-          "alertHeaderText": "delay_reason",
-          "alertDescriptionText": "{\"version\":\"1.0\",\"source\":\"DARWIN\",\"summary\":\"This service has been delayed by damage to the overhead electric wires earlier today\"}",
-          "effectiveStartDate": 1796252868,
-          "effectiveEndDate": null
-        }
-      ]
-    }
-  }
-}
-```
-
-Parsing `alertDescriptionText` gives:
-
-```json
-{
-  "version": "1.0",
-  "source": "DARWIN",
-  "summary": "This service has been delayed by damage to the overhead electric wires earlier today"
-}
-```
-
-| Member | Meaning |
-|--------|---------|
-| `summary` | The reason, as a sentence that can be shown to a passenger |
-| `description` | A longer explanation, when there is one |
-| `source` | Where the information came from. For information only |
-| `version` | The version of this format |
-
-Other members can be present. Ignore any you do not recognise.
-
-Reasons can be published in more than one language. **Always state the language you want** with the `language` argument, as in `alertDescriptionText(language: "en")`. If you leave it out, the language returned may not be the one you expect.
-
-### Live information for a whole service
-
-To get the alerts and the expected times for every stop of a service, for example for the service a user picked from a departure board, ask the `trip` query for its `alerts` and its `stoptimesForDate`. This request is for the same London Euston service:
-
-```graphql
-query ($trip: String!, $date: String!) {
-  trip(id: $trip) {
-    gtfsId
-    tripHeadsign
-    alerts(types: [TRIP, STOPS_ON_TRIP]) {
-      alertHeaderText
-      alertDescriptionText(language: "en")
-      effectiveStartDate
-      effectiveEndDate
-    }
-    stoptimesForDate(serviceDate: $date) {
-      stopPosition
-      scheduledDeparture
-      realtimeDeparture
-      departureDelay
-      realtime
-      realtimeState
-      stop { gtfsId name }
-    }
-  }
-}
-```
-
-```json
-{
-  "trip": "rail:W33871-a1_P_2026-05-18_2026-12-10",
-  "date": "20261202"
-}
-```
-
-```json
-{
-  "data": {
-    "trip": {
-      "gtfsId": "rail:W33871-a1_P_2026-05-18_2026-12-10",
-      "tripHeadsign": "Wolverhampton",
-      "alerts": [
-        {
-          "alertHeaderText": "delay_reason",
-          "alertDescriptionText": "{\"version\":\"1.0\",\"source\":\"DARWIN\",\"summary\":\"This service has been delayed by damage to the overhead electric wires earlier today\"}",
-          "effectiveStartDate": 1796252868,
-          "effectiveEndDate": null
-        }
-      ],
-      "stoptimesForDate": [
-        {
-          "stopPosition": 1,
-          "scheduledDeparture": 84600,
-          "realtimeDeparture": 85800,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:EUSTON",
-            "name": "London Euston"
-          }
-        },
-        {
-          "stopPosition": 2,
-          "scheduledDeparture": 88140,
-          "realtimeDeparture": 89340,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:MKNSCEN",
-            "name": "Milton Keynes Central"
-          }
-        },
-        {
-          "stopPosition": 3,
-          "scheduledDeparture": 89940,
-          "realtimeDeparture": 91140,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:RUGBY",
-            "name": "Rugby"
-          }
-        },
-        {
-          "stopPosition": 4,
-          "scheduledDeparture": 90660,
-          "realtimeDeparture": 91860,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:COVNTRY",
-            "name": "Coventry"
-          }
-        },
-        {
-          "stopPosition": 5,
-          "scheduledDeparture": 91260,
-          "realtimeDeparture": 92460,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:BHAMINT",
-            "name": "Birmingham International"
-          }
-        },
-        {
-          "stopPosition": 6,
-          "scheduledDeparture": 92100,
-          "realtimeDeparture": 93300,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:BHAMNWS",
-            "name": "Birmingham New Street"
-          }
-        },
-        {
-          "stopPosition": 7,
-          "scheduledDeparture": 93720,
-          "realtimeDeparture": 94920,
-          "departureDelay": 1200,
-          "realtime": true,
-          "realtimeState": "UPDATED",
-          "stop": {
-            "gtfsId": "rail:WVRMPTN",
-            "name": "Wolverhampton"
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-Every call is twenty minutes (1200 seconds) late. `alerts(types: [TRIP, STOPS_ON_TRIP])` asks for the alerts about the service itself and about each stop it calls at. To find the alerts for one stop, look for those whose `alertDescriptionText` begins with that stop.
+When the journey is for today, ask for `alerts { alertHeaderText alertDescriptionText(language: "en") }` on each leg. Where there is a `cancellation` for the stop where the user boards or the stop where they get off, show the service as cancelled, and do not let the user choose it to register. [Recognise a cancellation](../journey-planner/live-information.md#recognise-a-cancellation) has an example and the code.
 
 ## Next steps
 
 - [Step 4: Register a journey](04-registering-a-journey.md): register the legs you have found, using the values you kept on this page.
-- [Journey planner API reference](../reference/planner-api.md): more about the journey planner API than this page covers, with links to OpenTripPlanner's own documentation.
+- [Journey planner](../journey-planner/README.md): everything the planner can do, with an example of each task, and links to OpenTripPlanner's own documentation.

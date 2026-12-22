@@ -274,8 +274,7 @@ function choosePair(pairs) {
 
 /**
  * The time zone the region's timetable is in, so that "09:06" means 09:06 there. The
- * planner knows: every operator in its timetable has one. (This query is not in our
- * reference. The planner is a standard OpenTripPlanner API, and its own reference has it.)
+ * planner knows: every operator in its timetable has one.
  */
 async function regionTimeZone() {
   const data = await graphql(PLANNER, "{ feeds { agencies { timezone } } }", undefined, "Find the region's time zone");

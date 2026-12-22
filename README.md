@@ -39,7 +39,7 @@ The two can be combined: with this API you can also register journeys for Journe
 
 The journey planner is designed to produce the details of a trip for Journey Alerts to follow, and Journey Alerts recommends using the two together. It is also a capable planner in its own right, and you can use it alone, for example for an internal tool or a planning page of your own. It plans by departure or arrival time, from door to door, across the kinds of public transport that the region covers, with control over the kinds of transport, operators, changes and places visited on the way.
 
-If that is what you need, go straight to [Plan journeys](guides/planning-journeys.md). You need an API key, but no messaging channel, and you do not register any journeys.
+If that is what you need, go straight to the [Journey planner](journey-planner/README.md) section, which can be read on its own. You need an API key, but no messaging channel, and you do not register any journeys.
 
 ## Capabilities
 
@@ -84,13 +84,13 @@ flowchart LR
 | Section | Contents | Start here |
 |---------|----------|------------|
 | Guides | Step-by-step instructions, with complete requests and responses, for each stage of an integration | [Integration guide](guides/README.md) |
-| Journey planning | How to use the journey planner on its own, for a planning experience of your own | [Plan journeys](guides/planning-journeys.md) |
-| Reference | Every operation, argument, type, field, event, error and limit | [API reference](reference/README.md) |
+| Journey planner | A complete guide to finding stops, planning journeys, departure boards and live information, with a reference. It can be read on its own | [Journey planner](journey-planner/README.md) |
+| Reference | Every operation, argument, type, field, event, error and limit of the GraphQL API and the Events API, and every kind of live alert | [API reference](reference/README.md) |
 | Examples | Programs you can run: a browser demo of the whole API, scripts that register and follow a journey, receive events and turn events into notifications, and sample events | [Examples](examples/README.md) |
 | Changelog | Changes to the API and to this documentation, recorded by date. The API has no version number | [Changelog](CHANGELOG.md) |
 | PDF | This documentation in one file, for download and circulation. The changelog is at the end | [Journey Alerts Client API (PDF)](pdf/journey-alerts-client-api.pdf) |
 
-If you are new to the API, read the guides in order; they take about half an hour. If you only want to plan journeys, read [Plan journeys](guides/planning-journeys.md) instead. To see the API working before you read, run the [ticket desk demo](examples/ticket-desk/README.md) on your own machine.
+If you are new to the API, read the guides in order; they take about half an hour. If you only want to plan journeys, get a key ([Step 1](guides/01-getting-access.md)) and then read the [Journey planner](journey-planner/README.md) section instead. To see the API working before you read, run the [ticket desk demo](examples/ticket-desk/README.md) on your own machine.
 
 ## Endpoints
 
