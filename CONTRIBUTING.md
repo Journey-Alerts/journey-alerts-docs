@@ -15,6 +15,7 @@ This page sets out how the Journey Alerts Client API documentation is structured
 - [Notes and warnings](#notes-and-warnings)
 - [Code and examples](#code-and-examples)
   - [Worked examples](#worked-examples)
+  - [The journey planner section](#the-journey-planner-section)
 - [Language](#language)
 - [Terminology](#terminology)
 - [Links](#links)
@@ -33,9 +34,9 @@ This page sets out how the Journey Alerts Client API documentation is structured
 
 | Page type | Purpose | Location |
 |-----------|---------|----------|
-| Overview | Introduces a part of the documentation and lists its pages | `README.md`, `guides/README.md`, `reference/README.md`, `examples/README.md` |
-| Guide | Explains how to complete one stage of an integration, step by step | `guides/` |
-| Reference | Describes every operation, type, field, event, error and limit of one API | `reference/` |
+| Overview | Introduces a part of the documentation and lists its pages | `README.md`, `guides/README.md`, `journey-planner/README.md`, `reference/README.md`, `examples/README.md` |
+| Guide | Explains how to complete one stage of an integration, or one planning task, step by step | `guides/`, `journey-planner/` |
+| Reference | Describes every operation, type, field, event, error and limit of one API | `reference/`, `journey-planner/reference.md` |
 | Example | Explains how to run and read one example program | `examples/` |
 | Agent guide | Orients a software agent that is reading or using the repository | `AGENTS.md` |
 | Changelog | Records changes to the API and to this documentation, by date. The API has no version number | `CHANGELOG.md` |
@@ -134,12 +135,22 @@ Keep an alert to a few sentences. Do not put an alert inside a table or a list.
 
 ### Worked examples
 
-The guides follow one journey throughout: the 09:06 from Coventry to Birmingham New Street on 3 December 2026. Its requests and responses were recorded on that day. A page with worked examples carries this note after **On this page**:
+The steps of the integration guide follow one journey throughout: the 09:06 from Coventry to Birmingham New Street on 3 December 2026. Its requests and responses were recorded on that day. A page with worked examples carries this note after **On this page**:
 
 ```markdown
 > [!NOTE]
 > The examples on this page were recorded on 3 December 2026 and follow the 09:06 from Coventry to Birmingham New Street. Identifiers such as leg ids and `tripId` change with the timetable, so plan again for a departure that is still ahead before you send any of these requests. See [About the examples](README.md#about-the-examples).
 ```
+
+The pages of the [Journey planner](journey-planner/README.md) section need journeys with changes, delays and cancellations, so they have examples of their own, and each page has a note with the date of the recording.
+
+### The journey planner section
+
+The `journey-planner/` section must be complete on its own, for a reader who only plans journeys:
+
+- Describe every planning task there in full. A page can link to the other sections for getting an API key, errors and limits, live alerts and registering a journey, and for nothing that is needed to plan.
+- [Step 3](guides/03-finding-a-journey.md) of the integration guide covers only what is needed to register a journey, and links to this section for the rest. The two can repeat the main requests, so change both when one changes.
+- Link to OpenTripPlanner's documentation for the version the planner runs. When that version changes, update the version and the links in [Use OpenTripPlanner's documentation](journey-planner/README.md#use-opentripplanners-documentation) and in the [planner reference](journey-planner/reference.md).
 
 ## Language
 
@@ -189,7 +200,7 @@ The documentation is public. Never include:
 
 ## Customer PDF
 
-A PDF of the customer documentation is kept at [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf). It is the guides, the reference, the example guides and the [changelog](CHANGELOG.md), in one file, for download and circulation. The changelog is the last part. The print HTML beside the PDF is its generated source.
+A PDF of the customer documentation is kept at [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf). It is the guides, the journey planner section, the reference, the example guides and the [changelog](CHANGELOG.md), in one file, for download and circulation. The changelog is the last part. The print HTML beside the PDF is its generated source.
 
 The markdown pages are the source. Do not edit the PDF or the print HTML directly. Whenever one of those pages, or the ticket desk screenshot, changes, the pre-commit hook rebuilds both files and adds them to the commit. `npm install` at the repository root installs the hook. To rebuild it yourself, run `npm run docs:build-pdf`.
 

@@ -17,10 +17,15 @@ const LIVE_CHANGES = new Set(["legdepart_realtime", "legupdate_realtime", "realt
 /** "COVNTRY:3" becomes "3". A value about a stop begins with the stop, then a colon. */
 const afterStop = (value) => (typeof value === "string" && value.includes(":") ? value.slice(value.lastIndexOf(":") + 1) : undefined);
 
-/** The sentence inside a reason for a delay or a cancellation. A reason is a string containing JSON. */
+/**
+ * The sentence inside a reason for a delay or a cancellation. A reason is a string
+ * containing JSON. One that is "closed" announces that the disruption has ended, so it
+ * explains nothing and is left out.
+ */
 function reasonText(value) {
   try {
-    return JSON.parse(value).summary;
+    const reason = JSON.parse(value);
+    return reason.SiriProgress === "closed" ? undefined : reason.summary;
   } catch {
     return undefined;
   }
@@ -100,7 +105,10 @@ export function notificationFor(event, timeZone = "Europe/London") {
   if (leg.originCancelled || leg.destinationCancelled) {
     if (!SET_POINTS.has(type) && !LIVE_CHANGES.has(type)) return null;
     // The reason often follows the cancellation in an event of its own.
-    if (changedLive.trip?.cancel_reason && !("originCancelled" in changed)) return `${reasonText(changedLive.trip.cancel_reason)}.`;
+    if (changedLive.trip?.cancel_reason && !("originCancelled" in changed)) {
+      const text = reasonText(changedLive.trip.cancel_reason);
+      return text ? `${text}.` : null;
+    }
     return sentence(`Your ${train} has been cancelled.`, reason && `${reason}.`);
   }
 
@@ -122,7 +130,7 @@ export function notificationFor(event, timeZone = "Europe/London") {
     }
     if (changed.originDelayed === true) return `Your ${train} is delayed. No new time has been given yet.`;
     if (changedLive.origin?.platform) return `Your ${train} will leave from platform ${afterStop(changedLive.origin.platform)}.`;
-    if (changedLive.trip?.delay_reason) return `${reasonText(changedLive.trip.delay_reason)}.`;
+    if (reasonText(changedLive.trip?.delay_reason)) return `${reasonText(changedLive.trip.delay_reason)}.`;
     return null; // a change this example does not report, such as the number of carriages
   }
 

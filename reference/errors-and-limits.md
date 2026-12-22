@@ -105,7 +105,7 @@ A request with no API key, or with a key that is wrong, revoked, expired or for 
 
 ## Journey planner API errors
 
-The journey planner API returns the planner's own responses unchanged, including its own GraphQL errors, which have HTTP status `200`:
+The journey planner API returns the planner's own GraphQL errors, which have HTTP status `200`:
 
 ```json
 {
@@ -137,7 +137,7 @@ A request that the endpoint itself refuses receives one of the following HTTP st
 | `404` | `NOT_FOUND` | There is no journey planner for that region |
 | `413` | `BAD_REQUEST` | The request body is larger than 64 KB |
 | `429` | `RATE_LIMITED` | You have used your budget for this minute |
-| `502` | `UPSTREAM_UNAVAILABLE` | The planner did not answer in time. Try again |
+| `502` | `UPSTREAM_UNAVAILABLE` | The planner did not answer in time. Try again once. If it fails again, make the search smaller: see [Keep requests fast](../journey-planner/README.md#keep-requests-fast) |
 | `502` | `RESPONSE_TOO_LARGE` | The response is too large to return. Ask for fewer results or fewer fields. The same request fails again |
 | `500` | `INTERNAL` | An unexpected error occurred in Journey Alerts. Try again |
 
@@ -233,6 +233,6 @@ If you know the user's `userId`, list their journeys with `userJourneys` before 
 ## See also
 
 - [GraphQL API](graphql-api.md): every query and mutation, with its arguments and errors.
-- [Journey planner API](planner-api.md): finding stops, planning journeys and reading live information.
+- [Planner reference](../journey-planner/reference.md): finding stops, planning journeys and reading live information.
 - [Events API](events-api.md): connecting, subscribing, and every message and event type.
 - [Run in production](../guides/running-in-production.md): plan for higher volumes and reliable event delivery.

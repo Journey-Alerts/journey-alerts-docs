@@ -434,7 +434,7 @@ In the status above, parsing `trip` gives an object whose `delay_reason` is itse
 }
 ```
 
-These are the same kinds of information, under the same names, as the journey planner's alerts ([Step 3](03-finding-a-journey.md#kinds-of-alert)). The complete list is in [`LiveLegAdditionalData`](../reference/graphql-types.md#livelegadditionaldata). What appears depends on the region and the operator, and new names are added over time. Ignore any you do not recognise.
+These are the same kinds of information, under the same names, as the journey planner's alerts ([Read the alerts](../journey-planner/live-information.md#read-the-alerts)). Every kind, and every member of a reason, is defined in [Live alerts](../reference/alerts.md). In France, a reason can also announce that a disruption has ended: check for [`SiriProgress`](../reference/alerts.md#reasons-that-have-ended) before you show one. What appears depends on the region and the operator, and new names are added over time. Ignore any you do not recognise.
 
 All the fields of a status are described in [`JourneyStatus`](../reference/graphql-types.md#journeystatus).
 

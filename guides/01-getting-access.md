@@ -25,6 +25,7 @@ Journey Alerts issues API keys on request. Write to api-support@journey-alerts.c
 | The email address to issue the key against | Every key issued against the same address sees the same journeys. For a system that a team maintains, give a shared, role-based address, not a personal one. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service) |
 | The environment you need: test, production, or both | Each environment has its own keys |
 | Whether you want Journey Alerts to message your users | Messaging is optional. If you keep your users informed yourself, from the events, ask for an events-only key. See [Events and messages](02-key-concepts.md#events-and-messages) |
+| Whether you only want to plan journeys | A planner-only key is given no platform or channel. It can use the journey planner API and look up stops, and cannot register journeys. See [Journey planner](../journey-planner/README.md) |
 | If you want messaging, the messaging channels to use | Journey Alerts sends its messages on a channel that you provide. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
 | The approximate number of requests a minute that you expect at your busiest | Each key has a budget of requests for each minute. Journey Alerts can raise it to fit |
 
@@ -34,7 +35,7 @@ For each environment, you receive:
 |------|---------|----------|
 | An API key | Begins `ja_test_` (test) or `ja_live_` (production) | The `Authorization` header of every request |
 | Your client id | `1234` | Information only. `apiClient` returns it |
-| One or more platform and channel pairs | `crm` and a channel id for an events-only key. `whatsapp` and a channel id for messaging | The `platform` and `channelId` arguments when you register a journey. A key can register journeys only on the pairs it has been given |
+| One or more platform and channel pairs, except with a planner-only key | `crm` and a channel id for an events-only key. `whatsapp` and a channel id for messaging | The `platform` and `channelId` arguments when you register a journey. A key can register journeys only on the pairs it has been given |
 
 Journey Alerts shows you the key once, and cannot recover it. If you lose it, ask for a new one.
 
@@ -134,7 +135,7 @@ The response for a key that was given a messaging channel differs only in `chann
 }
 ```
 
-A key can hold more than one pair. In that case, `channels` lists each of them.
+A key can hold more than one pair. In that case, `channels` lists each of them. For a planner-only key, `channels` is an empty list.
 
 | Field | Meaning |
 |-------|---------|
@@ -170,5 +171,6 @@ Each key has a budget of requests per minute. If you exceed it, Journey Alerts r
 ## Next steps
 
 - [Step 2: Key concepts](02-key-concepts.md): the terms and ideas that the rest of the guides use.
+- [Journey planner](../journey-planner/README.md): the page to read next if you only want to plan journeys.
 - [Errors and limits](../reference/errors-and-limits.md): the errors on each endpoint, and the limits on requests.
 - [Run in production](running-in-production.md): keys for a service, and planning for higher volumes.

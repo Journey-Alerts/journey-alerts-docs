@@ -7,7 +7,7 @@ set -e
 
 cd "$(git rev-parse --show-toplevel)"
 
-if ! git diff --cached --name-only --diff-filter=ACMRD | grep -Eq '^(README\.md|CHANGELOG\.md|guides/.*\.md|reference/.*\.md|examples/README\.md|examples/ticket-desk/README\.md|examples/ticket-desk/screenshot\.png|scripts/build-pdf\.mjs|pdf/assets/)'; then
+if ! git diff --cached --name-only --diff-filter=ACMRD | grep -Eq '^(README\.md|CHANGELOG\.md|guides/.*\.md|journey-planner/.*\.md|reference/.*\.md|examples/README\.md|examples/ticket-desk/README\.md|examples/ticket-desk/screenshot\.png|scripts/build-pdf\.mjs|pdf/assets/)'; then
   exit 0
 fi
 

@@ -11,7 +11,7 @@ The markdown is the only source of truth. Never hand-edit the PDF or the print H
 
 ## What the PDF contains
 
-In this order: `README.md`, every page under `guides/`, every page under `reference/`, `examples/README.md`, `examples/ticket-desk/README.md` (including the ticket desk screenshot), and `CHANGELOG.md` last. The wording is the markdown as it stands. `AGENTS.md`, `CONTRIBUTING.md`, `feedback/` and program source are not in the PDF. A link to a file that is not one of those pages is left as plain text, because a PDF cannot open it.
+In this order: `README.md`, every page under `guides/`, every page under `journey-planner/`, every page under `reference/` except `planner-api.md` (a pointer to a page that moved), `examples/README.md`, `examples/ticket-desk/README.md` (including the ticket desk screenshot), and `CHANGELOG.md` last. The wording is the markdown as it stands. `AGENTS.md`, `CONTRIBUTING.md`, `feedback/` and program source are not in the PDF. A link to a file that is not one of those pages is left as plain text, because a PDF cannot open it.
 
 ## When it must be rebuilt
 

@@ -238,36 +238,9 @@ Live information about a leg that is not in the fields of [`JourneyStatus`](#jou
 | `destination` | `AWSJSON` | What is known about the stop where the leg ends. |
 | `trip` | `AWSJSON` | What is known about the service as a whole, and about the other stops it calls at. |
 
-Each field is a string that contains a JSON object. Every value in that object is a string, and its name says what kind of information the value is. The names are the same as the `alertHeaderText` of the journey planner's alerts ([Alert](planner-api.md#alert)), and the values are the alerts' `alertDescriptionText`.
+Each field is a string that contains a JSON object. Every value in that object is a string, and its name says what kind of information the value is. The names are the same as the `alertHeaderText` of the journey planner's alerts ([Alert](../journey-planner/reference.md#alert)), and the values are the alerts' `alertDescriptionText`.
 
-| Name | Value | Meaning | Usually in |
-|------|-------|---------|------------|
-| `platform` | `{stop}:{platform}`, for example `COVNTRY:3` | The platform the service uses at that stop | `origin`, `destination` |
-| `carriages` | `{stop}:{number}`, for example `COVNTRY:8` | How many carriages the service has at that stop | `origin`, `destination` |
-| `departure_delayed` | `{stop}:true` or `{stop}:false` | `true` when the departure from that stop is delayed by an unknown amount. Sets `originDelayed` | `origin` |
-| `arrival_delayed` | `{stop}:true` or `{stop}:false` | `true` when the arrival at that stop is delayed by an unknown amount. Sets `destinationDelayed` | `destination` |
-| `cancellation` | `{stop}`, for example `COVNTRY` | The service's call at that stop is cancelled. Sets `originCancelled` or `destinationCancelled` | `origin`, `destination` |
-| `cancellation_v2` | A string containing JSON: `stopId`, and where they exist `prevStop` and `nextStop`, the nearest stops before and after it that are not cancelled | The same cancellation, with the stops either side | `origin`, `destination` |
-| `cancellation_cleared` | `{stop}` | A call that had been cancelled is running after all | `origin`, `destination` |
-| `delay_reason` | A string containing JSON, described after this table | Why the service is delayed | `trip` |
-| `cancel_reason` | A string containing JSON | Why the service is cancelled | `trip` |
-| `planned_delay_reason`, `planned_cancel_reason` | A string containing JSON | A disruption planned in advance, such as engineering work | `trip` |
-| `delay_reason_closed`, `cancel_reason_closed` | A string containing JSON | A reason that no longer applies | `trip` |
-
-`{stop}` is the stop's id without the part up to its first colon: `COVNTRY` for `rail:COVNTRY`.
-
-Information about a stop that is neither the leg's first nor its last, such as the platform at a stop in between, is put in `trip`.
-
-The reason values are themselves strings that contain a JSON object:
-
-| Member of a reason | Type | Description |
-|--------------------|------|-------------|
-| `summary` | String | The reason, as a sentence that can be shown to a passenger |
-| `description` | String | A longer explanation, when there is one |
-| `source` | String | Where the information came from. For information only |
-| `version` | String | The version of this format |
-
-Other members can be present in a reason. Ignore any you do not recognise.
+[Live alerts](alerts.md) defines every [kind](alerts.md#kinds-of-alert), the members of a [reason](alerts.md#members-of-a-reason), and [how alerts are arranged in the three parts](alerts.md#alerts-in-a-journeys-status).
 
 For example, `trip` for a delayed service, as the GraphQL API returns it:
 
@@ -286,7 +259,7 @@ Parsed once, it is an object with one name, `delay_reason`, whose value is a str
 ```
 
 > [!IMPORTANT]
-> The names listed in this section are not a complete list. Which names appear depends on the region and the operator, and new ones are added over time. That is why these fields are free-form rather than having a fixed set of fields. Ignore any name you do not recognise.
+> The names listed in [Live alerts](alerts.md#kinds-of-alert) are not a complete list. Which names appear depends on the region and the operator, and new ones are added over time. That is why these fields are free-form rather than having a fixed set of fields. Ignore any name you do not recognise.
 
 ### TransportNode
 
@@ -464,7 +437,7 @@ Fields of type `AWSJSON` hold a string that contains JSON. The following table d
 | Field | Contains | Shape |
 |-------|----------|-------|
 | `customData` on [`Journey`](#journey) and on the input objects | An object of named string values | Open. Six names have a meaning, listed under [`customData`](#customdata). Any other name is yours |
-| `origin`, `destination` and `trip` on [`LiveLegAdditionalData`](#livelegadditionaldata) | An object of named string values, one for each kind of live information | Open. The names in use are listed under [`LiveLegAdditionalData`](#livelegadditionaldata), and new ones are added |
+| `origin`, `destination` and `trip` on [`LiveLegAdditionalData`](#livelegadditionaldata) | An object of named string values, one for each kind of live information | Open. The names in use are listed under [Kinds of alert](alerts.md#kinds-of-alert), and new ones are added |
 | `_updatedDiff` on [`JourneyStatusChange`](#journeystatuschange) | An object holding the fields of the status that one change affected | Open. It holds only the fields that changed, each a field of [`JourneyStatus`](#journeystatus) |
 | `data` on [`TransportNode`](#transportnode) | The full record held for the stop | Not fixed. It depends on the kind of code that was looked up |
 
@@ -510,6 +483,6 @@ Use `GTFS` unless you need another code type: it works for every stop in every r
 
 - [GraphQL API](graphql-api.md): the queries and mutations that use these types
 - [Events API](events-api.md): the events in which the same objects appear
-- [Journey planner API](planner-api.md): finding the stops, services and stop ids to register
+- [Planner reference](../journey-planner/reference.md): finding the stops, services and stop ids to register
 - [Errors and limits](errors-and-limits.md): error codes, HTTP statuses, rate limits and size limits
 - [API reference conventions](README.md#conventions): the notation, identifiers, and dates and times used across the reference
