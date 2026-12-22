@@ -47,6 +47,8 @@ All three options end the same way: with the details of each leg, ready to regis
 > [!IMPORTANT]
 > **A journey is always a particular service.** Journey Alerts follows the train, bus or other service that the user is on, so you must know which one that is before you register. A ticket that is valid on any service within a period, such as a flexible or anytime ticket, cannot be registered as it stands, because there is no way to follow "whichever service they take". It is your application's responsibility to find out which service the user means to catch, for example by asking them to choose it from a departure board shortly before they travel ([option B](#option-b-read-a-departure-board)), and to register that service.
 
+If you only want to plan journeys, and not to register them, see [Plan journeys](planning-journeys.md). It also describes more of what a plan can do: paging, filters, places on the way, and driving to a station.
+
 The planner also has live information about services that are running: the times now expected, platforms, cancellations and the reasons for delays. See [Get live information](#get-live-information).
 
 ## Make a planner request
@@ -273,9 +275,9 @@ The table describes each part of the request, and the optional `searchWindow`, w
 | Part of the request | Meaning |
 |---------------------|---------|
 | `origin`, `destination` | Where the journey starts and ends. Here each is a stop, given by its `gtfsId` |
-| `dateTime: { earliestDeparture }` | The earliest time the user wants to leave. Use `latestArrival` instead to plan for a time by which they must arrive |
-| `first` | The most itineraries to return. When it is not given, the planner returns at most 12 |
-| `searchWindow` | Optional. A `Duration`: the period after `earliestDeparture` in which to look, as an ISO 8601 duration such as `PT2H`. Without it, the planner chooses the window itself |
+| `dateTime: { earliestDeparture }` | The earliest time the user wants to leave. Use `latestArrival` instead to plan for a time by which they must arrive, and send `searchWindow` with it |
+| `first` | The most itineraries to return. When it is not given, the planner returns at most 12. Fewer are returned when fewer leave within the search window |
+| `searchWindow` | Optional. A `Duration`: the period after `earliestDeparture`, or before `latestArrival`, in which to look, as an ISO 8601 duration such as `PT2H`. Without it, the planner chooses the window itself, often less than an hour. With `latestArrival` it must be longer than the journey, or nothing is found. See [Set the search window](planning-journeys.md#set-the-search-window) |
 | `modes: { transitOnly: true }` | Leave out itineraries that are walking all the way |
 
 ### Read the response

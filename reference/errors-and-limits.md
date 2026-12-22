@@ -137,7 +137,7 @@ A request that the endpoint itself refuses receives one of the following HTTP st
 | `404` | `NOT_FOUND` | There is no journey planner for that region |
 | `413` | `BAD_REQUEST` | The request body is larger than 64 KB |
 | `429` | `RATE_LIMITED` | You have used your budget for this minute |
-| `502` | `UPSTREAM_UNAVAILABLE` | The planner did not answer in time. Try again |
+| `502` | `UPSTREAM_UNAVAILABLE` | The planner did not answer in time. Try again once. If it fails again, make the search smaller: see [Keep requests fast](../guides/planning-journeys.md#keep-requests-fast) |
 | `502` | `RESPONSE_TOO_LARGE` | The response is too large to return. Ask for fewer results or fewer fields. The same request fails again |
 | `500` | `INTERNAL` | An unexpected error occurred in Journey Alerts. Try again |
 

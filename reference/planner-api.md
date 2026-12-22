@@ -1,6 +1,6 @@
 # Journey planner API
 
-The journey planner API finds stops, plans journeys and reads departure boards, with live information. This page describes the request format, the queries you need to find a journey to register and to read its live information, the time zone of each region, and the types those queries return.
+The journey planner API finds stops, plans journeys and reads departure boards, with live information. This page describes the request format, the queries for finding stops, planning journeys and reading live information, the time zone of each region, and the types those queries return. It applies whether you register the journeys you find or use the planner on its own.
 
 **On this page**
 
@@ -8,6 +8,7 @@ The journey planner API finds stops, plans journeys and reads departure boards, 
 - [Queries](#queries)
   - [stops](#stops)
   - [stop](#stop)
+  - [stopsByRadius](#stopsbyradius)
   - [planConnection](#planconnection)
   - [trip](#trip)
   - [leg](#leg)
@@ -16,6 +17,8 @@ The journey planner API finds stops, plans journeys and reads departure boards, 
 - [Types](#types)
   - [Stop](#stop-1)
   - [Stoptime](#stoptime)
+  - [PlanConnection](#planconnection-1)
+  - [RoutingError](#routingerror)
   - [Itinerary](#itinerary)
   - [Leg](#leg-1)
   - [Trip](#trip-1)
@@ -31,7 +34,7 @@ The journey planner API is an [OpenTripPlanner GTFS GraphQL API](https://docs.op
 - [GTFS GraphQL API overview](https://docs.opentripplanner.org/en/latest/apis/GTFS-GraphQL-API/)
 - [Schema reference](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/)
 
-This page covers the parts you need to find a journey to register and to read live information: the request format, the queries for stops, plans and departure boards, and alerts. For anything else, use OpenTripPlanner's reference, or read the schema from the endpoint by introspection. The schema reference describes the newest version of OpenTripPlanner, so it may show some features that are not yet available here. Introspection shows exactly what is available.
+This page covers the parts most integrations need: the request format, the queries for stops, plans and departure boards, and alerts. For how to build a planning experience with them, see [Plan journeys](../guides/planning-journeys.md). For anything else, use OpenTripPlanner's reference, or read the schema from the endpoint by introspection. The schema reference describes the newest version of OpenTripPlanner, so it may show some features that are not yet available here. Introspection shows exactly what is available.
 
 ## Requests
 
@@ -64,10 +67,12 @@ Each journey planner API request costs 5 from your API key's budget for the minu
 |-------|-----------|
 | [`stops`](#stops) | Search for stops by name |
 | [`stop`](#stop) | Get one stop, and its departure board |
+| [`stopsByRadius`](#stopsbyradius) | Find the stops near a point |
 | [`planConnection`](#planconnection) | Plan journeys between two places |
 | [`trip`](#trip) | Get the stops a service calls at |
 | [`leg`](#leg) | Get the latest information for a leg you planned earlier |
-| [`feeds`](#time-zones) | List the region's timetables and their operators, with each operator's time zone |
+| [`feeds`](#time-zones) | List the region's timetables and their operators, with each operator's id and time zone |
+| `serviceTimeRange` | Get the period the timetable covers, as `start` and `end` in seconds since 1 January 1970 UTC |
 
 ### stops
 
@@ -324,6 +329,57 @@ query ($stop: String!, $from: Long!, $n: Int!) {
 }
 ```
 
+### stopsByRadius
+
+```graphql
+stopsByRadius(lat: Float!, lon: Float!, radius: Int!, first: Int): stopAtDistanceConnection
+```
+
+Returns the stops near a point, nearest first.
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `lat`, `lon` | `Float!` | The point |
+| `radius` | `Int!` | How far from the point to look, in metres |
+| `first` | `Int` | The most stops to return |
+
+**Returns**: a list of `edges`. Each has a `node` with the `stop`, a [`Stop`](#stop-1), and its `distance` in metres.
+
+**Example**
+
+```graphql
+query ($lat: Float!, $lon: Float!, $radius: Int!) {
+  stopsByRadius(lat: $lat, lon: $lon, radius: $radius, first: 5) {
+    edges {
+      node {
+        distance
+        stop { gtfsId name vehicleMode }
+      }
+    }
+  }
+}
+```
+
+```json
+{ "lat": 52.4008, "lon": -1.5135, "radius": 400 }
+```
+
+```json
+{
+  "data": {
+    "stopsByRadius": {
+      "edges": [
+        { "node": { "distance": 149, "stop": { "gtfsId": "bus:43000008202", "name": "Rail Station Bridge", "vehicleMode": "BUS" } } },
+        { "node": { "distance": 283, "stop": { "gtfsId": "bus:43001357704", "name": "Coventry Station", "vehicleMode": "BUS" } } },
+        { "node": { "distance": 298, "stop": { "gtfsId": "bus:43001357703", "name": "Coventry Station", "vehicleMode": "BUS" } } },
+        { "node": { "distance": 347, "stop": { "gtfsId": "bus:43001357701", "name": "Coventry Station", "vehicleMode": "BUS" } } },
+        { "node": { "distance": 382, "stop": { "gtfsId": "rail:COVNTRY", "name": "Coventry", "vehicleMode": "RAIL" } } }
+      ]
+    }
+  }
+}
+```
+
 ### planConnection
 
 ```graphql
@@ -333,22 +389,33 @@ planConnection(
   dateTime: PlanDateTimeInput
   searchWindow: Duration
   first: Int
+  after: String
+  last: Int
+  before: String
   modes: PlanModesInput
+  preferences: PlanPreferencesInput
+  via: [PlanViaLocationInput!]
 ): PlanConnection
 ```
 
-Plans journeys between two places. The arguments shown are the ones most often needed. OpenTripPlanner's reference lists the rest, including paging through more results with `after`.
+Plans journeys between two places. The arguments shown are the ones most often needed. OpenTripPlanner's reference lists the rest. [Plan journeys](../guides/planning-journeys.md) has an example of each.
 
 | Argument | Type | Description |
 |----------|------|-------------|
 | `origin` | `PlanLabeledLocationInput!` | Where the journey starts. A stop: `{ location: { stopLocation: { stopLocationId: "rail:COVNTRY" } } }`. Or a point: `{ location: { coordinate: { latitude: 52.4008, longitude: -1.5135 } } }` |
 | `destination` | `PlanLabeledLocationInput!` | Where the journey ends, in the same form |
 | `dateTime` | `PlanDateTimeInput` | When to travel. Either `{ earliestDeparture: "2026-12-03T09:00:00+00:00" }` or `{ latestArrival: "2026-12-03T10:00:00+00:00" }`. When it is not given, the journey leaves now |
-| `searchWindow` | `Duration` | The period after `earliestDeparture`, or before `latestArrival`, in which to look for itineraries, as an ISO 8601 duration such as `PT2H`. When it is not given, the planner chooses the window itself |
-| `first` | `Int` | The most itineraries to return. 12 when not given |
-| `modes` | `PlanModesInput` | Which ways of travelling to consider. `{ transitOnly: true }` leaves out itineraries that are made on foot all the way |
+| `searchWindow` | `Duration` | The period after `earliestDeparture`, or before `latestArrival`, in which to look for itineraries, as an ISO 8601 duration such as `PT2H`. When it is not given, the planner chooses the window itself, often less than an hour. With `latestArrival`, send a window longer than the journey: otherwise the result can be empty, with no error |
+| `first` | `Int` | The most itineraries to return. 12 when not given. Fewer are returned when fewer are found in the search window |
+| `after` | `String` | Return the itineraries after this cursor, the `endCursor` of an earlier response. Use it with `first` |
+| `last`, `before` | `Int`, `String` | Return the itineraries before this cursor, the `startCursor` of an earlier response, and how many |
+| `modes` | `PlanModesInput` | Which ways of travelling to consider. `{ transitOnly: true }` leaves out itineraries that are made on foot all the way. `transit` holds the kinds of public transport to use (`transit`), and how to reach the first service (`access`) and leave the last (`egress`) |
+| `preferences` | `PlanPreferencesInput` | Limits and preferences. `transit.filters` includes or excludes operators and routes, and `transit.transfer` limits the changes and the time allowed for each |
+| `via` | `[PlanViaLocationInput!]` | Places to go through, in order. `visit` leaves the vehicle there for at least `minimumWaitTime`; `passThrough` can stay on board |
 
-**Returns**: `PlanConnection`. Its `edges` are the itineraries: each edge has a `node`, an [`Itinerary`](#itinerary).
+**Returns**: a [`PlanConnection`](#planconnection-1).
+
+A large search can take longer than the API allows and fail with status `502`, above all one with a `visit` and every kind of transport. See [Keep requests fast](../guides/planning-journeys.md#keep-requests-fast).
 
 **Example**
 
@@ -1046,6 +1113,24 @@ To convert a stop time into a moment in time, add it to `serviceDay`: a `service
 
 A service that runs past midnight has times greater than `86400`.
 
+### PlanConnection
+
+The result of a plan.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `edges` | `[PlanEdge]` | The itineraries. Each edge has a `node`, an [`Itinerary`](#itinerary) |
+| `routingErrors` | [`[RoutingError!]!`](#routingerror) | Why nothing was found, where the planner can say. Empty otherwise |
+| `pageInfo` | `PlanPageInfo!` | `startCursor` and `endCursor`, to give as `before` and `after`; `hasPreviousPage` and `hasNextPage`; and `searchWindowUsed`, the period searched |
+
+### RoutingError
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `code` | `RoutingErrorCode!` | The reason, for example `OUTSIDE_SERVICE_PERIOD`. [Handle an empty result](../guides/planning-journeys.md#handle-an-empty-result) lists them |
+| `description` | `String!` | The reason as a sentence, for a developer to read |
+| `inputField` | `InputField` | Which part of the request it concerns: `FROM`, `TO` or `DATE_TIME`. Can be `null` |
+
 ### Itinerary
 
 One way of making a journey.
@@ -1055,6 +1140,7 @@ One way of making a journey.
 | `start`, `end` | `OffsetDateTime` | When the journey starts and ends |
 | `duration` | `Long` | How long it takes, in seconds |
 | `numberOfTransfers` | `Int!` | How many changes it has |
+| `walkDistance` | `Float` | How far the traveller walks in all, in metres |
 | `legs` | [`[Leg]!`](#leg-1) | Its legs, in travelling order |
 
 ### Leg
@@ -1121,6 +1207,7 @@ The same kinds, under the same names, appear in the live status of a registered 
 
 - [API reference](README.md): the conventions that apply to every API, including identifiers, and dates and times
 - [Errors and limits](errors-and-limits.md#journey-planner-api-errors): the errors the journey planner API returns, and the rate limits
+- [Plan journeys](../guides/planning-journeys.md): how to use the journey planner API on its own, with an example of each option
 - [Find a journey](../guides/03-finding-a-journey.md): how to use the journey planner API to find a journey to register, and how to read its live information
 - [Key concepts](../guides/02-key-concepts.md): regions, stops and stop ids, and dates and times
 - [GraphQL API](graphql-api.md): the operations for registering a journey that you have found

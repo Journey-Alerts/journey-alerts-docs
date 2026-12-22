@@ -43,6 +43,7 @@ const PAGES = [
   { file: 'guides/05-following-a-journey.md', code: 'g05', title: 'Follow a journey', group: 'Integration guide' },
   { file: 'guides/06-managing-journeys.md', code: 'g06', title: 'Manage journeys', group: 'Integration guide' },
   { file: 'guides/07-complete-example.md', code: 'g07', title: 'Run the complete example', group: 'Integration guide' },
+  { file: 'guides/planning-journeys.md', code: 'plan', title: 'Plan journeys', group: 'Integration guide' },
   { file: 'guides/building-notifications.md', code: 'notify', title: 'Build notifications from events', group: 'Integration guide' },
   { file: 'guides/running-in-production.md', code: 'prod', title: 'Run in production', group: 'Integration guide' },
   { file: 'reference/README.md', code: 'ref', title: 'API reference', group: 'API reference' },

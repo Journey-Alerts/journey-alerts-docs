@@ -152,7 +152,7 @@ A journey of one leg still has a leg id in two parts.
 
 ## Region
 
-Journey Alerts covers several regions, and adds more over time. A region is named by a short code, for example `GB` (Great Britain), `FR` (France) or `DE` (Germany). The regions covered, and the kinds of transport and the amount of live information within each, vary and grow over time. Ask your Journey Alerts account manager what is covered for the services you need.
+Journey Alerts covers several regions, and adds more over time. A region is named by a short code, for example `GB` (Great Britain), `FR` (France) or `DE` (Germany, where only the Berlin area is covered at present). The regions covered, and the kinds of transport and the amount of live information within each, vary and grow over time. Ask your Journey Alerts account manager what is covered for the services you need.
 
 The region appears in two places:
 

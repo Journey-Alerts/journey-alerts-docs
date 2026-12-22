@@ -134,12 +134,14 @@ Keep an alert to a few sentences. Do not put an alert inside a table or a list.
 
 ### Worked examples
 
-The guides follow one journey throughout: the 09:06 from Coventry to Birmingham New Street on 3 December 2026. Its requests and responses were recorded on that day. A page with worked examples carries this note after **On this page**:
+The steps of the integration guide follow one journey throughout: the 09:06 from Coventry to Birmingham New Street on 3 December 2026. Its requests and responses were recorded on that day. A page with worked examples carries this note after **On this page**:
 
 ```markdown
 > [!NOTE]
 > The examples on this page were recorded on 3 December 2026 and follow the 09:06 from Coventry to Birmingham New Street. Identifiers such as leg ids and `tripId` change with the timetable, so plan again for a departure that is still ahead before you send any of these requests. See [About the examples](README.md#about-the-examples).
 ```
+
+[Plan journeys](guides/planning-journeys.md) needs a journey with changes, so it has its own, from Coventry to Shrewsbury, and its own note with the date of the recording.
 
 ## Language
 
