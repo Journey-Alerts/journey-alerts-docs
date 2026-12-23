@@ -437,7 +437,7 @@ alerts { alertHeaderText alertDescriptionText(language: "en") }
 > [!IMPORTANT]
 > **A plan includes services that have been cancelled, so that you can show them as cancelled.** The planner does not route around them. They keep their scheduled times, and have a `cancellation` alert. Check every leg on public transport, and show an itinerary with a cancelled leg as not running. [Recognise a cancellation](live-information.md#recognise-a-cancellation) shows how.
 
-The alerts also give platforms, the number of carriages and the reasons for delays. See [Read the alerts](live-information.md#read-the-alerts). To bring a planned journey up to date later, use its legs' ids: see [Check a planned journey](live-information.md#check-a-planned-journey).
+The alerts also give the reasons for delays, and the platform and number of carriages where the user gets off. See [Read the alerts](live-information.md#read-the-alerts). The platform where they board is in the alerts of the leg's `trip`: see [Show the platform](live-information.md#show-the-platform). To bring a planned journey up to date later, use its legs' ids: see [Check a planned journey](live-information.md#check-a-planned-journey).
 
 ## Troubleshooting
 
