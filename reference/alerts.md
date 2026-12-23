@@ -42,7 +42,7 @@ The journey planner API returns only the alerts that apply when you ask. What is
 
 | Alerts of | What you receive |
 |-----------|------------------|
-| A leg, and the `trip` of a leg | The latest alert of each kind that has not ended. Reasons that do not concern the leg are left out: those that end before it departs, begin after it arrives, or affect another part of the route |
+| A leg, and the `trip` of a leg | The latest alert of each kind that has not ended. Reasons that do not concern the leg are left out: those that end before it departs, begin after it arrives, or affect another part of the route. The alerts of the leg itself usually leave out `platform` and `carriages` at the stop where it starts, and those of its `trip` include them: see [Show the platform](../journey-planner/live-information.md#show-the-platform) |
 | A service, from the `trip` query or a departure board | The latest alert of each kind that has not ended. A reason can be about work that has not begun, because there is no leg to compare it with: see [Planned disruption](#planned-disruption) |
 | A stop, a route or an operator | Every alert that has not ended. They concern many services, so there can be several of one kind |
 
@@ -77,7 +77,7 @@ Which kinds appear depends on the region and the operator. The following table s
 | `FR` | `platform`, `cancellation`, `cancellation_v2`, `cancellation_cleared`, `delay_reason`, `cancel_reason`, `planned_delay_reason`, `planned_cancel_reason` |
 | `DE` | None |
 
-A kind that is not in this list can appear in a region at another time, and new kinds are added. Ignore any that you do not recognise. The absence of an alert means only that nothing has been published: a leg with no `platform` alert has no platform announced yet.
+A kind that is not in this list can appear in a region at another time, and new kinds are added. Ignore any that you do not recognise. The absence of an alert means only that nothing has been published: a service with no `platform` alert for a stop has no platform announced there yet.
 
 ## Values about a stop
 
@@ -92,6 +92,8 @@ A kind that is not in this list can appear in a region at another time, and new 
 > A stop's id can itself contain colons. To separate the stop from the value, split at the **last** colon.
 
 ### `platform` and `platsup`
+
+Platforms are always given as alerts, in every region where they are known. Do not use a stop's `platformCode` in their place. For the platform where a leg starts, read the alerts of the leg's `trip`, not those of the leg: see [Show the platform](../journey-planner/live-information.md#show-the-platform).
 
 The platform is text, not a number: `4A` and `M` are platforms. It can change, and each change replaces the value before it.
 

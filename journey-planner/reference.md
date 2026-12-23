@@ -878,7 +878,7 @@ The planner has live information for services that are running or soon will be. 
 |------|-------|---------|
 | [`Leg`](#leg-1) | `realTime`, `realtimeState` | Whether the leg has live information, and of what kind |
 | [`Leg`](#leg-1) | `start.estimated`, `end.estimated` | The expected time and the delay. `null` without live information |
-| [`Leg`](#leg-1) | `alerts` | The [alerts](#alert) about the leg's service and the two stops it runs between |
+| [`Leg`](#leg-1) | `alerts` | The [alerts](#alert) about the leg's service and the stops on the leg, usually without the platform where it starts: see [Show the platform](live-information.md#show-the-platform) |
 | [`Stoptime`](#stoptime) | `realtime`, `realtimeState` | As for a leg |
 | [`Stoptime`](#stoptime) | `realtimeDeparture`, `realtimeArrival`, `departureDelay`, `arrivalDelay` | The expected times and the delays, in seconds |
 | [`Trip`](#trip-1) | `alerts(types: [TRIP, STOPS_ON_TRIP])` | The [alerts](#alert) about the service and every stop it calls at |
@@ -1079,7 +1079,7 @@ This section describes the fields you are most likely to need. OpenTripPlanner's
 | `vehicleMode` | `Mode` | The kind of transport that calls at the stop, for example `RAIL` or `BUS` |
 | `lat`, `lon` | `Float` | The stop's position |
 | `parentStation` | `Stop` | The station the stop is part of, when it is one of several platforms or stands |
-| `platformCode` | `String` | The platform or stand, for a stop that is part of a station |
+| `platformCode` | `String` | The platform or stand in the timetable, for a stop that is part of a station. Often `null`. Read the platform from the [alerts](live-information.md#show-the-platform) instead |
 | `stoptimesWithoutPatterns` | [`[Stoptime]`](#stoptime) | The stop's departure board. Arguments below |
 
 Arguments of `stoptimesWithoutPatterns`:
@@ -1159,7 +1159,7 @@ One part of an itinerary: a ride on one service, or a walk.
 | `headsign` | `String` | Where the service is going |
 | `realTime` | `Boolean` | `true` when the leg has live information |
 | `realtimeState` | `RealtimeState` | `SCHEDULED` (timetable only) or `UPDATED` (live information applied). It does not report cancellations: see [Recognise a cancellation](live-information.md#recognise-a-cancellation) |
-| `alerts` | [`[Alert]`](#alert) | The alerts about the leg's service and the two stops it runs between |
+| `alerts` | [`[Alert]`](#alert) | The alerts about the leg's service and the stops on the leg. `platform` and `carriages` where the leg starts are usually not here: read them from the alerts of its `trip` ([Show the platform](live-information.md#show-the-platform)) |
 | `duration` | `Float` | How long the leg takes, in seconds |
 | `distance` | `Float` | How far it is, in metres |
 

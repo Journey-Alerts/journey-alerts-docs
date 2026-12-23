@@ -7,6 +7,7 @@ This page shows how to read live information from the journey planner: expected 
 - [Before you begin](#before-you-begin)
 - [Where live information appears](#where-live-information-appears)
 - [Check a planned journey](#check-a-planned-journey)
+- [Show the platform](#show-the-platform)
 - [Recognise a cancellation](#recognise-a-cancellation)
 - [Read the alerts](#read-the-alerts)
   - [Kinds of alert](#kinds-of-alert)
@@ -31,7 +32,7 @@ A service has live information when it is running or soon will be. Before that, 
 |----|-------|---------|
 | A leg, in a plan or from `leg` | `start.estimated`, `end.estimated` | The expected time (`time`), and how late that is (`delay`, as an ISO 8601 duration such as `PT5M` for five minutes). `null` when there is no live information |
 | A leg, in a plan or from `leg` | `realTime`, `realtimeState` | Whether there is live information. `SCHEDULED` means the timetable only, and `UPDATED` that live information has been applied |
-| A leg, in a plan or from `leg` | `alerts` | Everything else that is known: cancellations, platforms, carriages and reasons |
+| A leg, in a plan or from `leg` | `alerts` | Everything else that is known: cancellations, reasons, and the platforms and carriages at the stops after the first. For the platform where the user boards, see [Show the platform](#show-the-platform) |
 | A departure, or a stop that a service calls at | `realtimeDeparture`, `realtimeArrival` | The expected times, in seconds after `serviceDay` |
 | A departure, or a stop that a service calls at | `departureDelay`, `arrivalDelay` | How late, in seconds |
 | A service, from `trip` or a departure | `alerts(types: [TRIP, STOPS_ON_TRIP])` | The alerts about the service, and about every stop it calls at |
@@ -125,13 +126,88 @@ The response shows the following:
 
 - The 15:36 from York is expected at 15:42, six minutes late (`start`). It is expected to have made up the time by Durham (`end`).
 - It is late because of overcrowding (the `delay_reason` alert).
-- It will use platform 2 at Durham (the `platform` alert for `DRHM`). The other `platform` alert is for Darlington, where the train calls on the way. No platform at York has been given.
+- It will use platform 2 at Durham (the `platform` alert for `DRHM`). The other `platform` alert is for Darlington, where the train calls on the way. The platform at York is not in the alerts of the leg: see [Show the platform](#show-the-platform).
 
 When `leg` is `null`, the `id` is no longer valid, because the timetable has been updated. Plan the journey again, and take the itinerary with the same scheduled times.
 
 You can ask for the same fields on the legs of a plan, so a list of journeys can show live information from the start.
 
 For a journey with changes, compare the expected arrival of each leg with the expected departure of the next. The planner does not report that a connection you planned earlier can no longer be made.
+
+## Show the platform
+
+**The platform is always an alert**, in every region where platforms are known. Do not read it from a stop's `platformCode`, which is part of the timetable and is empty in many regions.
+
+The alerts of a **leg** give the platform where the user gets off, and usually leave out the one where they board. That alert ends when the service departs, which is the moment the leg begins. The alerts of the leg's **service** have both, so ask for the `trip` of the leg with its alerts. The number of carriages works in the same way.
+
+```graphql
+query ($id: String!) {
+  leg(id: $id) {
+    start { scheduledTime }
+    from { stop { gtfsId name } }
+    alerts { alertHeaderText alertDescriptionText(language: "en") }
+    trip {
+      gtfsId
+      alerts(types: [STOPS_ON_TRIP]) {
+        alertHeaderText
+        alertDescriptionText(language: "en")
+        effectiveEndDate
+      }
+    }
+  }
+}
+```
+
+```json
+{
+  "id": "rO0ABXduABhTQ0hFRFVMRURfVFJBTlNJVF9MRUdfVjMAJnJhaWw6TDE4NTA3LWExX1BfMjAyNi0xMi0xNF8yMDI2LTEyLTIzAAoyMDI2LTEyLTIzAAAAAwAAAAYACXJhaWw6WU9SSwAJcmFpbDpEUkhNAAA="
+}
+```
+
+This is the 17:30 from York to Durham, recorded at 16:50 on 23 December 2026. The alerts of the `trip` are shown for York only:
+
+```json
+{
+  "data": {
+    "leg": {
+      "start": { "scheduledTime": "2026-12-23T17:30:00Z" },
+      "from": {
+        "stop": { "gtfsId": "rail:YORK", "name": "York" }
+      },
+      "alerts": [
+        { "alertHeaderText": "carriages", "alertDescriptionText": "NLRTN:5" },
+        { "alertHeaderText": "platform", "alertDescriptionText": "NLRTN:2" },
+        { "alertHeaderText": "carriages", "alertDescriptionText": "DLTN:5" },
+        { "alertHeaderText": "platform", "alertDescriptionText": "DLTN:4" }
+      ],
+      "trip": {
+        "gtfsId": "rail:L18507-a1_P_2026-12-14_2026-12-23",
+        "alerts": [
+          { "alertHeaderText": "carriages", "alertDescriptionText": "YORK:5", "effectiveEndDate": 1798047000 },
+          { "alertHeaderText": "platform", "alertDescriptionText": "YORK:5B", "effectiveEndDate": 1798047000 }
+        ]
+      }
+    }
+  }
+}
+```
+
+The train leaves York from platform 5B, with five carriages. Neither is in the leg's own alerts. This function reads them:
+
+```javascript
+// The platform or the number of carriages where the user boards, or null:
+// atBoarding(leg, "platform") returns "5B".
+function atBoarding(leg, kind) {
+  const start = leg.from.stop.gtfsId.slice(leg.from.stop.gtfsId.indexOf(":") + 1) + ":";
+  const anHourBefore = Date.parse(leg.start.scheduledTime) / 1000 - 3600;
+  const alert = leg.trip.alerts.find((a) =>
+    a.alertHeaderText === kind && a.alertDescriptionText.startsWith(start) &&
+    (a.effectiveEndDate === null || a.effectiveEndDate > anHourBefore));
+  return alert ? alert.alertDescriptionText.slice(start.length) : null;
+}
+```
+
+A service can run on several days under one id, and its alerts can be about an earlier day than the leg. The check of `effectiveEndDate` leaves those out.
 
 ## Recognise a cancellation
 
@@ -271,7 +347,8 @@ Each request costs 5 from your key's budget, which allows 24 a minute unless a d
 | A cancelled service appears to be on time | The cancellation is in the alerts, not in `realtimeState` | [Recognise a cancellation](#recognise-a-cancellation) |
 | `leg` is `null` | The timetable has been updated since the plan | Plan the journey again |
 | `estimated` is `null` | The service has no live information, or none yet | Show the scheduled time |
-| There is no platform | None has been announced | Leave the space empty, and ask again nearer the time |
+| There is no platform where the user boards | You are reading the alerts of the leg | Read the alerts of the leg's `trip`: see [Show the platform](#show-the-platform) |
+| There is no platform in the alerts of the `trip` either | None has been announced | Leave the space empty, and ask again nearer the time |
 | A reason is in Welsh, or another language you did not expect | `language` was not given, or the region does not have that language | Give a language that the region has ([Language](../reference/alerts.md#language)) |
 
 ## Next steps

@@ -896,7 +896,7 @@ query ($id: String!) {
 The response shows the following:
 
 - The train was scheduled to leave Coventry at 23:27 and is expected at 23:32, five minutes late (`start`). It is expected into Rugby three minutes late (`end`).
-- It will use platform 5 at Rugby (the `platform` alert).
+- It will use platform 5 at Rugby (the `platform` alert). The platform at Coventry, where the user boards, is not in the alerts of the leg. It is in the alerts of the leg's `trip`: see [Show the platform](../journey-planner/live-information.md#show-the-platform).
 - The four `departure_delayed` and `arrival_delayed` alerts are all `false`: there is no delay of unknown length at either stop.
 
 The same fields can be asked for on the legs of a `planConnection` query, so you can show live information in the plan itself.
