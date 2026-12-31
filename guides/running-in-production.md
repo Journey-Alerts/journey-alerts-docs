@@ -25,7 +25,7 @@ For a system that several people maintain, **ask for your API keys to be issued 
 - Nothing changes when somebody joins or leaves the team.
 - A key can be replaced without losing sight of the journeys that the old key registered.
 
-To rotate a key, ask for a new key against the same address, move your systems over to it, and then ask for the old key to be revoked. Both keys work in the meantime.
+To rotate a key, ask for a new key against the same address, move your systems over to it, and then ask for the old key to be revoked. Both keys work in the meantime. If you use a webhook, verify it with the new key before the old one is revoked, or it is paused ([Replace an API key](receiving-events-by-webhook.md#replace-an-api-key)).
 
 A revoked key stops working within a few minutes. An Events API connection that the key already has open can continue to receive events until that connection closes, which happens within 24 hours.
 
@@ -77,7 +77,9 @@ Reading one journey's status costs 1 from your key's budget, so you can catch up
 
 ### Webhooks
 
-Journey Alerts does not provide webhooks: it does not call an address of yours with events. Events are delivered over the WebSocket connection that you open, or to an event bus as described in [Higher volumes and event delivery options](#higher-volumes-and-event-delivery-options).
+Instead of holding a connection open, you can have events sent to an HTTPS address of yours. An event that your endpoint does not take is sent again for 60 seconds, and then kept for 24 hours for you to ask for. This suits a system that already runs a web service, and one that cannot keep a process connected. See [Receive events by webhook](receiving-events-by-webhook.md).
+
+You can use a webhook and the Events API together. Each receives every event, so ignore the second copy by its `id`.
 
 ## Higher volumes and event delivery options
 
@@ -103,6 +105,7 @@ Before you go live, confirm each of the following:
 - [ ] API keys are issued against a role-based address, and are held in your secrets store
 - [ ] The subscriber reconnects when the connection closes and when the keep-alives stop ([Keep the connection alive](../reference/events-api.md#keep-the-connection-alive))
 - [ ] Events go to a queue of your own before anything else is done with them
+- [ ] If you use a webhook, its endpoint checks the signature and timestamp of every request, and responds before it does any other work
 - [ ] Repeated events are ignored, by `id`
 - [ ] After every registration, `tripId` and the departure time in `journeyStatus` are checked
 - [ ] Journeys registered more than a few days ahead are confirmed with the journey planner API again before travel ([A journey registered well ahead](04-registering-a-journey.md#a-journey-registered-well-ahead))

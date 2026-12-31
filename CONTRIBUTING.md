@@ -175,7 +175,8 @@ Use these terms, and only these, for these things.
 | Journey id, leg id | The id of a journey, and the id of a leg, which is the journey id, a `\|` and a part of its own | journey reference |
 | Service | One run of a train, bus or other vehicle, identified by its `tripId` | train (unless it is one), trip |
 | One-off journey, regular journey | A journey made once, and a journey made on chosen days of the week | single journey, recurring journey |
-| Event | A notice sent to your system on the Events API | notification, message, webhook |
+| Event | A notice sent to your system, on the Events API or to a webhook | notification, message |
+| Webhook | An HTTPS address of the reader's that Journey Alerts sends events to. The program that answers there is the *endpoint* | callback, hook |
 | Message | Text that Journey Alerts sends to a user on a messaging platform | notification, alert |
 | Set point | A fixed moment in a journey at which an event is produced, such as five minutes before departure | timed event, trigger |
 | Events-only platform | The platform `crm`, on which journeys produce events and nobody is messaged | CRM platform |
@@ -188,7 +189,7 @@ Use these terms, and only these, for these things.
 
 - Use relative links between pages, and link to a section by its anchor.
 - Make the link text say where it goes: *see [Rate limits](reference/errors-and-limits.md#rate-limits)*, not *see [here](reference/errors-and-limits.md#rate-limits)*.
-- Link to external sites only for public standards, the journey planner's own documentation, and the Journey Alerts website, `www.journey-alerts.com`, where a page introduces the product.
+- Link to external sites only for public standards, such as Standard Webhooks, the journey planner's own documentation, and the Journey Alerts website, `www.journey-alerts.com`, where a page introduces the product.
 
 ## What must never appear
 

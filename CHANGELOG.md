@@ -15,6 +15,7 @@ There is no version number. A change is recorded by the date it was made, writte
 
 | Date | Change |
 |------|--------|
+| 31 December 2026 | Webhooks: Journey Alerts can send your journeys' events to an HTTPS address of yours, signed, as an alternative to a WebSocket connection. Events that are not taken are sent again for 60 seconds and kept for 24 hours. See [Receive events by webhook](guides/receiving-events-by-webhook.md) and [Webhooks](reference/webhooks.md) |
 | 23 December 2026 | Corrected: the platform and the number of carriages where a user boards are in the alerts of the leg's `trip`, and are usually missing from the alerts of the leg itself. The platform is always an alert, not a stop's `platformCode`. See [Show the platform](journey-planner/live-information.md#show-the-platform) |
 | 22 December 2026 | The journey planner API leaves out alerts that no longer apply. On a leg or a service it returns the latest alert of each kind. See [What the planner leaves out](reference/alerts.md#what-the-planner-leaves-out) |
 | 22 December 2026 | Every kind of live alert is defined in one place, [Live alerts](reference/alerts.md), for the journey planner, a journey's status and events. It adds what a reason contains in France, how to recognise a disruption that has ended or has not begun, and the languages available. The notifications example leaves out a reason that has ended |

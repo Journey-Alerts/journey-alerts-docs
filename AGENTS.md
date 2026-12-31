@@ -34,10 +34,11 @@ Hostnames are in the [root README](README.md#endpoints). There is no SDK and no 
 | [`guides/`](guides/README.md) | The integration guide, steps 1 to 7, and pages on notifications and production | Implementing an integration, in order |
 | [`journey-planner/`](journey-planner/README.md) | The journey planner API, complete on its own: finding stops, planning, departure boards, live information, and its reference | Building anything that plans journeys or shows departures, with or without registering them |
 | [`guides/02-key-concepts.md`](guides/02-key-concepts.md) | Terms, identifiers, dates and times, and a glossary | Before writing any code |
-| [`reference/`](reference/README.md) | Every operation, argument, type, field, event, error and limit of the GraphQL API and the Events API, and every live alert | Looking up an exact name, type or behaviour |
+| [`reference/`](reference/README.md) | Every operation, argument, type, field, event, error and limit of the GraphQL API, the Events API and webhooks, and every live alert | Looking up an exact name, type or behaviour |
 | [`examples/ticket-desk/`](examples/ticket-desk/README.md) | A complete reference implementation: a local web application | Seeing the API work end to end, or copying a working pattern |
 | [`examples/register-and-follow.mjs`](examples/register-and-follow.mjs) | The shortest complete integration, in one file | Copying the core sequence |
 | [`examples/events.mjs`](examples/events.mjs) | An Events API client that stays connected | Implementing event delivery |
+| [`examples/webhook-receiver.mjs`](examples/webhook-receiver.mjs) | An endpoint that receives events from a webhook and checks their signatures | Implementing event delivery without a connection |
 | [`examples/notifications.mjs`](examples/notifications.mjs) | Turns an event into a sentence for a passenger | Implementing notifications |
 | [`examples/events/`](examples/events) | Sample events: two one-off journeys and one day of a regular journey | Testing event handling offline |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How the documentation is structured and written | Editing this repository |
@@ -54,6 +55,7 @@ Every page starts with a summary and an **On this page** list of its sections, s
 | The exact current schema | Introspection on either GraphQL endpoint, with an API key. Introspection is enabled on both |
 | How a planned leg becomes a registration | [Step 4: Register a journey](guides/04-registering-a-journey.md) |
 | Event types, when each is produced, and its payload | [Events API](reference/events-api.md) |
+| How to receive events at an HTTPS address, and check that they are genuine | [Receive events by webhook](guides/receiving-events-by-webhook.md) and [Webhooks](reference/webhooks.md) |
 | What an alert means, such as `platform`, `carriages` or `delay_reason`, in a plan, a status or an event | [Live alerts](reference/alerts.md) |
 | Error codes and what to do about each | [Errors and limits](reference/errors-and-limits.md) |
 | Rate limits and the cost of each request | [Rate limits](reference/errors-and-limits.md#rate-limits) |
@@ -84,8 +86,9 @@ These are the rules that most often decide whether an integration registers and 
 14. **Events are delivered at least once, and are not replayed.** Ignore an event whose `id` you have handled. After a disconnection, read `journeyStatus` and replay its history (`_updatedDiff`). See [Catch up on missed events](guides/05-following-a-journey.md#catch-up-on-missed-events).
 15. **A cancellation ends a leg's events; a withdrawn service does not.** After a cancellation event, no further events arrive for that leg or later legs. A service retimed or withdrawn from the timetable before the day produces no event at all, and its set-point events continue at the old times. Detecting a retimed service, and registering its replacement, is your system's job. See [A journey registered well ahead](guides/04-registering-a-journey.md#a-journey-registered-well-ahead).
 16. **A regular journey's status is that of the services monitored for it each day.** `journeyhealthcheck` lists them in `detail.monitoredJourneys`, each with its live status, and `journeyhealthcheck_update` carries them again when one is cancelled or delayed, with what changed in `detail.monitoredTriggerReasons`. `journeyStatus`, given the regular journey's leg id, returns the same statuses as one list. The identifiers inside `monitoredJourneys` are not leg ids: only `journeyStatus` accepts them, with `userId`. See [Events for regular journeys](reference/events-api.md#events-for-regular-journeys) and [Status of a regular journey](reference/graphql-api.md#status-of-a-regular-journey).
-17. **Ignore what you do not recognise.** New event types, fields and enumeration values are added over time.
-18. **Keep the key on a server.** Read it from an environment variable or a secrets store. Never place it in a browser, a mobile app, a log or source control.
+17. **Check every webhook request before using it.** Calculate the signature from the body as it was received, before parsing it, and refuse a request with an old timestamp. Respond with a `2xx` status within 10 seconds, and only when the event has been stored. See [Signatures](reference/webhooks.md#signatures).
+18. **Ignore what you do not recognise.** New event types, fields and enumeration values are added over time.
+19. **Keep the key on a server.** Read it from an environment variable or a secrets store. Never place it in a browser, a mobile app, a log or source control.
 
 ## Run the examples
 
@@ -96,6 +99,7 @@ All examples need Node.js 22 or later and install nothing. Run them from the rep
 | Run the reference implementation | `cd examples/ticket-desk && npm run setup`, set `API_KEY` in `examples/ticket-desk/.env`, then `npm start` | Opens on `http://127.0.0.1:8787`. See the [ticket desk README](examples/ticket-desk/README.md) |
 | Run the complete example | `API_KEY=YOUR_API_KEY node examples/register-and-follow.mjs` | Registers a real journey. See [Step 7](guides/07-complete-example.md) |
 | Receive events | `API_KEY=YOUR_API_KEY node examples/events.mjs` | Prints each event of the key owner's journeys |
+| Receive events from a webhook | `SIGNING_SECRET=YOUR_SIGNING_SECRET node examples/webhook-receiver.mjs` | Listens on `http://127.0.0.1:8080`. Needs a public HTTPS address in front of it |
 | Turn sample events into sentences | `node examples/notifications.mjs` | No key or network needed |
 
 In the ticket desk, the functions to copy are, in `server.mjs`: `graphql` (request format and retries), `findJourneys` (planning), `serviceEntry` and `purchase` (registration and checking), `connectEvents` and `takeEvent` (event delivery). The desk listens on `127.0.0.1` only and has no sign-in; it is not a service to host.

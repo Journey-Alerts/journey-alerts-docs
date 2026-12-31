@@ -14,6 +14,7 @@ Programs you can run against the Journey Alerts Client API, and sample events to
 |---------|-------------|---------------|
 | [`ticket-desk/`](ticket-desk/README.md) | A web application for your own machine that simulates a ticket retailer: search, sell a ticket, and watch the journey's events arrive, with each request and event shown in full. Works in every region, in the test environment and in production | [Ticket desk demo](ticket-desk/README.md) |
 | [`register-and-follow.mjs`](register-and-follow.mjs) | Checks the key, plans a journey, registers it, reads its status, and receives its events | [Step 7: Run the complete example](../guides/07-complete-example.md) |
+| [`webhook-receiver.mjs`](webhook-receiver.mjs) | Receives events at an address of your own, and checks that each is genuine | [Write the endpoint](../guides/receiving-events-by-webhook.md#write-the-endpoint) |
 | [`events.mjs`](events.mjs) | Connects to the Events API, stays connected, and prints each event | [A complete client](../guides/05-following-a-journey.md#a-complete-client) |
 | [`notifications.mjs`](notifications.mjs) | Turns an event into a sentence for a passenger. Runs on the sample events without a network connection | [Build notifications from events](../guides/building-notifications.md) |
 | [`events/`](events) | Sample events: recordings of two real journeys, one delayed and one cancelled, with their identifiers replaced, and the events of one day of a regular journey | [Sample events](../guides/building-notifications.md#sample-events) |

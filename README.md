@@ -48,7 +48,7 @@ With an API key you can:
 - find stops, plan journeys and read departure boards, with live information
 - register a journey for one of your users, once or as a regular journey on chosen days of the week
 - read a journey's live status
-- receive a journey's events as they happen
+- receive a journey's events as they happen, over a WebSocket connection or at an HTTPS address of your own
 - receive an event ahead of each day a regular journey is made, listing the services the user could take with their live status, and further events when one of those services is cancelled or delayed
 - pause, restart or stop a journey's notifications, and remove a journey
 
@@ -76,7 +76,7 @@ flowchart LR
 
 1. Your system finds the service the user is taking, with the journey planner API.
 2. Your system registers the journey with the GraphQL API.
-3. Journey Alerts monitors the journey and publishes its events on the Events API.
+3. Journey Alerts monitors the journey and publishes its events on the Events API. It can also send them to a [webhook](guides/receiving-events-by-webhook.md).
 4. Your system receives the events and keeps the user informed.
 
 ## Documentation structure
@@ -86,7 +86,7 @@ flowchart LR
 | Guides | Step-by-step instructions, with complete requests and responses, for each stage of an integration | [Integration guide](guides/README.md) |
 | Journey planner | A complete guide to finding stops, planning journeys, departure boards and live information, with a reference. It can be read on its own | [Journey planner](journey-planner/README.md) |
 | Reference | Every operation, argument, type, field, event, error and limit of the GraphQL API and the Events API, and every kind of live alert | [API reference](reference/README.md) |
-| Examples | Programs you can run: a browser demo of the whole API, scripts that register and follow a journey, receive events and turn events into notifications, and sample events | [Examples](examples/README.md) |
+| Examples | Programs you can run: a browser demo of the whole API, scripts that register and follow a journey, receive events over a connection or a webhook, and turn events into notifications, and sample events | [Examples](examples/README.md) |
 | Changelog | Changes to the API and to this documentation, recorded by date. The API has no version number | [Changelog](CHANGELOG.md) |
 | PDF | This documentation in one file, for download and circulation. The changelog is at the end | [Journey Alerts Client API (PDF)](pdf/journey-alerts-client-api.pdf) |
 

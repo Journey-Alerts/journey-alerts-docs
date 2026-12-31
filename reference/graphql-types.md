@@ -1,6 +1,6 @@
 # GraphQL types
 
-This page describes every object, input object and scalar that the [GraphQL API](graphql-api.md) uses, with the type and meaning of each field. It also describes the free-form fields, the names used in `customData`, and the stop code types.
+This page describes every object, input object, enumeration and scalar that the [GraphQL API](graphql-api.md) uses, with the type and meaning of each field. It also describes the free-form fields, the names used in `customData`, and the stop code types.
 
 **On this page**
 
@@ -17,6 +17,12 @@ This page describes every object, input object and scalar that the [GraphQL API]
   - [LiveLegAdditionalData](#livelegadditionaldata)
   - [TransportNode](#transportnode)
   - [AdditionalCode](#additionalcode)
+  - [Webhook](#webhook)
+  - [WebhookSecret](#webhooksecret)
+  - [WebhookCheck](#webhookcheck)
+  - [UndeliveredEvents](#undeliveredevents)
+  - [UndeliveredEvent](#undeliveredevent)
+  - [Redelivery](#redelivery)
 - [Input objects](#input-objects)
   - [JourneyServiceObjectInput](#journeyserviceobjectinput)
   - [JourneyServiceLegInput](#journeyserviceleginput)
@@ -26,6 +32,10 @@ This page describes every object, input object and scalar that the [GraphQL API]
   - [RegularJourneyOutboundInput](#regularjourneyoutboundinput)
   - [StopInput](#stopinput)
   - [LocationInput](#locationinput)
+- [Enumerations](#enumerations)
+  - [WebhookStatus](#webhookstatus)
+  - [WebhookPausedReason](#webhookpausedreason)
+  - [WebhookProblem](#webhookproblem)
 - [Scalars](#scalars)
 - [Free-form fields](#free-form-fields)
 - [`customData`](#customdata)
@@ -62,6 +72,9 @@ flowchart LR
     Journey -- "origin, destination" --> Stop
     Journey -- schedule --> JourneySchedule
     TransportNode -- additionalCodes --> AdditionalCode
+    WebhookSecret -- webhook --> Webhook
+    WebhookCheck -- webhook --> Webhook
+    UndeliveredEvents -- events --> UndeliveredEvent
 ```
 
 ### ApiClient
@@ -288,6 +301,80 @@ Another code held for a stop.
 | `codeType` | `String` | The kind of code. |
 | `code` | `String` | The code. |
 
+### Webhook
+
+An address of yours that is sent your journeys' events. See [Webhooks](webhooks.md).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id. It begins `wh_`. |
+| `url` | `String!` | The address. |
+| `description` | `String` | Your own note. |
+| `eventTypes` | `[String!]` | The event types it is sent. `null` means every type. |
+| `status` | [`WebhookStatus!`](#webhookstatus) | Whether it is being sent events. |
+| `pausedReason` | [`WebhookPausedReason`](#webhookpausedreason) | Why it is paused. `null` unless `status` is `PAUSED`. |
+| `hasAuthorization` | `Boolean!` | Whether an `Authorization` header is sent. Its value is never returned. |
+| `createdAt` | `AWSDateTime!` | When it was registered. |
+| `updatedAt` | `AWSDateTime!` | When it was last changed. |
+| `lastSuccessAt` | `AWSDateTime` | When it last took an event, to within a minute. |
+| `lastFailureAt` | `AWSDateTime` | When an event for it was last given up on, after every retry. |
+| `lastProblem` | [`WebhookProblem`](#webhookproblem) | What went wrong then. |
+| `lastStatusCode` | `Int` | The HTTP status that it answered with then. `null` if it did not answer. |
+
+### WebhookSecret
+
+A webhook and its new signing secret.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `webhook` | [`Webhook!`](#webhook) | The webhook. |
+| `signingSecret` | `String!` | The secret that requests are signed with. It begins `whsec_`, and is shown only here. See [Signatures](webhooks.md#signatures). |
+
+### WebhookCheck
+
+How one request to a webhook went.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `webhook` | [`Webhook!`](#webhook) | The webhook, as it is after the request. |
+| `succeeded` | `Boolean!` | Whether the endpoint answered as it should. |
+| `problem` | [`WebhookProblem`](#webhookproblem) | What went wrong. `null` when `succeeded` is `true`. |
+| `statusCode` | `Int` | The HTTP status that the endpoint answered with. `null` if it did not answer. |
+| `durationMs` | `Int!` | How long the request took, in milliseconds. |
+
+### UndeliveredEvents
+
+One page of the events that a webhook did not take.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `events` | [`[UndeliveredEvent!]!`](#undeliveredevent) | The events. |
+| `nextToken` | `String` | Pass this as `nextToken` to read the next page. `null` on the last page. |
+
+### UndeliveredEvent
+
+An event that a webhook did not take.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `eventId` | `ID!` | The event's `id`. |
+| `eventType` | `String!` | The event's `detail-type`. |
+| `journeyId` | `ID!` | The journey id of the journey it is about. |
+| `time` | `AWSDateTime!` | When the event was produced. |
+| `failedAt` | `AWSDateTime!` | When it was given up on. |
+| `problem` | [`WebhookProblem`](#webhookproblem) | What went wrong the last time it was sent. `null` when the webhook was paused before it could be sent. |
+| `statusCode` | `Int` | The HTTP status that the endpoint answered with then. |
+| `availableUntil` | `AWSDateTime!` | Until when it can be sent again. |
+
+### Redelivery
+
+The result of asking for undelivered events again.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `queued` | `Int!` | How many events are being sent. |
+| `more` | `Boolean!` | Whether there are others to ask for. |
+
 ## Input objects
 
 Input objects appear in requests. The following diagram shows how they fit together.
@@ -416,6 +503,44 @@ The stops to look up with [`locations`](graphql-api.md#locations).
 | `language` | `String` | No | The language for names, for example `en`. |
 | `region` | `String` | No | The region's code in upper case, for example `GB`. |
 
+## Enumerations
+
+Journey Alerts may add values to an enumeration. Treat a value that you do not recognise as you would any other value of its kind.
+
+### WebhookStatus
+
+Whether a webhook is being sent events.
+
+| Value | Meaning |
+|-------|---------|
+| `PENDING` | It has not been verified. It is sent nothing but a challenge |
+| `ACTIVE` | It is being sent events |
+| `PAUSED` | It is sent nothing until it is verified again |
+
+### WebhookPausedReason
+
+Why a webhook is paused.
+
+| Value | Meaning |
+|-------|---------|
+| `REQUESTED` | `pauseWebhook` was called |
+| `ENDPOINT_FAILING` | It took nothing for 24 hours |
+| `ENDPOINT_GONE` | It answered `410` |
+| `KEY_NOT_VALID` | The API key that it depends on was revoked or has expired |
+
+### WebhookProblem
+
+Why a request to a webhook did not succeed.
+
+| Value | Meaning |
+|-------|---------|
+| `TIMED_OUT` | There was no complete response within 10 seconds |
+| `CONNECTION_FAILED` | No connection could be made, or it was cut off |
+| `CERTIFICATE_NOT_VALID` | The certificate is not valid for the address |
+| `ADDRESS_NOT_ALLOWED` | The host name leads to an address that is not public |
+| `ANSWERED_WITH_ERROR` | The status was not `2xx`. A redirect is reported in this way |
+| `WRONG_CHALLENGE` | The response to a verification did not give the challenge back |
+
 ## Scalars
 
 The fields and arguments of the GraphQL API use the following scalars.
@@ -428,6 +553,7 @@ The fields and arguments of the GraphQL API use the following scalars.
 | `Float` | A number that may have a fractional part | `12.0` |
 | `Boolean` | `true` or `false` | `true` |
 | `AWSTimestamp` | A moment in time, as a whole number of seconds since 1 January 1970 UTC | `1796288760` |
+| `AWSDateTime` | A moment in time, in ISO 8601 form | `"2026-12-31T15:12:04.118Z"` |
 | `AWSJSON` | Free-form data, as **a string that contains JSON**. Convert an object to a JSON string before sending it, and parse the string after reading it | `"{\"bookingRef\":\"ABC123\"}"` |
 
 ## Free-form fields
