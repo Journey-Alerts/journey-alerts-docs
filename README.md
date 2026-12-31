@@ -122,4 +122,4 @@ If you are a software agent reading or using this repository, start with [`AGENT
 
 ## Support
 
-For help with an integration, or to request an API key, contact api-support@journey-alerts.com.
+For help with an integration, or to have one set up, contact api-support@journey-alerts.com.

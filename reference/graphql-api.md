@@ -781,7 +781,7 @@ Response:
 webhooks: [Webhook!]!
 ```
 
-Returns your webhooks, oldest first: those registered with any API key of the same owner.
+Returns your webhooks, oldest first: those registered with any API key of the same integration.
 
 **Returns**: [`[Webhook!]!`](graphql-types.md#webhook). An empty list when there are none. Signing secrets and authorization headers are not included.
 

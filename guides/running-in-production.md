@@ -17,15 +17,19 @@ This page describes what to plan for once your integration works: API keys for a
 
 ## API keys for a production service
 
-Journey Alerts issues each API key against an email address. Every key issued against the same address sees the same journeys and has the same events channel ([Your journeys](02-key-concepts.md#your-journeys)).
+Each API key belongs to an integration, and all of an integration's keys see the same journeys and have the same events channel ([Your journeys](02-key-concepts.md#your-journeys)). Use one integration for each system that you connect, and give each part of the system that needs a key one of its own, with a name that says what uses it. You can then replace or revoke one without disturbing the others.
 
-For a system that several people maintain, **ask for your API keys to be issued against a shared, role-based address**, such as the mailbox of the team that runs the integration, rather than a person's own address. This has the following benefits:
+If you have a Journey Alerts login with access to API keys, you manage your keys yourself, under **Client API**. Otherwise, ask Journey Alerts support (api-support@journey-alerts.com).
 
-- Everyone on the team works with the same journeys.
-- Nothing changes when somebody joins or leaves the team.
-- A key can be replaced without losing sight of the journeys that the old key registered.
+| Action | Effect | When to use it |
+|--------|--------|----------------|
+| Extend | The key expires later, or never. The key itself does not change, so your systems do not have to either. A key that has expired works again | The key is about to expire, and nobody else can have seen it |
+| Replace | You receive a new key that can do the same. Both work until you revoke the old one | You change your keys regularly, or a key may have been exposed |
+| Revoke | The key stops working, for good | You have replaced the key, or no longer need it |
 
-To rotate a key, ask for a new key against the same address, move your systems over to it, and then ask for the old key to be revoked. Both keys work in the meantime. If you use a webhook, verify it with the new key before the old one is revoked, or it is paused ([Replace an API key](receiving-events-by-webhook.md#replace-an-api-key)).
+A key that has an expiry date is refused from that moment, with the same response as a key that is not valid ([Authentication failures](../reference/errors-and-limits.md#authentication-failures)). Keep a note of the date, and extend or replace the key before it.
+
+To rotate a key, replace it, move your systems over to the new one, and then revoke the old one. If you use a webhook, verify it with the new key before the old one is revoked, or it is paused ([Replace an API key](receiving-events-by-webhook.md#replace-an-api-key)).
 
 A revoked key stops working within a few minutes. An Events API connection that the key already has open can continue to receive events until that connection closes, which happens within 24 hours.
 
@@ -102,7 +106,7 @@ Whatever the coverage, check each journey after you register it: read `journeySt
 
 Before you go live, confirm each of the following:
 
-- [ ] API keys are issued against a role-based address, and are held in your secrets store
+- [ ] API keys are held in your secrets store, and you know when each one expires
 - [ ] The subscriber reconnects when the connection closes and when the keep-alives stop ([Keep the connection alive](../reference/events-api.md#keep-the-connection-alive))
 - [ ] Events go to a queue of your own before anything else is done with them
 - [ ] If you use a webhook, its endpoint checks the signature and timestamp of every request, and responds before it does any other work

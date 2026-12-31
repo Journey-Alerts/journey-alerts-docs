@@ -17,12 +17,17 @@ Every request to the API carries an API key. This page explains how to request a
 
 ## Ask for a key
 
-Journey Alerts issues API keys on request. Write to api-support@journey-alerts.com with the following information:
+API keys are issued for an **integration**: one system that you connect to Journey Alerts, such as an app or a call centre. Journey Alerts sets each integration up for you.
+
+If you have a Journey Alerts login with access to API keys, you can then issue your own: sign in, open **Client API**, choose the test or the production environment, and issue a key for your integration. You can also extend, replace and revoke its keys there. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service).
+
+To have an integration set up, or if you do not have a login, write to api-support@journey-alerts.com with the following information:
 
 | Information to provide | Reason |
 |------------------------|--------|
 | Your organisation | So that the key is set up for the right account |
-| The email address to issue the key against | Every key issued against the same address sees the same journeys. For a system that a team maintains, give a shared, role-based address, not a personal one. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service) |
+| What the integration is | Its name tells your integrations apart. All of its keys see the same journeys, and the keys of your other integrations do not. See [Your journeys](02-key-concepts.md#your-journeys) |
+| A contact email address | Journey Alerts writes to it when a webhook of the integration changes. Give a shared, role-based address, not a personal one |
 | The environment you need: test, production, or both | Each environment has its own keys |
 | Whether you want Journey Alerts to message your users | Messaging is optional. If you keep your users informed yourself, from the events, ask for an events-only key. See [Events and messages](02-key-concepts.md#events-and-messages) |
 | Whether you only want to plan journeys | A planner-only key is given no platform or channel. It can use the journey planner API and look up stops, and cannot register journeys. See [Journey planner](../journey-planner/README.md) |
@@ -161,8 +166,8 @@ If the key is missing or incorrect, the response has the HTTP status `401`:
 
 - **Keep the key on your servers.** Never put a key in a mobile app, a web page, or anything else that is sent to a user's device.
 - **Keep the key out of source control**, tickets and chat. Load it from your secrets store or from an environment variable.
-- **If a key may have been exposed, contact Journey Alerts support (api-support@journey-alerts.com) straight away.** Journey Alerts revokes it and issues a new one.
-- **A replacement key continues where the old one left off.** Keys issued against the same address see the same journeys. See [Your journeys](02-key-concepts.md#your-journeys).
+- **If a key may have been exposed, replace it and revoke it straight away**, in Client API if you have a login, or by contacting Journey Alerts support (api-support@journey-alerts.com).
+- **A replacement key continues where the old one left off.** Keys of the same integration see the same journeys. See [Your journeys](02-key-concepts.md#your-journeys).
 
 ## Rate limits
 

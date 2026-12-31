@@ -119,7 +119,7 @@ A webhook's address must:
 
 | Limit | Value |
 |-------|-------|
-| Webhooks for each owner | 5 |
+| Webhooks for each integration | 5 |
 | Length of `url` | 2,000 characters |
 | Length of `description` | 200 characters |
 | Event types in `eventTypes` | 50 |
