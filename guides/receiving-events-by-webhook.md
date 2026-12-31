@@ -51,7 +51,7 @@ sequenceDiagram
     end
 ```
 
-A webhook belongs to the owner of the API key that registered it, not to the key. It is sent the events of every journey registered with that owner's keys ([Your journeys](02-key-concepts.md#your-journeys)). You can have up to five.
+A webhook belongs to the integration of the API key that registered it, not to the key. It is sent the events of every journey registered with that integration's keys ([Your journeys](02-key-concepts.md#your-journeys)). An integration can have up to five.
 
 ## Write the endpoint
 
@@ -290,7 +290,7 @@ For a gap of more than 24 hours, read each journey's status instead ([Catch up o
 
 ## Look after the webhook
 
-Journey Alerts emails the owner of the API key whenever a webhook is created, verified, changed, paused or deleted. An email about a change that you did not make can mean that somebody else has your key: contact Journey Alerts at once.
+Journey Alerts emails the integration's contact whenever a webhook is created, verified, changed, paused or deleted. An email about a change that you did not make can mean that somebody else has your key: contact Journey Alerts at once.
 
 A webhook is **paused**, and sent nothing, in these cases:
 

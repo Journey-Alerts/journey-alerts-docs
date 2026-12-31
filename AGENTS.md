@@ -98,7 +98,7 @@ All examples need Node.js 22 or later and install nothing. Run them from the rep
 |------|---------|-------|
 | Run the reference implementation | `cd examples/ticket-desk && npm run setup`, set `API_KEY` in `examples/ticket-desk/.env`, then `npm start` | Opens on `http://127.0.0.1:8787`. See the [ticket desk README](examples/ticket-desk/README.md) |
 | Run the complete example | `API_KEY=YOUR_API_KEY node examples/register-and-follow.mjs` | Registers a real journey. See [Step 7](guides/07-complete-example.md) |
-| Receive events | `API_KEY=YOUR_API_KEY node examples/events.mjs` | Prints each event of the key owner's journeys |
+| Receive events | `API_KEY=YOUR_API_KEY node examples/events.mjs` | Prints each event of the journeys registered with your keys |
 | Receive events from a webhook | `SIGNING_SECRET=YOUR_SIGNING_SECRET node examples/webhook-receiver.mjs` | Listens on `http://127.0.0.1:8080`. Needs a public HTTPS address in front of it |
 | Turn sample events into sentences | `node examples/notifications.mjs` | No key or network needed |
 

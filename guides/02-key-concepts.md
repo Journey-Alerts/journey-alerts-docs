@@ -245,15 +245,15 @@ In events from the Events API, the same fields are ordinary JSON objects, not st
 
 ## Your journeys
 
-Once a journey is registered, only keys issued against the same address as the key that registered it can read, manage and follow it.
+Each API key belongs to an **integration**: one system that you connect to Journey Alerts. Once a journey is registered, only the keys of the same integration can read, manage and follow it.
 
 ```mermaid
 flowchart TB
-    subgraph You [Keys issued against your address]
+    subgraph You [Keys of one integration]
         K1[Key 1]
         K2[Key 2]
     end
-    subgraph Other [Keys issued against another address]
+    subgraph Other [Keys of another integration]
         K3[Key 3]
     end
     J1[(Journeys registered<br/>with key 1 or key 2)]
@@ -265,8 +265,8 @@ flowchart TB
     K3 -. "cannot see" .-> J1
 ```
 
-- If you hold several keys, they all see the journeys registered with any of them. A replacement for a lost key continues where the old one left off.
-- Keys issued against a different address do not see your journeys, even in the same organisation and on the same channel. To your key, their journeys do not exist, and the reverse is also true. For this reason, a team should have all of its keys issued against one shared address ([API keys for a production service](running-in-production.md#api-keys-for-a-production-service)).
+- All of an integration's keys see the journeys registered with any of them, and have the same events channel and webhooks. A replacement for a lost key continues where the old one left off. In this documentation, "your API keys" means the keys of one integration.
+- The keys of another integration do not see your journeys, even in the same organisation and on the same channel. To your key, their journeys do not exist, and the reverse is also true. This keeps apart systems that are run by different teams or suppliers.
 - Journeys that were not registered through this API, for example by a user directly in your messaging channel, are not visible through it.
 
 ## Glossary
