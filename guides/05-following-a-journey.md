@@ -32,7 +32,7 @@ Once a journey is registered, there are two ways to know how it is going:
 | Method | How it works | Use it when |
 |--------|--------------|-------------|
 | [Read live status](#read-live-status) | You ask, with the `journeyStatus` query on the GraphQL API | You want the latest position at a moment of your choosing, for example when a user opens a page |
-| [Receive events](#receive-events) | Journey Alerts tells you, over a WebSocket connection to the Events API | You want to react as things happen |
+| [Receive events](#receive-events) | Journey Alerts tells you, over a WebSocket connection to the Events API. It can also send the same events to an HTTPS address of yours: see [Receive events by webhook](receiving-events-by-webhook.md) | You want to react as things happen |
 
 Both carry the same information. Most integrations use both: events to know that something has changed, and status, which also records everything that has happened to the journey so far, to catch up after being disconnected.
 

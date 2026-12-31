@@ -34,6 +34,8 @@ Events are produced for every monitored journey, whether or not you use Journey 
 
 The connection follows the [AWS AppSync Events WebSocket protocol](https://docs.aws.amazon.com/appsync/latest/eventapi/event-api-websocket-protocol.html). You can use any WebSocket library, or a client library for AppSync Events that lets you supply your own authorization token.
 
+To have the same events sent to an HTTPS address of yours instead, use a [webhook](webhooks.md).
+
 For a step-by-step introduction with a complete client, see [Step 5: Follow a journey](../guides/05-following-a-journey.md#receive-events).
 
 ## Channels

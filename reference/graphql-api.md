@@ -1,6 +1,6 @@
 # GraphQL API
 
-The GraphQL API registers, reads and manages journeys. This page describes its endpoint and every query and mutation, with the arguments, result, errors and an example of each. The types that the operations use are described in [GraphQL types](graphql-types.md).
+The GraphQL API registers, reads and manages journeys, and manages webhooks. This page describes its endpoint and every query and mutation, with the arguments, result, errors and an example of each. The types that the operations use are described in [GraphQL types](graphql-types.md).
 
 **On this page**
 
@@ -14,6 +14,8 @@ The GraphQL API registers, reads and manages journeys. This page describes its e
   - [userJourneys](#userjourneys)
   - [journeyStatus](#journeystatus)
   - [locations](#locations)
+  - [webhooks](#webhooks)
+  - [undeliveredEvents](#undeliveredevents)
 - [Mutations](#mutations)
   - [createJourney](#createjourney)
   - [createRegularJourney](#createregularjourney)
@@ -21,6 +23,14 @@ The GraphQL API registers, reads and manages journeys. This page describes its e
   - [updateJourneyNotification](#updatejourneynotification)
   - [deleteJourney](#deletejourney)
   - [updateUserOptOut](#updateuseroptout)
+  - [createWebhook](#createwebhook)
+  - [verifyWebhook](#verifywebhook)
+  - [updateWebhook](#updatewebhook)
+  - [pauseWebhook](#pausewebhook)
+  - [rotateWebhookSecret](#rotatewebhooksecret)
+  - [testWebhook](#testwebhook)
+  - [deleteWebhook](#deletewebhook)
+  - [redeliverEvents](#redeliverevents)
 - [See also](#see-also)
 
 | Property | Test environment | Production environment |
@@ -42,6 +52,8 @@ The GraphQL API has the following queries and mutations.
 | [`userJourneys`](#userjourneys) | The legs of a user's active journeys, or of one of them |
 | [`journeyStatus`](#journeystatus) | The live status of one leg, or of every leg of a journey |
 | [`locations`](#locations) | Stops, looked up by code |
+| [`webhooks`](#webhooks) | Your webhooks |
+| [`undeliveredEvents`](#undeliveredevents) | The events that a webhook did not take |
 
 | Mutation | Description |
 |----------|-------------|
@@ -51,8 +63,16 @@ The GraphQL API has the following queries and mutations.
 | [`updateJourneyNotification`](#updatejourneynotification) | Switch a journey's notifications off, on, or off until a time |
 | [`deleteJourney`](#deletejourney) | Stop monitoring a journey |
 | [`updateUserOptOut`](#updateuseroptout) | Stop or restart all notifications for a user |
+| [`createWebhook`](#createwebhook) | Register an address to be sent events |
+| [`verifyWebhook`](#verifywebhook) | Show that a webhook is yours and begin sending to it, or resume it |
+| [`updateWebhook`](#updatewebhook) | Change a webhook's address, event types, description or authorization |
+| [`pauseWebhook`](#pausewebhook) | Stop sending events to a webhook |
+| [`rotateWebhookSecret`](#rotatewebhooksecret) | Give a webhook a new signing secret |
+| [`testWebhook`](#testwebhook) | Send a webhook a test event |
+| [`deleteWebhook`](#deletewebhook) | Delete a webhook |
+| [`redeliverEvents`](#redeliverevents) | Send undelivered events again |
 
-The GraphQL API has no subscriptions. Journey Alerts delivers events on the [Events API](events-api.md).
+The GraphQL API has no subscriptions. Journey Alerts delivers events on the [Events API](events-api.md) and to [webhooks](webhooks.md).
 
 ### The `journeyId` argument
 
@@ -755,6 +775,137 @@ Response:
 }
 ```
 
+### webhooks
+
+```graphql
+webhooks: [Webhook!]!
+```
+
+Returns your webhooks, oldest first: those registered with any API key of the same owner.
+
+**Returns**: [`[Webhook!]!`](graphql-types.md#webhook). An empty list when there are none. Signing secrets and authorization headers are not included.
+
+**Example**
+
+Request:
+
+```graphql
+{
+  webhooks {
+    webhookId
+    url
+    description
+    eventTypes
+    status
+    pausedReason
+    lastSuccessAt
+    lastFailureAt
+    lastProblem
+    lastStatusCode
+  }
+}
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "webhooks": [
+      {
+        "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d",
+        "url": "https://hooks.example.com/journey-alerts",
+        "description": "Live alerts",
+        "eventTypes": null,
+        "status": "ACTIVE",
+        "pausedReason": null,
+        "lastSuccessAt": "2026-12-31T15:12:04.118Z",
+        "lastFailureAt": null,
+        "lastProblem": null,
+        "lastStatusCode": null
+      }
+    ]
+  }
+}
+```
+
+### undeliveredEvents
+
+```graphql
+undeliveredEvents(webhookId: ID!, limit: Int, nextToken: String): UndeliveredEvents!
+```
+
+Lists the events of the last 24 hours that a webhook did not take, in no particular order. See [Retries](webhooks.md#retries).
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+| `limit` | `Int` | How many events to return, from 1 to 100. 100 if left out |
+| `nextToken` | `String` | The `nextToken` of the previous page, to read the next one |
+
+**Returns**: [`UndeliveredEvents!`](graphql-types.md#undeliveredevents). `nextToken` is `null` on the last page. A page can hold fewer events than `limit`, or none, and still have a next page.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | `limit` or `nextToken` is not valid |
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+query ($webhookId: ID!, $limit: Int) {
+  undeliveredEvents(webhookId: $webhookId, limit: $limit) {
+    events {
+      eventId
+      eventType
+      journeyId
+      time
+      failedAt
+      problem
+      statusCode
+      availableUntil
+    }
+    nextToken
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d", "limit": 10 }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "undeliveredEvents": {
+      "events": [
+        {
+          "eventId": "5d0c7c0e-1a2b-4c3d-8e4f-a1b2c3d4e5f6",
+          "eventType": "legdepart_realtime",
+          "journeyId": "11111111-2222-4333-8444-555555555555",
+          "time": "2026-12-31T15:20:11Z",
+          "failedAt": "2026-12-31T15:21:10.482Z",
+          "problem": "ANSWERED_WITH_ERROR",
+          "statusCode": 503,
+          "availableUntil": "2027-01-01T15:21:10.000Z"
+        }
+      ],
+      "nextToken": null
+    }
+  }
+}
+```
+
 ## Mutations
 
 ### createJourney
@@ -1189,6 +1340,486 @@ Response:
 {
   "data": {
     "updateUserOptOut": true
+  }
+}
+```
+
+### createWebhook
+
+```graphql
+createWebhook(url: String!, description: String, eventTypes: [String!], authorization: String): WebhookSecret!
+```
+
+Registers an address to be sent your journeys' events. It is sent nothing until [`verifyWebhook`](#verifywebhook) succeeds.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `url` | `String!` | The HTTPS address. See [Addresses](webhooks.md#addresses) |
+| `description` | `String` | A note of your own |
+| `eventTypes` | `[String!]` | The [event types](events-api.md#event-types) to send. Every type, if left out |
+| `authorization` | `String` | The whole value of an `Authorization` header to send with every request |
+
+**Returns**: [`WebhookSecret!`](graphql-types.md#webhooksecret). The signing secret is not shown again.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | The address, or another argument, is not valid. `message` says which, or you already have five webhooks |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($url: String!, $description: String) {
+  createWebhook(url: $url, description: $description) {
+    signingSecret
+    webhook {
+      webhookId
+      url
+      status
+    }
+  }
+}
+```
+
+Variables:
+
+```json
+{ "url": "https://hooks.example.com/journey-alerts", "description": "Live alerts" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "createWebhook": {
+      "signingSecret": "whsec_YOUR_SIGNING_SECRET",
+      "webhook": {
+        "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d",
+        "url": "https://hooks.example.com/journey-alerts",
+        "status": "PENDING"
+      }
+    }
+  }
+}
+```
+
+### verifyWebhook
+
+```graphql
+verifyWebhook(webhookId: ID!): WebhookCheck!
+```
+
+Sends the webhook a challenge. If the endpoint gives it back, the webhook becomes active. It also resumes a paused webhook, and makes the API key used the one that the webhook depends on.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+
+**Returns**: [`WebhookCheck!`](graphql-types.md#webhookcheck). When the endpoint does not answer correctly, `succeeded` is `false` and `problem` says why. That is a result, not an error.
+
+See [Verification](webhooks.md#verification) for what the endpoint receives and must return.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | The webhook was changed or deleted during the verification |
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!) {
+  verifyWebhook(webhookId: $webhookId) {
+    succeeded
+    problem
+    statusCode
+    durationMs
+    webhook {
+      webhookId
+      status
+    }
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "verifyWebhook": {
+      "succeeded": true,
+      "problem": null,
+      "statusCode": 200,
+      "durationMs": 84,
+      "webhook": {
+        "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d",
+        "status": "ACTIVE"
+      }
+    }
+  }
+}
+```
+
+### updateWebhook
+
+```graphql
+updateWebhook(webhookId: ID!, url: String, description: String, eventTypes: [String!], authorization: String): Webhook!
+```
+
+Changes a webhook. An argument that is left out, or `null`, leaves its value as it is.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+| `url` | `String` | A new address. The webhook becomes `PENDING` until it is verified again |
+| `description` | `String` | A new note. An empty string removes it |
+| `eventTypes` | `[String!]` | The event types to send. An empty list means every type |
+| `authorization` | `String` | A new `Authorization` header value. An empty string removes it |
+
+**Returns**: [`Webhook!`](graphql-types.md#webhook). The webhook after the change.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | The address, or another argument, is not valid. `message` says which |
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!, $eventTypes: [String!]) {
+  updateWebhook(webhookId: $webhookId, eventTypes: $eventTypes) {
+    webhookId
+    eventTypes
+    status
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d", "eventTypes": ["journeycreate", "legdepart_realtime"] }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "updateWebhook": {
+      "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d",
+      "eventTypes": ["journeycreate", "legdepart_realtime"],
+      "status": "ACTIVE"
+    }
+  }
+}
+```
+
+### pauseWebhook
+
+```graphql
+pauseWebhook(webhookId: ID!): Webhook!
+```
+
+Stops sending events to a webhook. [`verifyWebhook`](#verifywebhook) resumes it.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+
+**Returns**: [`Webhook!`](graphql-types.md#webhook).
+
+Events produced while the webhook is paused are not kept for it.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | The webhook has not been verified, so it is not being sent events |
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!) {
+  pauseWebhook(webhookId: $webhookId) {
+    webhookId
+    status
+    pausedReason
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "pauseWebhook": {
+      "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d",
+      "status": "PAUSED",
+      "pausedReason": "REQUESTED"
+    }
+  }
+}
+```
+
+### rotateWebhookSecret
+
+```graphql
+rotateWebhookSecret(webhookId: ID!, expirePrevious: Boolean): WebhookSecret!
+```
+
+Gives a webhook a new signing secret. For 24 hours, requests are signed with both the new secret and the one before it.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+| `expirePrevious` | `Boolean` | `true` to stop signing with the previous secret at once. `false` if left out |
+
+**Returns**: [`WebhookSecret!`](graphql-types.md#webhooksecret). The new secret is not shown again.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!) {
+  rotateWebhookSecret(webhookId: $webhookId) {
+    signingSecret
+    webhook {
+      webhookId
+      status
+    }
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "rotateWebhookSecret": {
+      "signingSecret": "whsec_YOUR_NEW_SIGNING_SECRET",
+      "webhook": {
+        "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d",
+        "status": "ACTIVE"
+      }
+    }
+  }
+}
+```
+
+### testWebhook
+
+```graphql
+testWebhook(webhookId: ID!): WebhookCheck!
+```
+
+Sends an active webhook a [test event](webhooks.md#test-events), once, and reports how it was answered.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+
+**Returns**: [`WebhookCheck!`](graphql-types.md#webhookcheck).
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | The webhook is not active |
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!) {
+  testWebhook(webhookId: $webhookId) {
+    succeeded
+    problem
+    statusCode
+    durationMs
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "testWebhook": {
+      "succeeded": false,
+      "problem": "TIMED_OUT",
+      "statusCode": null,
+      "durationMs": 10001
+    }
+  }
+}
+```
+
+### deleteWebhook
+
+```graphql
+deleteWebhook(webhookId: ID!): ID!
+```
+
+Deletes a webhook and its signing secret. Nothing more is sent to it, and its undelivered events can no longer be asked for.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+
+**Returns**: `ID!`. The deleted webhook's id.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!) {
+  deleteWebhook(webhookId: $webhookId)
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "deleteWebhook": "wh_1f2e3d4c5b6a79880a1b2c3d"
+  }
+}
+```
+
+### redeliverEvents
+
+```graphql
+redeliverEvents(webhookId: ID!, eventIds: [ID!]): Redelivery!
+```
+
+Sends undelivered events again. Each is retried for 60 seconds, as it was the first time.
+
+**Arguments**
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `webhookId` | `ID!` | The webhook's id |
+| `eventIds` | `[ID!]` | The events to send, from 1 to 100. Up to 100 of those that are kept, if left out |
+
+**Returns**: [`Redelivery!`](graphql-types.md#redelivery). While `more` is `true`, call it again for the rest.
+
+An id in `eventIds` that is not among the undelivered events is ignored, and is not counted in `queued`.
+
+**Errors**
+
+| `errorType` | When |
+|-------------|------|
+| `BAD_REQUEST` | The webhook is not active, or `eventIds` is empty or holds more than 100 ids |
+| `NOT_FOUND` | You have no webhook with that id |
+
+**Example**
+
+Request:
+
+```graphql
+mutation ($webhookId: ID!, $eventIds: [ID!]) {
+  redeliverEvents(webhookId: $webhookId, eventIds: $eventIds) {
+    queued
+    more
+  }
+}
+```
+
+Variables:
+
+```json
+{ "webhookId": "wh_1f2e3d4c5b6a79880a1b2c3d", "eventIds": ["5d0c7c0e-1a2b-4c3d-8e4f-a1b2c3d4e5f6"] }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "redeliverEvents": {
+      "queued": 1,
+      "more": false
+    }
   }
 }
 ```

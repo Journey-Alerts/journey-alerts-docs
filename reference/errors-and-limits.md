@@ -57,7 +57,7 @@ The GraphQL API responds with HTTP status `200` and a JSON body, even when an op
 |-------------|---------|------------|
 | `BAD_REQUEST` | An argument is missing, empty, too long or not valid. `message` says which | Correct the request |
 | `FORBIDDEN` | Your key may not register journeys on that platform and channel | Use a platform and channel pair that `apiClient` lists |
-| `NOT_FOUND` | There is no such journey or user among those registered with your API keys | Check the id |
+| `NOT_FOUND` | There is no such journey, user or webhook among those registered with your API keys | Check the id |
 | `NOT_AVAILABLE` | The operation is not available in this environment. No operation currently returns this code | Contact support |
 | `RATE_LIMITED` | The request does not fit in what is left of your budget for this minute | Wait until the next minute, then try again |
 | `UPSTREAM_UNAVAILABLE` | Journey Alerts could not complete the request in time | Try again, except for `createJourney` and `createRegularJourney`: see [Retrying](#retrying). If it keeps happening, contact support |
@@ -185,6 +185,8 @@ Each API key has a budget for each minute, shared by the GraphQL API and the jou
 | Operation | Cost |
 |---------|------|
 | A journey planner request | 5 |
+| `verifyWebhook`, `testWebhook` | 10 |
+| `createWebhook`, `updateWebhook`, `pauseWebhook`, `rotateWebhookSecret`, `deleteWebhook`, `redeliverEvents` | 5 |
 | `createJourney`, `createRegularJourney` | 3 |
 | Any other GraphQL operation | 1 |
 
@@ -214,7 +216,8 @@ Connecting and subscribing on the Events API do not use the budget.
 | Size of a journey planner request body | 64 KB |
 | Time allowed for one request | About 30 seconds |
 | Length of an Events API connection | 24 hours |
-| Size of one event | About 240 KB. A larger event cannot be delivered, and is not sent |
+| Size of one event | About 240 KB on the Events API. A larger event cannot be delivered, and is not sent |
+| Webhooks | See [Limits](webhooks.md#limits) |
 
 ## Retrying
 
@@ -235,4 +238,5 @@ If you know the user's `userId`, list their journeys with `userJourneys` before 
 - [GraphQL API](graphql-api.md): every query and mutation, with its arguments and errors.
 - [Planner reference](../journey-planner/reference.md): finding stops, planning journeys and reading live information.
 - [Events API](events-api.md): connecting, subscribing, and every message and event type.
+- [Webhooks](webhooks.md): the requests that a webhook receives, and how they are retried.
 - [Run in production](../guides/running-in-production.md): plan for higher volumes and reliable event delivery.

@@ -285,7 +285,7 @@ flowchart TB
 | User | The person travelling, identified by `userChannelId` when you register a journey. Journey Alerts gives each user a `userId`. See [User](#user). |
 | Platform, channel | The platform and the channel on it that a journey is registered on. The platform is the events-only platform or a messaging platform; the channel is your own account on it, identified by a `channelId`. See [Platform and channel](#platform-and-channel). |
 | Events-only platform | The platform `crm`, on which journeys produce events and nobody is messaged. See [Events and messages](#events-and-messages). |
-| Event | A notice sent to your system on the Events API when something significant happens to a journey. Each event carries the journey's live status at that moment. See [Events and messages](#events-and-messages). |
+| Event | A notice sent to your system, on the Events API or to a webhook, when something significant happens to a journey. Each event carries the journey's live status at that moment. See [Events and messages](#events-and-messages). |
 | Set point | A fixed moment in a journey at which an event is produced, such as five minutes before departure. See [Set-point event types](../reference/events-api.md#set-point-event-types). |
 | Message | Text that Journey Alerts sends to a user on a messaging platform, written from the same information as the events. See [Events and messages](#events-and-messages). |
 | Live status | The state of a journey as Journey Alerts monitors it. You read it on the GraphQL API, and each event carries it. See [`journeyStatus`](../reference/graphql-api.md#journeystatus). |
