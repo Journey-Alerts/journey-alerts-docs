@@ -10,6 +10,7 @@ This page describes what to plan for once your integration works: API keys for a
   - [Run more than one subscriber](#run-more-than-one-subscriber)
   - [Catch up after a gap](#catch-up-after-a-gap)
   - [Webhooks](#webhooks)
+- [See how your keys are used](#see-how-your-keys-are-used)
 - [Higher volumes and event delivery options](#higher-volumes-and-event-delivery-options)
 - [Coverage](#coverage)
 - [Go-live checklist](#go-live-checklist)
@@ -84,6 +85,12 @@ Reading one journey's status costs 1 from your key's budget, so you can catch up
 Instead of holding a connection open, you can have events sent to an HTTPS address of yours. An event that your endpoint does not take is sent again for 60 seconds, and then kept for 24 hours for you to ask for. This suits a system that already runs a web service, and one that cannot keep a process connected. See [Receive events by webhook](receiving-events-by-webhook.md).
 
 You can use a webhook and the Events API together. Each receives every event, so ignore the second copy by its `id`.
+
+## See how your keys are used
+
+If you have a Journey Alerts login with access to API keys, open **Client API** and choose **Usage**. For an integration, or for one of its keys, it shows each day's requests by type, how many failed and why, how long they took, the journeys registered and the events produced. For an integration it also shows how many events each webhook took. Keys that have been revoked are included.
+
+Use it to see which system a key belongs to before you revoke it, to notice requests that have begun to fail, and to compare your busiest days with your budget. Requests refused because the key was not valid are not counted. Recording began on 31 December 2026.
 
 ## Higher volumes and event delivery options
 
