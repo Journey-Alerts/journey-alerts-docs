@@ -21,6 +21,7 @@ Registering a journey tells Journey Alerts to monitor it. From then on, Journey 
 - [Register a regular journey](#register-a-regular-journey)
   - [The complete request for a regular journey](#the-complete-request-for-a-regular-journey)
   - [The response for a regular journey](#the-response-for-a-regular-journey)
+  - [Your own data on a regular journey](#your-own-data-on-a-regular-journey)
   - [Events produced by a regular journey](#events-produced-by-a-regular-journey)
 - [Check what you registered](#check-what-you-registered)
   - [Read every leg of a multi-leg journey](#read-every-leg-of-a-multi-leg-journey)
@@ -564,7 +565,7 @@ As for a one-off journey, you decide what to do with those events. If you regist
 
 Use the `createRegularJourney` mutation. Its first three arguments are the same as for `createJourney`.
 
-A regular journey does not carry values of your own: its `customData` holds only the two names that the API sets, `apiKeyId` and `apiOwnerId`. To link a regular journey to a record in your own system, keep its leg ids in that record.
+A regular journey can carry values of your own, such as a booking reference, as a one-off journey can. See [Your own data on a regular journey](#your-own-data-on-a-regular-journey).
 
 ```graphql
 mutation ($platform: String!, $channelId: String!, $userChannelId: String!, $journey: RegularJourneyRequestInput!) {
@@ -583,6 +584,7 @@ A regular journey is not tied to particular services. It is described by where i
 | `isReturn` | A fixed value: always `false`. Register a return commute as a regular journey of its own |
 | `legs` | One entry for each leg. See the next table |
 | `outboundJourney` | The time of day again, in three parts: `departAtTime` (`true`), `time` (hours and minutes in the region's local time) and `date` (the same value as `startTime`) |
+| `customData` | Optional. A JSON string of your own values to keep with the journey. See [Your own data on a regular journey](#your-own-data-on-a-regular-journey) |
 
 Each entry in `legs`:
 
@@ -664,6 +666,52 @@ Variables for a user who travels from Coventry to Birmingham New Street at 08:05
 ```
 
 As with a one-off journey, the result is one leg id for each leg. Keep them.
+
+### Your own data on a regular journey
+
+To keep values of your own with a regular journey, add `customData` to `journey`. It takes the same form as for a one-off journey ([Your own data](#your-own-data)): a JSON string of an object whose values are all strings, in which the two reserved names are replaced. For example, add `"customData": "{\"bookingRef\":\"ABC123\"}"` to `journey` in the request above. [`createRegularJourney`](../reference/graphql-api.md#createregularjourney) in the reference shows that request in full.
+
+A regular journey has one `customData`, for the whole journey. It is copied to every leg, and it is returned when you read a leg. This request reads the leg registered above, with that value. The response was recorded on 1 January 2027:
+
+```graphql
+query ($id: ID!) {
+  journey(journeyId: $id) {
+    journeyId
+    regularity
+    regularityTime
+    customData
+  }
+}
+```
+
+```json
+{ "id": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444" }
+```
+
+```json
+{
+  "data": {
+    "journey": {
+      "journeyId": "44444444-5555-4666-8777-888888888888|aaaaaaaa-1111-4222-8333-444444444444",
+      "regularity": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "regularityTime": "08:05",
+      "customData": "{\"apiKeyId\":\"AbCdEfGhIjKl\",\"apiOwnerId\":\"0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01\",\"bookingRef\":\"ABC123\"}"
+    }
+  }
+}
+```
+
+The journey's two events carry the same values, in `detail.trigger.customData`. The statuses of the services monitored for the journey do not: they describe those services. [`customData`](../reference/graphql-types.md#customdata) in the reference lists every place where your values are returned.
+
+The values cannot be changed after the journey is registered. Changing the journey's days and time keeps them ([Change a regular journey's days and time](06-managing-journeys.md#change-a-regular-journeys-days-and-time)).
 
 ### Events produced by a regular journey
 

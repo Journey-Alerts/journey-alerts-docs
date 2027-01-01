@@ -175,6 +175,8 @@ The response gives each stop's id as `gtfsId`:
 }
 ```
 
+`locations` can also return the weather at each stop at a time you give. See [Get the weather at a stop](../journey-planner/find-stops.md#get-the-weather-at-a-stop).
+
 Codes that are not found are left out of the response. See [`locations`](../reference/graphql-api.md#locations) in the reference, and [Stop code types](../reference/graphql-types.md#stop-code-types) for the kinds of code.
 
 ## Option A: plan a journey
