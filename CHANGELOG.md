@@ -15,6 +15,7 @@ There is no version number. A change is recorded by the date it was made, writte
 
 | Date | Change |
 |------|--------|
+| 1 January 2027 | Clients with a Journey Alerts login can delete a revoked key, so that it is no longer shown. See [API keys for a production service](guides/running-in-production.md#api-keys-for-a-production-service) |
 | 1 January 2027 | What a key can do is set on its integration, and is the same for all of its keys: the journey planner only, or events as well, with any messaging platforms. The platform for events only is always `crm`, and every integration that registers journeys has it. `apiClient` can therefore list `crm` beside a messaging platform, so choose a pair by its `platform`. No request has changed. See [Ask for a key](guides/01-getting-access.md#ask-for-a-key) |
 | 1 January 2027 | Clients with a Journey Alerts login can see how each integration and API key is used. See [See how your keys are used](guides/running-in-production.md#see-how-your-keys-are-used). Corrected: [Step 1](guides/01-getting-access.md) no longer says that managing your own keys is planned, because it is available |
 | 31 December 2026 | API keys belong to an integration: one system that you connect. An integration's keys see the same journeys, and those of another integration do not. Clients with a Journey Alerts login can issue, extend, replace and revoke keys themselves. See [API keys for a production service](guides/running-in-production.md#api-keys-for-a-production-service) |

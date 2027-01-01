@@ -25,7 +25,7 @@ API keys are issued for an **integration**: one system that you connect to Journ
 | The journey planner and events | Also register journeys, and receive their events | `crm`, always. Journeys registered on it produce events, and nobody is messaged |
 | The journey planner, events and messaging | Also have Journey Alerts message your users | `crm`, and the messaging platforms you use, such as `whatsapp` |
 
-If you have a Journey Alerts login with access to API keys, you can then issue your own: sign in, open **Client API**, choose the test or the production environment, and issue a key for your integration. You can also extend, replace and revoke its keys there. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service).
+If you have a Journey Alerts login with access to API keys, you can then issue your own: sign in, open **Client API**, choose the test or the production environment, and issue a key for your integration. You can also extend, replace, revoke and delete its keys there. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service).
 
 To have an integration set up, or if you do not have a login, write to api-support@journey-alerts.com with the following information:
 
