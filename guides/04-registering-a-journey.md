@@ -46,7 +46,7 @@ Use the `createJourney` mutation. It takes four arguments:
 
 | Argument | Value | Example |
 |----------|-------|---------|
-| `platform` | The platform to register the journey on. With `channelId`, it must be one of the pairs your key was given. See [Platform and channel](02-key-concepts.md#platform-and-channel) | `whatsapp` |
+| `platform` | The platform to register the journey on. With `channelId`, it must be one of the pairs your integration has. See [Platform and channel](02-key-concepts.md#platform-and-channel) | `whatsapp` |
 | `channelId` | The channel on that platform | `YOUR_CHANNEL_ID` |
 | `userChannelId` | The user's address on the channel. See [User](02-key-concepts.md#user) | `447700900123` |
 | `journey` | The journey: its region and its legs | See below |
@@ -56,7 +56,7 @@ The examples on this page register on a messaging channel. For an events-only in
 | Argument | Events-only value | Example |
 |----------|-------------------|---------|
 | `platform` | `crm` | `crm` |
-| `channelId` | The channel id given to you with your events-only key | `YOUR_CHANNEL_ID` |
+| `channelId` | The channel id that `apiClient` lists with `crm` | `YOUR_CHANNEL_ID` |
 | `userChannelId` | Your own identifier for the user | `customer-0042` |
 
 Everything else on this page is the same for both kinds of integration.

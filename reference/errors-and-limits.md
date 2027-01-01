@@ -190,7 +190,7 @@ Each API key has a budget for each minute, shared by the GraphQL API and the jou
 | `createJourney`, `createRegularJourney` | 3 |
 | Any other GraphQL operation | 1 |
 
-A key's budget is 120 a minute unless a different figure has been agreed. A budget of 120 is enough for 24 journey planner requests, or 40 registrations, or 120 other operations, in a minute. The budget can be raised: ask your Journey Alerts account manager ([Higher volumes and event delivery options](../guides/running-in-production.md#higher-volumes-and-event-delivery-options)).
+A key's budget is 120 a minute unless a different figure has been agreed for its integration. Each of an integration's keys has the whole budget, separately. A budget of 120 is enough for 24 journey planner requests, or 40 registrations, or 120 other operations, in a minute. The budget can be raised: ask your Journey Alerts account manager ([Higher volumes and event delivery options](../guides/running-in-production.md#higher-volumes-and-event-delivery-options)).
 
 How the budget is counted:
 

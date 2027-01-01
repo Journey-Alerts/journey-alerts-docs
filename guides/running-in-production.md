@@ -18,7 +18,7 @@ This page describes what to plan for once your integration works: API keys for a
 
 ## API keys for a production service
 
-Each API key belongs to an integration, and all of an integration's keys see the same journeys and have the same events channel ([Your journeys](02-key-concepts.md#your-journeys)). Use one integration for each system that you connect, and give each part of the system that needs a key one of its own, with a name that says what uses it. You can then replace or revoke one without disturbing the others.
+Each API key belongs to an integration, and all of an integration's keys can do the same, see the same journeys and have the same events channel ([Your journeys](02-key-concepts.md#your-journeys)). What they can do is set on the integration, not on each key. Use one integration for each system that you connect, and give each part of the system that needs a key one of its own, with a name that says what uses it. You can then replace or revoke one without disturbing the others.
 
 If you have a Journey Alerts login with access to API keys, you manage your keys yourself, under **Client API**. Otherwise, ask Journey Alerts support (api-support@journey-alerts.com).
 
@@ -29,6 +29,8 @@ If you have a Journey Alerts login with access to API keys, you manage your keys
 | Revoke | The key stops working, for good | You have replaced the key, or no longer need it |
 
 A key that has an expiry date is refused from that moment, with the same response as a key that is not valid ([Authentication failures](../reference/errors-and-limits.md#authentication-failures)). Keep a note of the date, and extend or replace the key before it.
+
+To change what your keys can do, for example to add a messaging platform or raise the budget, ask Journey Alerts to change the integration. The change reaches every key within five minutes, and the keys themselves stay the same.
 
 To rotate a key, replace it, move your systems over to the new one, and then revoke the old one. If you use a webhook, verify it with the new key before the old one is revoked, or it is paused ([Replace an API key](receiving-events-by-webhook.md#replace-an-api-key)).
 
