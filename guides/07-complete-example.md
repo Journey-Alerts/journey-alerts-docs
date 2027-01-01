@@ -50,7 +50,7 @@ To perform the same steps in a browser, for journeys you choose, with each reque
 ## Before you begin
 
 - Node.js 22 or later.
-- An API key. An events-only key is recommended: the program then registers on the events-only platform, `crm`, and no one is messaged.
+- An API key that can register journeys. Unless you choose another platform, the program registers on the events-only platform, `crm`, and no one is messaged.
 - A copy of this repository.
 
 ## Run the program
@@ -76,14 +76,14 @@ Only `API_KEY` is required.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `API_KEY` | None | Your API key. Its prefix selects the environment |
-| `PLATFORM`, `CHANNEL_ID` | Selected from the key | The platform and channel pair to register on. When they are not set, the program uses the key's events-only pair (`crm`) if it has one, and otherwise the key's only pair. Set them when the key has several pairs |
+| `PLATFORM`, `CHANNEL_ID` | Selected from the key | The platform and channel pair to register on. When they are not set, the program uses the events-only pair, `crm`, which every key that registers journeys has. Set them to register on a messaging platform instead |
 | `USER_CHANNEL_ID` | `customer-0001` on the events-only platform; none otherwise | Who the journey is for. On the events-only platform, an identifier of your own for your customer. On a messaging platform, the person's address on that platform, such as a mobile number with its country code; required |
 | `REGION` | `gb` | The region's code |
 | `FROM`, `TO` | `rail:COVNTRY`, `rail:BHAMNWS` | The stop ids of the start and end of the journey |
 
 ## Sample output
 
-In production, with an events-only key:
+In production, on the events-only platform:
 
 ```text
 1. Key AbCdEfGhIjKl accepted (production environment). Events channel: /journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01
