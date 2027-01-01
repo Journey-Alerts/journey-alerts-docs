@@ -85,7 +85,7 @@ The API key a request was made with. Returned by [`apiClient`](graphql-api.md#ap
 |-------|------|-------------|
 | `keyId` | `ID!` | The key's public id. It is not a secret. |
 | `clientId` | `ID!` | Your client id. |
-| `channels` | [`[Channel!]!`](#channel) | The platform and channel pairs the key may register journeys on. |
+| `channels` | [`[Channel!]!`](#channel) | The platform and channel pairs the key may register journeys on: those of its integration, in no particular order. `crm` is always one of them, unless the integration is for the journey planner only. |
 | `eventsChannel` | `String!` | The channel your journeys' events are published beneath, for example `/journeys/0b0f8a52-6c1e-4f43-9a55-3d6f0c1f7a01`. See [Channels](events-api.md#channels). |
 
 ### Channel

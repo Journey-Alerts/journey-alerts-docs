@@ -42,14 +42,14 @@ Once a journey is registered, Journey Alerts monitors it. What Journey Alerts fi
 
 Every integration is built on events and the live status they carry. Use them to update your own app, to send your own messages, or both.
 
-Journey Alerts' own messaging is optional. Say whether you want it when you ask for a key ([step 1](01-getting-access.md#ask-for-a-key)):
+Journey Alerts' own messaging is optional. Say whether you want it when you ask for your integration to be set up ([step 1](01-getting-access.md#ask-for-a-key)):
 
-| You want | Your key is given | What happens to a registered journey |
+| You want | Register journeys on | What happens to a registered journey |
 |----------|-------------------|--------------------------------------|
-| Events only. You inform your users yourself | The events-only platform, `crm` | It is monitored and produces events. Journey Alerts never contacts the user |
+| Events only. You inform your users yourself | The events-only platform. This is always `crm` | It is monitored and produces events. Journey Alerts never contacts the user |
 | Journey Alerts to message your users as well | A messaging platform, such as `whatsapp` | It is monitored, it produces events, and the user is messaged on your channel |
 
-A key can be given both. You then choose for each journey by the platform that you register it on.
+Every integration that registers journeys has the events-only platform. Messaging platforms are added to it, so an integration with messaging has both. You then choose for each journey, by the platform that you register it on.
 
 Where this documentation says "if you use Journey Alerts' messaging", it applies only to journeys registered on a messaging platform.
 
@@ -66,7 +66,7 @@ Every journey is registered on a platform and a channel. You pass the pair each 
 
 On a messaging platform, the platform and channel are where the user's messages are sent. On the events-only platform, `crm`, nothing is sent to anybody: the channel only identifies your integration.
 
-Your key comes with the platform and channel pairs that you may register journeys on. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
+Your integration has the platform and channel pairs that its keys may register journeys on. They are the same for all of its keys. `apiClient` lists them ([step 1](01-getting-access.md#check-that-your-key-works)).
 
 ## User
 
@@ -265,7 +265,7 @@ flowchart TB
     K3 -. "cannot see" .-> J1
 ```
 
-- All of an integration's keys see the journeys registered with any of them, and have the same events channel and webhooks. A replacement for a lost key continues where the old one left off. In this documentation, "your API keys" means the keys of one integration.
+- All of an integration's keys can do the same: they have the same platforms and channels, and the same budget each. They see the journeys registered with any of them, and have the same events channel and webhooks. A replacement for a lost key continues where the old one left off. In this documentation, "your API keys" means the keys of one integration.
 - The keys of another integration do not see your journeys, even in the same organisation and on the same channel. To your key, their journeys do not exist, and the reverse is also true. This keeps apart systems that are run by different teams or suppliers.
 - Journeys that were not registered through this API, for example by a user directly in your messaging channel, are not visible through it.
 

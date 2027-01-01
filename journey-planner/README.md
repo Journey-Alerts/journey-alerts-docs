@@ -202,7 +202,7 @@ A plan describes a journey at the moment you ask. If your users travel on the jo
 
 Journey Alerts recommends registering any journey that a person is going to make. The values you need are already in the plan: for each leg where `transitLeg` is `true`, keep its `id`, `mode`, `start.scheduledTime`, the `stop` of `from` and `to`, `trip { gtfsId }` and `route { gtfsId }`. Then continue with [Step 4: Register a journey](../guides/04-registering-a-journey.md) and [Step 5: Follow a journey](../guides/05-following-a-journey.md).
 
-A planner-only key cannot register journeys: ask Journey Alerts support (api-support@journey-alerts.com) for a key with a platform and channel. An events-only key never contacts your users.
+A planner-only key cannot register journeys. Ask Journey Alerts support (api-support@journey-alerts.com) to add events to your integration: your keys can then register journeys on the events-only platform, `crm`, which never contacts your users.
 
 ## Troubleshooting
 
@@ -213,7 +213,7 @@ A planner-only key cannot register journeys: ask Journey Alerts support (api-sup
 | Status `429` | The key's budget for the minute is used | Wait for the next minute. See [Rate limits](../reference/errors-and-limits.md#rate-limits) |
 | Status `502` after about 30 seconds | The search is too large | Make it smaller. See [Keep requests fast](#keep-requests-fast) |
 | Times are an hour out | A time was sent with the wrong offset, or shown in UTC | See [Dates and times](#dates-and-times) |
-| `FORBIDDEN` when registering a journey | The key is planner-only | Ask for a key with a platform and channel |
+| `FORBIDDEN` when registering a journey | The key is planner-only | Ask for events to be added to your integration |
 
 ## Next steps
 

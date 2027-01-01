@@ -59,7 +59,7 @@ flowchart LR
 | Requirement | Details |
 |-------------|---------|
 | [Node.js](https://nodejs.org/) 22 or later | The desk has no dependencies, so nothing else is installed. Run `node --version` to check your version |
-| A Journey Alerts API key | A test key (`ja_test_…`) or a production key (`ja_live_…`). See [Step 1: Get access](../../guides/01-getting-access.md). An events-only key is recommended: no one is messaged |
+| A Journey Alerts API key | A test key (`ja_test_…`) or a production key (`ja_live_…`). See [Step 1: Get access](../../guides/01-getting-access.md). Its integration must include events. No one is messaged unless you choose a messaging platform |
 | A copy of this repository | Clone it as shown below, or download it as an archive |
 
 ## Install and run
@@ -114,7 +114,7 @@ The API key determines which environment the desk uses. No other setting is need
 | Searching, registering, reading status, stopping notifications and removing journeys | Available | Available |
 | Live events | None. Journeys registered in the test environment are not monitored ([Environments](../../guides/01-getting-access.md#environments)). Play a recording to see events | Delivered as they are produced |
 | Label on a sold ticket | **Registered** | **Watching** |
-| Who is contacted | No one | No one, with an events-only key. With a key for a messaging platform, the person whose address you enter is messaged. See [Using a messaging platform](#using-a-messaging-platform) |
+| Who is contacted | No one | No one, on the events-only platform, `crm`, which the desk uses unless you choose another. On a messaging platform, the person whose address you enter is messaged. See [Using a messaging platform](#using-a-messaging-platform) |
 
 > [!IMPORTANT]
 > A journey registered in production is a real registration. Remove each ticket you no longer need with the bin, which calls `deleteJourney`. Stopping the desk does not remove its journeys.
@@ -155,19 +155,19 @@ All settings are in `.env`. Only `API_KEY` is required.
 |---------|---------|-------------|
 | `API_KEY` | None | Your API key. Its prefix, `ja_test_` or `ja_live_`, selects the environment |
 | `REGION` | `gb` | The region's code |
-| `PLATFORM`, `CHANNEL_ID` | Selected automatically | The platform and channel pair to register journeys on. When they are not set, the desk uses the key's events-only pair (`crm`) if it has one, and otherwise the key's only pair. Set them when the key has several pairs. The pairs a key has are shown in the **Check the key** entry of the API log |
+| `PLATFORM`, `CHANNEL_ID` | Selected automatically | The platform and channel pair to register journeys on. When they are not set, the desk uses the events-only pair, `crm`, which every key that registers journeys has. Set them to register on a messaging platform instead. The pairs a key has are shown in the **Check the key** entry of the API log |
 | `MODES` | All kinds of transport | Kinds of transport to restrict the desk to, separated by commas |
 | `PORT` | `8787` | The port the desk listens on |
 | `TIMEZONE` | Reported by the journey planner | The region's time zone, for example `Europe/Paris` |
 
 ## Using a messaging platform
 
-When your key registers journeys on a messaging platform, such as `whatsapp`, the **Passenger** box is relabelled **Send messages to**. The value you enter is the `userChannelId`: the person's address on that platform, for example a mobile number with its country code.
+To use a messaging platform that your integration has, such as `whatsapp`, set `PLATFORM` and `CHANNEL_ID` to it. The **Passenger** box is relabelled **Send messages to**. The value you enter is the `userChannelId`: the person's address on that platform, for example a mobile number with its country code.
 
 > [!WARNING]
 > In production, the person whose address you enter is messaged about the journey. Enter your own address. The desk displays a warning in red while it is in this state.
 
-With an events-only key, the box takes a name, and the desk derives an identifier from it, for example `cust-alex-morgan`. No one is contacted. See [Events and messages](../../guides/02-key-concepts.md#events-and-messages).
+On the events-only platform, the box takes a name, and the desk derives an identifier from it, for example `cust-alex-morgan`. No one is contacted. See [Events and messages](../../guides/02-key-concepts.md#events-and-messages).
 
 ## The API log
 
@@ -219,7 +219,7 @@ Receiving events uses no units. When the budget is exhausted, the desk says so, 
 - **Your API key stays on the desk's server.** The server reads it from `.env`, sends it only to Journey Alerts, and never sends it to the browser.
 - **The desk listens on this machine only** (`127.0.0.1`). It answers only its own page, and refuses requests from pages on other sites.
 - **Do not expose the desk on a network.** It has no sign-in: anyone who can reach it can register journeys with your key. It is a demonstration for one developer, not a service to host.
-- **Use an events-only key or a test key** unless you intend to message someone.
+- **Use the events-only platform, `crm`, or a test key** unless you intend to message someone.
 
 ## Code structure
 

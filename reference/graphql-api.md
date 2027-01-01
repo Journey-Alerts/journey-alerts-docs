@@ -925,7 +925,7 @@ Registers a one-off journey for a user: Journey Alerts then monitors the journey
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `platform` | `String!` | The platform to register the journey on: `crm` for events only, or a messaging platform such as `whatsapp`. With `channelId`, it must be one of the pairs your key was given |
+| `platform` | `String!` | The platform to register the journey on: `crm` for events only, or a messaging platform such as `whatsapp`. With `channelId`, it must be one of the pairs your integration has |
 | `channelId` | `String!` | The channel on that platform |
 | `userChannelId` | `String!` | Who the journey is for. On `crm`: your own identifier for the user. On a phone-based messaging platform: the phone number in international format, digits only |
 | `journey` | [`JourneyServiceObjectInput!`](graphql-types.md#journeyserviceobjectinput) | The journey. `journey.service` must hold between 1 and 20 legs |

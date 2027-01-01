@@ -17,7 +17,13 @@ Every request to the API carries an API key. This page explains how to request a
 
 ## Ask for a key
 
-API keys are issued for an **integration**: one system that you connect to Journey Alerts, such as an app or a call centre. Journey Alerts sets each integration up for you.
+API keys are issued for an **integration**: one system that you connect to Journey Alerts, such as an app or a call centre. Journey Alerts sets each integration up for you, including what it is for. All of its keys can do the same.
+
+| An integration for | Its keys can | Platforms |
+|--------------------|--------------|-----------|
+| The journey planner only | Plan journeys and look up stops | None |
+| The journey planner and events | Also register journeys, and receive their events | `crm`, always. Journeys registered on it produce events, and nobody is messaged |
+| The journey planner, events and messaging | Also have Journey Alerts message your users | `crm`, and the messaging platforms you use, such as `whatsapp` |
 
 If you have a Journey Alerts login with access to API keys, you can then issue your own: sign in, open **Client API**, choose the test or the production environment, and issue a key for your integration. You can also extend, replace and revoke its keys there. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service).
 
@@ -29,8 +35,7 @@ To have an integration set up, or if you do not have a login, write to api-suppo
 | What the integration is | Its name tells your integrations apart. All of its keys see the same journeys, and the keys of your other integrations do not. See [Your journeys](02-key-concepts.md#your-journeys) |
 | A contact email address | Journey Alerts writes to it when a webhook of the integration changes. Give a shared, role-based address, not a personal one |
 | The environment you need: test, production, or both | Each environment has its own keys |
-| Whether you want Journey Alerts to message your users | Messaging is optional. If you keep your users informed yourself, from the events, ask for an events-only key. See [Events and messages](02-key-concepts.md#events-and-messages) |
-| Whether you only want to plan journeys | A planner-only key is given no platform or channel. It can use the journey planner API and look up stops, and cannot register journeys. See [Journey planner](../journey-planner/README.md) |
+| What the integration is for | One of the three in the table above. If you keep your users informed yourself, from the events, you do not need messaging. See [Events and messages](02-key-concepts.md#events-and-messages). If you only want to plan journeys, see [Journey planner](../journey-planner/README.md) |
 | If you want messaging, the messaging channels to use | Journey Alerts sends its messages on a channel that you provide. See [Platform and channel](02-key-concepts.md#platform-and-channel) |
 | The approximate number of requests a minute that you expect at your busiest | Each key has a budget of requests for each minute. Journey Alerts can raise it to fit |
 
@@ -40,7 +45,7 @@ For each environment, you receive:
 |------|---------|----------|
 | An API key | Begins `ja_test_` (test) or `ja_live_` (production) | The `Authorization` header of every request |
 | Your client id | `1234` | Information only. `apiClient` returns it |
-| One or more platform and channel pairs, except with a planner-only key | `crm` and a channel id for an events-only key. `whatsapp` and a channel id for messaging | The `platform` and `channelId` arguments when you register a journey. A key can register journeys only on the pairs it has been given |
+| One or more platform and channel pairs, unless the integration is for the journey planner only | `crm` and a channel id, for events only. `whatsapp` and a channel id, for messaging | The `platform` and `channelId` arguments when you register a journey. A key can register journeys only on the pairs that its integration has |
 
 Journey Alerts shows you the key once, and cannot recover it. If you lose it, replace it under **Client API**, or ask for a new one.
 
@@ -117,7 +122,7 @@ The response for an events-only key:
 }
 ```
 
-The response for a key that was given a messaging channel differs only in `channels`, which names that platform. For WhatsApp:
+For an integration that also has a messaging channel, `channels` lists that as well. With WhatsApp:
 
 ```json
 {
@@ -126,6 +131,10 @@ The response for a key that was given a messaging channel differs only in `chann
       "keyId": "AbCdEfGhIjKl",
       "clientId": "1234",
       "channels": [
+        {
+          "platform": "crm",
+          "channelId": "YOUR_CHANNEL_ID"
+        },
         {
           "platform": "whatsapp",
           "channelId": "YOUR_CHANNEL_ID"
@@ -137,7 +146,9 @@ The response for a key that was given a messaging channel differs only in `chann
 }
 ```
 
-A key can hold more than one pair. In that case, `channels` lists each of them. For a planner-only key, `channels` is an empty list.
+When the integration has more than one pair, `channels` lists each of them, in no particular order. **Choose the pair by its `platform`**: `crm` for events only, or a messaging platform for a user who is to be messaged. For a planner-only key, `channels` is an empty list.
+
+If Journey Alerts changes what your integration can do, the change reaches all of its keys within five minutes. You do not need new ones.
 
 | Field | Meaning |
 |-------|---------|
