@@ -40,7 +40,7 @@ You can start with planning only and register journeys later, with the same resp
 
 | Page | What it covers |
 |------|----------------|
-| [Find stops](find-stops.md) | Searching by name, stops near a place, stations with several platforms, converting station codes, and listing operators |
+| [Find stops](find-stops.md) | Searching by name, stops near a place, stations with several platforms, converting station codes, the weather at a stop, and listing operators |
 | [Plan journeys](plan-journeys.md) | Planning by departure or arrival time, earlier and later journeys, kinds of transport, operators, changes, places on the way, and door-to-door journeys |
 | [Read departures](departures.md) | The next departures from a stop, with platforms and expected times, arrivals, and the stops a service calls at |
 | [Get live information](live-information.md) | Delays, cancellations, platforms and reasons, for a planned journey or a whole service |

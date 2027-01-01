@@ -1,6 +1,6 @@
 # Find stops
 
-This page shows how to find the id of a stop, which most planner requests need. You can search by name, look for stops near a place, or convert the station codes your system already holds.
+This page shows how to find the id of a stop, which most planner requests need. You can search by name, look for stops near a place, or convert the station codes your system already holds. It also shows how to get the weather at a stop.
 
 **On this page**
 
@@ -10,6 +10,7 @@ This page shows how to find the id of a stop, which most planner requests need. 
 - [Find stops near a place](#find-stops-near-a-place)
 - [Use a station with several platforms](#use-a-station-with-several-platforms)
 - [Convert codes you already hold](#convert-codes-you-already-hold)
+- [Get the weather at a stop](#get-the-weather-at-a-stop)
 - [List the operators](#list-the-operators)
 - [Troubleshooting](#troubleshooting)
 - [Next steps](#next-steps)
@@ -188,6 +189,97 @@ query ($input: LocationInput!) {
 
 `codeOnly` is the string `"true"`, in quotes. Codes that are not found are left out of the response. See [`locations`](../reference/graphql-api.md#locations), and [Stop code types](../reference/graphql-types.md#stop-code-types) for the kinds of code.
 
+## Get the weather at a stop
+
+The `locations` query also returns the weather at a stop: an observation, or a forecast for a time that you give. Like [converting codes](#convert-codes-you-already-hold), it is on the **GraphQL API**, not the journey planner. Give the stop ids from a plan with the code type `GTFS`, and give the time as `at`, in the `weather` field.
+
+One `locations` gives the weather at one time. This request holds two, each under a name of its own: one for the stop where a journey starts, at the time it departs, and one for the stop where it ends, at the time it arrives. The journey is the 09:06 from Coventry, which arrives at Birmingham New Street at 09:27. The request was recorded in the test environment on 1 January 2027.
+
+```graphql
+query ($from: LocationInput!, $to: LocationInput!, $departure: String, $arrival: String) {
+  from: locations(input: $from) {
+    gtfsId
+    name
+    weather(at: $departure) {
+      weather_type { id main description icon }
+      main { temp }
+    }
+  }
+  to: locations(input: $to) {
+    gtfsId
+    name
+    weather(at: $arrival) {
+      weather_type { id main description icon }
+      main { temp }
+    }
+  }
+}
+```
+
+```json
+{
+  "from": { "codes": ["rail:COVNTRY"], "codeType": "GTFS", "codeOnly": "true", "region": "GB" },
+  "to": { "codes": ["rail:BHAMNWS"], "codeType": "GTFS", "codeOnly": "true", "region": "GB" },
+  "departure": "2027-01-02T09:06:00+00:00",
+  "arrival": "2027-01-02T09:27:00+00:00"
+}
+```
+
+```json
+{
+  "data": {
+    "from": [
+      {
+        "gtfsId": "rail:COVNTRY",
+        "name": "Coventry",
+        "weather": {
+          "weather_type": [
+            {
+              "id": 500,
+              "main": "Rain",
+              "description": "light rain",
+              "icon": "10d"
+            }
+          ],
+          "main": {
+            "temp": 6.36
+          }
+        }
+      }
+    ],
+    "to": [
+      {
+        "gtfsId": "rail:BHAMNWS",
+        "name": "Birmingham New Street",
+        "weather": {
+          "weather_type": [
+            {
+              "id": 500,
+              "main": "Rain",
+              "description": "light rain",
+              "icon": "10d"
+            }
+          ],
+          "main": {
+            "temp": 5.95
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+| To show | Read |
+|---------|------|
+| The conditions in words | `weather_type[0].description` |
+| A picture of the conditions | `weather_type[0].icon`, which names a picture. Choose one of your own for each name. See [`WeatherCondition`](../reference/graphql-types.md#weathercondition) |
+| The temperature, in degrees Celsius | `main.temp` |
+
+`weather` is `null` when no weather is held for the stop, or for the time. The stop is still returned, so allow for a `null`. [Weather](../reference/graphql-api.md#weather) in the reference says when that happens, what a request may ask for, and how the test environment differs. [`Weather`](../reference/graphql-types.md#weather) describes every field.
+
+Each `locations` in a request uses 1 of your key's budget, so this request uses 2.
+
 ## List the operators
 
 An operator's id is needed to [include or exclude operators](plan-journeys.md#include-or-exclude-operators) in a plan. To list every operator in a region:
@@ -210,6 +302,7 @@ An operator's id has the same form as a stop's, for example `rail:VT` for Avanti
 | A search returns too many stops | The text is in the names of many bus stops | Filter by `vehicleMode` |
 | `stop` returns `null` | The id is wrong, is of a station with several platforms, or belongs to another region | Search by name again, or use `station` |
 | A converted code is missing from the response | The code is not known, or `codeType` is not its type | Check the type against [Stop code types](../reference/graphql-types.md#stop-code-types) |
+| A stop's `weather` is `null` | No weather is held for the stop, or for the time | See [Weather](../reference/graphql-api.md#weather) for the cases. In the test environment it can be `null` for every stop |
 
 ## Next steps
 

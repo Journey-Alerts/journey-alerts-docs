@@ -51,7 +51,7 @@ The GraphQL API has the following queries and mutations.
 | [`journey`](#journey) | One leg of a journey, by its leg id |
 | [`userJourneys`](#userjourneys) | The legs of a user's active journeys, or of one of them |
 | [`journeyStatus`](#journeystatus) | The live status of one leg, or of every leg of a journey |
-| [`locations`](#locations) | Stops, looked up by code |
+| [`locations`](#locations) | Stops, looked up by code, and the weather at each |
 | [`webhooks`](#webhooks) | Your webhooks |
 | [`undeliveredEvents`](#undeliveredevents) | The events that a webhook did not take |
 
@@ -382,7 +382,7 @@ The `journeyId` of each of those statuses has four parts joined by `\|`: `jhc-` 
 - The statuses are returned as one list, not grouped. To group them into ways of making the journey, use the third part of each `journeyId`. Within a group, `trigger.legIndex` gives the order of the legs. The list is in no particular order otherwise.
 - The statuses are kept for about a day after the services are chosen, so a journey made every day can have the statuses of the day before as well as today's. The second part of each `journeyId` is the date: ask for one date to receive only that day's.
 - The answer is an empty list until the services for the day have been chosen, which happens when `journeyhealthcheck` is produced, and when no service was found. It is always an empty list in the test environment, where journeys are not monitored.
-- In these statuses, `trigger.customData` holds the journey planner's details of the service. It is a string containing JSON, as everywhere in the GraphQL API, but not every value in it is a string.
+- In these statuses, `trigger.customData` holds the journey planner's details of the service. It is a string containing JSON, as everywhere in the GraphQL API, but not every value in it is a string. It does not hold the values that you registered with the regular journey: read those with [`journey`](#journey).
 - These identifiers are accepted by `journeyStatus` only. To read or manage the regular journey, use its leg id.
 
 **Errors**
@@ -685,7 +685,7 @@ To read one of them again later, give its `journeyId` and the user:
 locations(input: LocationInput!): [TransportNode]
 ```
 
-Looks up stops by code, to convert codes you already hold into the stop ids that the journey planner uses, or to get a stop's name and position.
+Looks up stops by code, to convert codes you already hold into the stop ids that the journey planner uses, or to get a stop's name, its position and the weather there.
 
 **Arguments**
 
@@ -695,13 +695,13 @@ Looks up stops by code, to convert codes you already hold into the stop ids that
 
 **Returns**: [`[TransportNode]`](graphql-types.md#transportnode), one for each code that was found. Codes that are not found are left out.
 
-`input.codes` must hold between 1 and 50 codes.
+`input.codes` must hold between 1 and 50 codes. The response can hold more locations than codes, because a code can belong to more than one stop.
 
 **Errors**
 
 | `errorType` | When |
 |-------------|------|
-| `BAD_REQUEST` | `codes` is empty, holds more than 50 codes, or holds an empty string; or `codeType` is missing or empty; or `codeType`, `codeOnly`, `language` or `region` is empty or longer than 200 characters |
+| `BAD_REQUEST` | `codes` is empty, holds more than 50 codes, or holds an empty string; or `codeType` is missing or empty; or `codeType`, `codeOnly`, `language` or `region` is empty or longer than 200 characters; or `weather` is asked for in a way that is not accepted, as described in [Weather](#weather) |
 
 **Example**: look up two stops by their stop ids (`gtfsId`).
 
@@ -769,6 +769,196 @@ Response:
             "code": "9100BHAMNWS"
           }
         ]
+      }
+    ]
+  }
+}
+```
+
+#### Weather
+
+Each location has a `weather` field, which returns the weather at the stop as a [`Weather`](graphql-types.md#weather): an observation, or a forecast. It is looked up only when you ask for it, and asking for it does not change the cost of the lookup ([Rate limits](errors-and-limits.md#rate-limits)). The field takes one argument:
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `at` | `String` | The time to give the weather for, in ISO 8601 form with an offset, for example `2027-01-02T09:06:00+00:00`. A time without an offset is read as UTC. When `at` is left out or is `null`, the weather now |
+
+The weather is that of the place nearest to the stop for which weather is held, named in `city`. Which kind of figure is returned depends on how far the time is from now: see [`WeatherResolution`](graphql-types.md#weatherresolution).
+
+`weather` is `null`, without an error, in each of these cases:
+
+| Case | Detail |
+|------|--------|
+| No weather is held near the stop | On 1 January 2027, weather was held for stops throughout Great Britain, in and around Paris, and in Berlin |
+| No forecast reaches the time | More than about 15 days ahead |
+| The time is too far in the past | Earlier than the current day |
+| `at` cannot be read as a time | For example `tomorrow` |
+
+One lookup gives the weather at one time:
+
+- To ask for the weather at two times, send two `locations` in one request, each under a name of its own. Each is charged as a lookup. [Get the weather at a stop](../journey-planner/find-stops.md#get-the-weather-at-a-stop) shows a request of this kind.
+- A `locations` that asks for `weather` twice, with two different times, is refused with `BAD_REQUEST`.
+- Write `weather` among the location's fields in the query itself. A `locations` that asks for `weather` and also uses a named fragment among the location's fields is refused with `BAD_REQUEST`. An inline fragment is accepted, and so is a named fragment inside `weather`.
+- An `at` that is empty or longer than 200 characters is refused with `BAD_REQUEST`.
+
+> [!NOTE]
+> In the test environment the weather is not kept up to date. It can be some days old, it can be a forecast for a day (`daily`) whatever the time, and it can be `null` for every stop. Use the production environment to see current weather.
+
+**Example**: the weather at two stops at 09:06 on 2 January 2027, recorded in the test environment on 1 January 2027.
+
+Request:
+
+```graphql
+query ($input: LocationInput!, $at: String) {
+  locations(input: $input) {
+    code
+    name
+    gtfsId
+    weather(at: $at) {
+      resolution
+      time
+      visibility
+      city { id name country coord { lat lon } }
+      weather_type { id main description icon }
+      main { temp feels_like temp_min temp_max pressure humidity }
+      wind { speed deg }
+      clouds { all }
+    }
+  }
+}
+```
+
+Variables:
+
+```json
+{ "input": { "codes": ["rail:COVNTRY", "rail:BHAMNWS"], "codeType": "GTFS", "codeOnly": "true", "region": "GB" }, "at": "2027-01-02T09:06:00+00:00" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "locations": [
+      {
+        "code": "COV",
+        "name": "Coventry",
+        "gtfsId": "rail:COVNTRY",
+        "weather": {
+          "resolution": "daily",
+          "time": 1798891200,
+          "visibility": null,
+          "city": {
+            "id": 2652221,
+            "name": "Coventry",
+            "country": "GB",
+            "coord": {
+              "lat": 52.406559,
+              "lon": -1.51217
+            }
+          },
+          "weather_type": [
+            {
+              "id": 500,
+              "main": "Rain",
+              "description": "light rain",
+              "icon": "10d"
+            }
+          ],
+          "main": {
+            "temp": 6.36,
+            "feels_like": 2.98,
+            "temp_min": 2.79,
+            "temp_max": 10.71,
+            "pressure": 1015,
+            "humidity": 80
+          },
+          "wind": {
+            "speed": 9.97,
+            "deg": 210
+          },
+          "clouds": {
+            "all": 98
+          }
+        }
+      },
+      {
+        "code": "BHM",
+        "name": "Birmingham New Street",
+        "gtfsId": "rail:BHAMNWS",
+        "weather": {
+          "resolution": "daily",
+          "time": 1798891200,
+          "visibility": null,
+          "city": {
+            "id": 3333125,
+            "name": "City and Borough of Birmingham",
+            "country": "GB",
+            "coord": {
+              "lat": 52.48048,
+              "lon": -1.89823
+            }
+          },
+          "weather_type": [
+            {
+              "id": 500,
+              "main": "Rain",
+              "description": "light rain",
+              "icon": "10d"
+            }
+          ],
+          "main": {
+            "temp": 5.95,
+            "feels_like": 2.71,
+            "temp_min": 3.1,
+            "temp_max": 10.42,
+            "pressure": 1015,
+            "humidity": 81
+          },
+          "wind": {
+            "speed": 8.37,
+            "deg": 208
+          },
+          "clouds": {
+            "all": 100
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+**Example**: a stop for which no weather is held.
+
+Request:
+
+```graphql
+query ($input: LocationInput!, $at: String) {
+  locations(input: $input) {
+    code
+    name
+    weather(at: $at) { resolution time main { temp } }
+  }
+}
+```
+
+Variables:
+
+```json
+{ "input": { "codes": ["idfm:IDFM:monomodalStopPlace:411482"], "codeType": "GTFS", "codeOnly": "true", "region": "FR" }, "at": "2027-01-02T09:06:00+00:00" }
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "locations": [
+      {
+        "code": "idfm:IDFM:monomodalStopPlace:411482",
+        "name": "Montargis",
+        "weather": null
       }
     ]
   }
@@ -1029,6 +1219,8 @@ Registers a regular journey: a journey that the user makes at the same time on c
 
 **Returns**: `[ID]!`. One leg id for each leg registered. Each is the journey id, a `|`, and the leg's own part, so the leg ids of one journey all begin the same way. They are not necessarily in travelling order: a leg's position is its `legIndex`. An empty list means that nothing was registered, because no user could be found or created for `userChannelId`.
 
+`journey.customData` carries your own values for the journey, under the rules that apply to [`createJourney`](#createjourney): it is a JSON object whose values are all strings, and a value sent under either of the reserved names, `apiKeyId` and `apiOwnerId`, is replaced. [`customData`](graphql-types.md#customdata) says where the values are returned.
+
 On each of the chosen days, ahead of the journey's time, Journey Alerts chooses the services the user could take and produces an event that lists them with their live status. If one of those services is then cancelled or delayed, it produces further events that carry the live status of all of them and say what changed. See [Events for regular journeys](events-api.md#events-for-regular-journeys). If the journey is on a messaging platform, Journey Alerts also messages the user.
 
 **Errors**
@@ -1036,7 +1228,7 @@ On each of the chosen days, ahead of the journey's time, Journey Alerts chooses 
 | `errorType` | When |
 |-------------|------|
 | `FORBIDDEN` | Your key has not been given that `platform` and `channelId` |
-| `BAD_REQUEST` | An argument is empty or longer than 200 characters |
+| `BAD_REQUEST` | An argument is empty or longer than 200 characters; or `journey.customData` is not a JSON object whose values are all strings |
 
 Regular journeys are available in both environments.
 
@@ -1098,7 +1290,8 @@ Variables:
       "departAtTime": true,
       "time": "08:05",
       "date": 1796630700
-    }
+    },
+    "customData": "{\"bookingRef\":\"ABC123\"}"
   }
 }
 ```
@@ -1125,7 +1318,7 @@ updateRegularJourney(
 ): ID
 ```
 
-Changes the days of the week and the time of day of one leg of a regular journey.
+Changes the days of the week and the time of day of one leg of a regular journey. Nothing else about the journey changes: its [`customData`](graphql-types.md#customdata) is kept as it was registered.
 
 **Arguments**
 

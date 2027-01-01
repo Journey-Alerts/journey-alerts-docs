@@ -19,7 +19,7 @@ The public documentation of the Journey Alerts Client API, and runnable examples
 
 | Endpoint | Protocol | Use |
 |----------|----------|-----|
-| GraphQL API | GraphQL over HTTPS `POST` | Register, read and manage journeys; look up stops by code |
+| GraphQL API | GraphQL over HTTPS `POST` | Register, read and manage journeys; look up stops by code, with the weather at each |
 | Journey planner API | GraphQL over HTTPS `POST`, one endpoint for each region | Find stops, plan journeys, read departure boards, with live information |
 | Events API | WebSocket, using the AWS AppSync Events protocol | Receive the events of your journeys as they happen |
 
@@ -61,6 +61,8 @@ Every page starts with a summary and an **On this page** list of its sections, s
 | Rate limits and the cost of each request | [Rate limits](reference/errors-and-limits.md#rate-limits) |
 | How to filter, page and shape a journey plan | [Plan journeys](journey-planner/plan-journeys.md) |
 | How to build a departure board | [Read departures](journey-planner/departures.md) |
+| The weather at a stop, now or at a time | [Get the weather at a stop](journey-planner/find-stops.md#get-the-weather-at-a-stop), and [Weather](reference/graphql-api.md#weather) for when it is `null` and what a request may ask for |
+| Where your own `customData` is returned, for a one-off and for a regular journey | [`customData`](reference/graphql-types.md#customdata) |
 | Whether a planned service is late or cancelled | [Get live information](journey-planner/live-information.md) |
 | The arguments and fields of a planner query | [Planner reference](journey-planner/reference.md) |
 | Planner queries beyond those documented here | [Use OpenTripPlanner's documentation](journey-planner/README.md#use-opentripplanners-documentation), which links to the documentation of the version in use |

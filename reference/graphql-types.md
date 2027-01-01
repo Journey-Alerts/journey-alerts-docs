@@ -17,6 +17,13 @@ This page describes every object, input object, enumeration and scalar that the 
   - [LiveLegAdditionalData](#livelegadditionaldata)
   - [TransportNode](#transportnode)
   - [AdditionalCode](#additionalcode)
+  - [Weather](#weather)
+  - [WeatherCity](#weathercity)
+  - [WeatherCoord](#weathercoord)
+  - [WeatherCondition](#weathercondition)
+  - [WeatherMain](#weathermain)
+  - [WeatherWind](#weatherwind)
+  - [WeatherClouds](#weatherclouds)
   - [Webhook](#webhook)
   - [WebhookSecret](#webhooksecret)
   - [WebhookCheck](#webhookcheck)
@@ -36,6 +43,7 @@ This page describes every object, input object, enumeration and scalar that the 
   - [WebhookStatus](#webhookstatus)
   - [WebhookPausedReason](#webhookpausedreason)
   - [WebhookProblem](#webhookproblem)
+  - [WeatherResolution](#weatherresolution)
 - [Scalars](#scalars)
 - [Free-form fields](#free-form-fields)
 - [`customData`](#customdata)
@@ -72,6 +80,13 @@ flowchart LR
     Journey -- "origin, destination" --> Stop
     Journey -- schedule --> JourneySchedule
     TransportNode -- additionalCodes --> AdditionalCode
+    TransportNode -- weather --> Weather
+    Weather -- city --> WeatherCity
+    WeatherCity -- coord --> WeatherCoord
+    Weather -- weather_type --> WeatherCondition
+    Weather -- main --> WeatherMain
+    Weather -- wind --> WeatherWind
+    Weather -- clouds --> WeatherClouds
     WebhookSecret -- webhook --> Webhook
     WebhookCheck -- webhook --> Webhook
     UndeliveredEvents -- events --> UndeliveredEvent
@@ -291,6 +306,7 @@ A stop or station. Returned by [`locations`](graphql-api.md#locations).
 | `locality` | `String` | The place the stop is in, when known. |
 | `additionalCodes` | [`[AdditionalCode]`](#additionalcode) | Other codes held for the stop. |
 | `data` | `AWSJSON` | The full record held for the stop, as a JSON object. It can be large: ask for it only when you need it. |
+| `weather` | [`Weather`](#weather) | The weather at the stop, or `null` when none is held for the stop or for the time. It takes one argument, `at`: the time to give the weather for. See [Weather](graphql-api.md#weather) under `locations`. |
 
 ### AdditionalCode
 
@@ -300,6 +316,92 @@ Another code held for a stop.
 |-------|------|-------------|
 | `codeType` | `String` | The kind of code. |
 | `code` | `String` | The code. |
+
+### Weather
+
+The weather at a stop at one time: an observation, or a forecast. Returned by the `weather` field of [`TransportNode`](#transportnode).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `resolution` | [`WeatherResolution!`](#weatherresolution) | What the figures are: an observation, or a forecast for an hour, for three hours or for a day. |
+| `time` | `Float` | The time of the observation, or the time that the forecast is for, in seconds since 1 January 1970 UTC. For a forecast for a day, it is about midday on that day. |
+| `visibility` | `Float` | How far it is possible to see, in metres, up to `10000`. `null` in a forecast for a day. |
+| `city` | [`WeatherCity`](#weathercity) | The place that the weather is for: the nearest to the stop for which weather is held. |
+| `weather_type` | [`[WeatherCondition]`](#weathercondition) | The conditions, such as rain. Usually one. |
+| `main` | [`WeatherMain`](#weathermain) | The temperature, the pressure and the humidity. |
+| `wind` | [`WeatherWind`](#weatherwind) | The wind. |
+| `clouds` | [`WeatherClouds`](#weatherclouds) | The cloud cover. |
+
+### WeatherCity
+
+The place that a [`Weather`](#weather) is for.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `Int` | A number that identifies the place. |
+| `name` | `String` | The name of the place, for example `Coventry`. |
+| `country` | `String` | The two-letter code of its country, for example `GB`. |
+| `coord` | [`WeatherCoord`](#weathercoord) | Where the place is. |
+
+### WeatherCoord
+
+The position of a [`WeatherCity`](#weathercity).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `lat` | `Float` | The latitude. |
+| `lon` | `Float` | The longitude. |
+
+### WeatherCondition
+
+One condition of a [`Weather`](#weather), such as rain.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `Int` | A number for the condition. Its first digit is the kind of condition, as in the table below. |
+| `main` | `String` | The kind of condition in one word, for example `Rain`. |
+| `description` | `String` | The condition in words, in English, for example `light rain`. |
+| `icon` | `String` | The name of an icon for the condition: two digits for the picture, then `d` for day or `n` for night, for example `10d`. Journey Alerts does not supply the pictures: choose one of your own for each name. |
+
+| `id` | `main` | `icon`, before the `d` or `n` | Condition |
+|------|--------|-------------------------------|-----------|
+| `200` to `299` | `Thunderstorm` | `11` | A thunderstorm |
+| `300` to `399` | `Drizzle` | `09` | Drizzle |
+| `500` to `599` | `Rain` | `10`, or `09` for showers and `13` for freezing rain | Rain |
+| `600` to `699` | `Snow` | `13` | Snow or sleet |
+| `700` to `799` | For example `Mist`, `Fog` or `Haze` | `50` | Mist, fog, haze and other conditions that reduce visibility |
+| `800` | `Clear` | `01` | A clear sky |
+| `801` to `804` | `Clouds` | `02`, `03` or `04` | Cloud, from a little (`801`) to overcast (`804`) |
+
+### WeatherMain
+
+The temperature, pressure and humidity of a [`Weather`](#weather). Temperatures are in degrees Celsius.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `temp` | `Float` | The temperature. In a forecast for a day, the temperature in the daytime. |
+| `feels_like` | `Float` | The temperature as it feels, allowing for wind and humidity. |
+| `temp_min` | `Float` | The lowest temperature. In a forecast for a day, the lowest of that day. |
+| `temp_max` | `Float` | The highest temperature. In a forecast for a day, the highest of that day. |
+| `pressure` | `Float` | The air pressure, in hectopascals. |
+| `humidity` | `Float` | The humidity, as a percentage. |
+
+### WeatherWind
+
+The wind of a [`Weather`](#weather).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `speed` | `Float` | The wind's speed, in metres a second. |
+| `deg` | `Float` | The direction that the wind blows from, in degrees clockwise from north. |
+
+### WeatherClouds
+
+The cloud cover of a [`Weather`](#weather).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `all` | `Float` | How much of the sky is covered by cloud, as a percentage. |
 
 ### Webhook
 
@@ -452,6 +554,7 @@ A regular journey to register with [`createRegularJourney`](graphql-api.md#creat
 | `isReturn` | `Boolean!` | Yes | A fixed value: always `false`. Register a return journey as a regular journey of its own. |
 | `legs` | [`[RegularJourneyLegInput!]!`](#regularjourneyleginput) | Yes | The journey's legs, in travelling order. |
 | `outboundJourney` | [`RegularJourneyOutboundInput!`](#regularjourneyoutboundinput) | Yes | The journey's time of day. |
+| `customData` | `AWSJSON` | No | Your own values to keep with the journey, as a JSON object whose values are all strings. Copied to every leg. See [`customData`](#customdata). |
 
 ### RegularJourneyLegInput
 
@@ -541,6 +644,17 @@ Why a request to a webhook did not succeed.
 | `ANSWERED_WITH_ERROR` | The status was not `2xx`. A redirect is reported in this way |
 | `WRONG_CHALLENGE` | The response to a verification did not give the challenge back |
 
+### WeatherResolution
+
+What the figures of a [`Weather`](#weather) are. The values are in lower case. Of the figures held for the time that was asked for, the first in this table is returned.
+
+| Value | Meaning |
+|-------|---------|
+| `current` | An observation. Returned for a time within 45 minutes of the latest observation |
+| `hourly1h` | A forecast for one hour: the hour nearest to the time. Forecasts of this kind reach about four days ahead |
+| `hourly3h` | A forecast for three hours. Forecasts of this kind reach about five days ahead |
+| `daily` | A forecast for one day. Forecasts of this kind reach about 15 days ahead |
+
 ## Scalars
 
 The fields and arguments of the GraphQL API use the following scalars.
@@ -571,12 +685,13 @@ In events from the [Events API](events-api.md) the same data is given as JSON ob
 
 ## `customData`
 
-`customData` holds named string values that are kept with a journey. It appears in three places.
+`customData` holds named string values that are kept with a journey. It appears in four places.
 
 | Where | Type | Holds |
 |-------|------|-------|
-| [`JourneyServiceObjectInput.customData`](#journeyserviceobjectinput) | `AWSJSON` | Your own values for the whole journey. Copied to every leg |
-| [`JourneyServiceScheduleInput.customData`](#journeyservicescheduleinput) | `AWSJSON` | The ids that tie a leg to its service, and your own values for that leg |
+| [`JourneyServiceObjectInput.customData`](#journeyserviceobjectinput) | `AWSJSON` | Your own values for a whole one-off journey. Copied to every leg |
+| [`JourneyServiceScheduleInput.customData`](#journeyservicescheduleinput) | `AWSJSON` | The ids that tie a leg of a one-off journey to its service, and your own values for that leg |
+| [`RegularJourneyRequestInput.customData`](#regularjourneyrequestinput) | `AWSJSON` | Your own values for a whole regular journey. Copied to every leg |
 | [`Journey.customData`](#journey) | `AWSJSON` | Everything that was recorded for the leg |
 
 It must be a JSON object, and every value in it must be a string.
@@ -592,7 +707,16 @@ The following six names have a defined meaning.
 | `apiKeyId` | The API | The id of the key that registered the journey. Reserved: a value you send under this name is replaced |
 | `apiOwnerId` | The API | Identifies the holder of that key. Reserved: a value you send under this name is replaced |
 
-Any other name is yours to use. A regular journey does not carry values of your own: its `customData` holds only `apiKeyId` and `apiOwnerId`.
+Any other name is yours to use. Keep your values short: they are stored with every leg and carried in every event of the journey, and an event that is too large cannot be delivered ([Size limits](errors-and-limits.md#size-limits)).
+
+Your own values are returned in the following places.
+
+| Kind of journey | `journey` and `userJourneys` | `journeyStatus` | Events |
+|-----------------|------------------------------|-----------------|--------|
+| One-off | In `customData` | In `trigger.customData` of each leg's status | In `trigger.customData` of each leg's status: in `detail` for an event about one leg, and in each entry of `detail.journeyLegs` for an event about a whole journey |
+| Regular | In `customData` | Not returned. The statuses are those of the services monitored for the journey, and their `trigger.customData` describes the service. See [Status of a regular journey](graphql-api.md#status-of-a-regular-journey) | In `detail.trigger.customData` of `journeyhealthcheck` and `journeyhealthcheck_update`. Not in the statuses in `monitoredJourneys` |
+
+The values of a regular journey cannot be changed after it is registered. [`updateRegularJourney`](graphql-api.md#updateregularjourney) keeps them as they are.
 
 ## Stop code types
 

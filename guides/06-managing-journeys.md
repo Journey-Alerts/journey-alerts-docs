@@ -249,6 +249,8 @@ To change the journey to Saturdays and Sundays at 10:15, starting on Saturday 12
 
 `regularity` is seven values, Monday first. `startTime` is the next time the leg departs, in seconds since 1 January 1970 UTC.
 
+Nothing else about the journey changes. Your own values in its `customData` are kept as they were registered.
+
 ## Change a one-off journey
 
 A registered one-off journey cannot be moved to a different service, a different time or different stops. To change it, remove it and register the new journey:
