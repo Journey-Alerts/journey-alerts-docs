@@ -42,10 +42,7 @@ For each environment, you receive:
 | Your client id | `1234` | Information only. `apiClient` returns it |
 | One or more platform and channel pairs, except with a planner-only key | `crm` and a channel id for an events-only key. `whatsapp` and a channel id for messaging | The `platform` and `channelId` arguments when you register a journey. A key can register journeys only on the pairs it has been given |
 
-Journey Alerts shows you the key once, and cannot recover it. If you lose it, ask for a new one.
-
-> [!NOTE]
-> Self-service keys are planned: you will be able to create and revoke your own keys by signing in to Journey Alerts. Until then, Journey Alerts issues keys manually, as described in this section.
+Journey Alerts shows you the key once, and cannot recover it. If you lose it, replace it under **Client API**, or ask for a new one.
 
 ## Environments
 
