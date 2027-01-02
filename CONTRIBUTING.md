@@ -16,6 +16,7 @@ This page sets out how the Journey Alerts Client API documentation is structured
 - [Code and examples](#code-and-examples)
   - [Worked examples](#worked-examples)
   - [The journey planner section](#the-journey-planner-section)
+  - [The Client Tools section](#the-client-tools-section)
 - [Language](#language)
 - [Terminology](#terminology)
 - [Links](#links)
@@ -34,8 +35,8 @@ This page sets out how the Journey Alerts Client API documentation is structured
 
 | Page type | Purpose | Location |
 |-----------|---------|----------|
-| Overview | Introduces a part of the documentation and lists its pages | `README.md`, `guides/README.md`, `journey-planner/README.md`, `reference/README.md`, `examples/README.md` |
-| Guide | Explains how to complete one stage of an integration, or one planning task, step by step | `guides/`, `journey-planner/` |
+| Overview | Introduces a part of the documentation and lists its pages | `README.md`, `guides/README.md`, `journey-planner/README.md`, `client-tools/README.md`, `reference/README.md`, `examples/README.md` |
+| Guide | Explains how to complete one stage of an integration, one planning task, or one task in Client Tools, step by step | `guides/`, `journey-planner/`, `client-tools/` |
 | Reference | Describes every operation, type, field, event, error and limit of one API | `reference/`, `journey-planner/reference.md` |
 | Example | Explains how to run and read one example program | `examples/` |
 | Agent guide | Orients a software agent that is reading or using the repository | `AGENTS.md` |
@@ -152,6 +153,15 @@ The `journey-planner/` section must be complete on its own, for a reader who onl
 - [Step 3](guides/03-finding-a-journey.md) of the integration guide covers only what is needed to register a journey, and links to this section for the rest. The two can repeat the main requests, so change both when one changes.
 - Link to OpenTripPlanner's documentation for the version the planner runs. When that version changes, update the version and the links in [Use OpenTripPlanner's documentation](journey-planner/README.md#use-opentripplanners-documentation) and in the [planner reference](journey-planner/reference.md).
 
+### The Client Tools section
+
+The `client-tools/` section describes the website at `client-tools.journey-alerts.com`, as a client's own users see it:
+
+- Describe only what those users can do. What Journey Alerts does for them, such as setting up an integration, is something they ask for.
+- Write the name of a button, a column or a choice in bold, exactly as the page shows it.
+- Screenshots are in `client-tools/images/`. They show an invented organisation, and are taken by a program that supplies all of the data. Never add one that was taken from a real account. Give each a description of what it shows, for readers who cannot see it.
+- When the page changes, change the text and take the screenshots again in the same change.
+
 ## Language
 
 - Write in British English: *organisation*, *licence* (noun), *cancelled*, *programme* (but *computer program*).
@@ -189,7 +199,7 @@ Use these terms, and only these, for these things.
 
 - Use relative links between pages, and link to a section by its anchor.
 - Make the link text say where it goes: *see [Rate limits](reference/errors-and-limits.md#rate-limits)*, not *see [here](reference/errors-and-limits.md#rate-limits)*.
-- Link to external sites only for public standards, such as Standard Webhooks, the journey planner's own documentation, and the Journey Alerts website, `www.journey-alerts.com`, where a page introduces the product.
+- Link to external sites only for public standards, such as Standard Webhooks, the journey planner's own documentation, the Journey Alerts website, `www.journey-alerts.com`, where a page introduces the product, and Client Tools, `client-tools.journey-alerts.com`.
 
 ## What must never appear
 
@@ -201,9 +211,9 @@ The documentation is public. Never include:
 
 ## Customer PDF
 
-A PDF of the customer documentation is kept at [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf). It is the guides, the journey planner section, the reference, the example guides and the [changelog](CHANGELOG.md), in one file, for download and circulation. The changelog is the last part. The print HTML beside the PDF is its generated source.
+A PDF of the customer documentation is kept at [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf). It is the guides, the journey planner section, the Client Tools section, the reference, the example guides and the [changelog](CHANGELOG.md), in one file, for download and circulation. The changelog is the last part. The print HTML beside the PDF is its generated source.
 
-The markdown pages are the source. Do not edit the PDF or the print HTML directly. Whenever one of those pages, or the ticket desk screenshot, changes, the pre-commit hook rebuilds both files and adds them to the commit. `npm install` at the repository root installs the hook. To rebuild it yourself, run `npm run docs:build-pdf`.
+The markdown pages are the source. Do not edit the PDF or the print HTML directly. Whenever one of those pages, or a screenshot, changes, the pre-commit hook rebuilds both files and adds them to the commit. `npm install` at the repository root installs the hook. To rebuild it yourself, run `npm run docs:build-pdf`.
 
 ## Checking a change
 

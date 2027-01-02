@@ -33,6 +33,7 @@ Hostnames are in the [root README](README.md#endpoints). There is no SDK and no 
 | [`CHANGELOG.md`](CHANGELOG.md) | Changes to the API and to this documentation, by date. There is no version number | Seeing what changed |
 | [`guides/`](guides/README.md) | The integration guide, steps 1 to 7, and pages on notifications and production | Implementing an integration, in order |
 | [`journey-planner/`](journey-planner/README.md) | The journey planner API, complete on its own: finding stops, planning, departure boards, live information, and its reference | Building anything that plans journeys or shows departures, with or without registering them |
+| [`client-tools/`](client-tools/README.md) | The website in which a person issues and manages API keys and sees how they are used. Nothing in it can be done with the API, except managing webhooks | Telling a person how to get, replace or revoke a key |
 | [`guides/02-key-concepts.md`](guides/02-key-concepts.md) | Terms, identifiers, dates and times, and a glossary | Before writing any code |
 | [`reference/`](reference/README.md) | Every operation, argument, type, field, event, error and limit of the GraphQL API, the Events API and webhooks, and every live alert | Looking up an exact name, type or behaviour |
 | [`examples/ticket-desk/`](examples/ticket-desk/README.md) | A complete reference implementation: a local web application | Seeing the API work end to end, or copying a working pattern |
@@ -42,7 +43,7 @@ Hostnames are in the [root README](README.md#endpoints). There is no SDK and no 
 | [`examples/notifications.mjs`](examples/notifications.mjs) | Turns an event into a sentence for a passenger | Implementing notifications |
 | [`examples/events/`](examples/events) | Sample events: two one-off journeys and one day of a regular journey | Testing event handling offline |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How the documentation is structured and written | Editing this repository |
-| [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf) | The customer documentation as one PDF, with the changelog at the end. Generated from the guides, the journey planner section, the reference, the example guides and the changelog | Sharing the documentation |
+| [`pdf/journey-alerts-client-api.pdf`](pdf/journey-alerts-client-api.pdf) | The customer documentation as one PDF, with the changelog at the end. Generated from the guides, the journey planner section, the Client Tools section, the reference, the example guides and the changelog | Sharing the documentation |
 
 Every page starts with a summary and an **On this page** list of its sections, so a page can be scanned before it is read.
 

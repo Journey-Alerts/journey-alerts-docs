@@ -85,6 +85,7 @@ flowchart LR
 |---------|----------|------------|
 | Guides | Step-by-step instructions, with complete requests and responses, for each stage of an integration | [Integration guide](guides/README.md) |
 | Journey planner | A complete guide to finding stops, planning journeys, departure boards and live information, with a reference. It can be read on its own | [Journey planner](journey-planner/README.md) |
+| Client Tools | How to sign in to the Journey Alerts website for clients, issue and manage API keys, and see how your keys and webhooks are used | [Client Tools](client-tools/README.md) |
 | Reference | Every operation, argument, type, field, event, error and limit of the GraphQL API and the Events API, and every kind of live alert | [API reference](reference/README.md) |
 | Examples | Programs you can run: a browser demo of the whole API, scripts that register and follow a journey, receive events over a connection or a webhook, and turn events into notifications, and sample events | [Examples](examples/README.md) |
 | Changelog | Changes to the API and to this documentation, recorded by date. The API has no version number | [Changelog](CHANGELOG.md) |
@@ -114,7 +115,7 @@ Authorization: Bearer YOUR_API_KEY
 
 The Events API takes the same key when you connect and when you subscribe. See [Open a connection](reference/events-api.md#open-a-connection).
 
-To request a key, see [Step 1: Get access](guides/01-getting-access.md).
+To request a key, see [Step 1: Get access](guides/01-getting-access.md). To issue and manage your own, see [Client Tools](client-tools/README.md).
 
 ## For AI agents
 

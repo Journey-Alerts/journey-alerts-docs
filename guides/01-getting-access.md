@@ -25,7 +25,7 @@ API keys are issued for an **integration**: one system that you connect to Journ
 | The journey planner and events | Also register journeys, and receive their events | `crm`, always. Journeys registered on it produce events, and nobody is messaged |
 | The journey planner, events and messaging | Also have Journey Alerts message your users | `crm`, and the messaging platforms you use, such as `whatsapp` |
 
-If you have a Journey Alerts login with access to API keys, you can then issue your own: sign in, open **Client API**, choose the test or the production environment, and issue a key for your integration. You can also extend, replace, revoke and delete its keys there. See [API keys for a production service](running-in-production.md#api-keys-for-a-production-service).
+If you have a login to [Client Tools](../client-tools/README.md), you can then issue your own keys, and manage them there: see [Issue a key](../client-tools/api-keys.md#issue-a-key). To get a login, see [Get a login](../client-tools/README.md#get-a-login).
 
 To have an integration set up, or if you do not have a login, write to api-support@journey-alerts.com with the following information:
 
@@ -47,7 +47,7 @@ For each environment, you receive:
 | Your client id | `1234` | Information only. `apiClient` returns it |
 | One or more platform and channel pairs, unless the integration is for the journey planner only | `crm` and a channel id, for events only. `whatsapp` and a channel id, for messaging | The `platform` and `channelId` arguments when you register a journey. A key can register journeys only on the pairs that its integration has |
 
-Journey Alerts shows you the key once, and cannot recover it. If you lose it, replace it under **Client API**, or ask for a new one.
+Journey Alerts shows you the key once, and cannot recover it. If you lose it, [replace it](../client-tools/api-keys.md#replace-a-key) in Client Tools, or ask for a new one.
 
 ## Environments
 
@@ -174,7 +174,7 @@ If the key is missing or incorrect, the response has the HTTP status `401`:
 
 - **Keep the key on your servers.** Never put a key in a mobile app, a web page, or anything else that is sent to a user's device.
 - **Keep the key out of source control**, tickets and chat. Load it from your secrets store or from an environment variable.
-- **If a key may have been exposed, replace it and revoke it straight away**, in Client API if you have a login, or by contacting Journey Alerts support (api-support@journey-alerts.com).
+- **If a key may have been exposed, replace it and revoke it straight away**, [in Client Tools](../client-tools/api-keys.md#replace-a-key) if you have a login, or by contacting Journey Alerts support (api-support@journey-alerts.com).
 - **A replacement key continues where the old one left off.** Keys of the same integration see the same journeys. See [Your journeys](02-key-concepts.md#your-journeys).
 
 ## Rate limits

@@ -286,7 +286,7 @@ mutation ($webhookId: ID!) {
 
 Up to 100 events are sent for each call. Repeat it while `more` is `true`. An event that is sent again has its original `id` and `time`, so check `time` before you tell a user about it: a delay from three hours ago is no longer news.
 
-If you have a Journey Alerts login with access to API keys, you can also see how many events each webhook took and did not take, and why, under **Usage** ([See how your keys are used](running-in-production.md#see-how-your-keys-are-used)).
+[Client Tools](../client-tools/usage.md#webhooks) also shows how many events each webhook took and did not take, and why.
 
 For a gap of more than 24 hours, read each journey's status instead ([Catch up on missed events](05-following-a-journey.md#catch-up-on-missed-events)).
 
