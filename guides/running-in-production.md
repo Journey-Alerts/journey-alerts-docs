@@ -91,7 +91,7 @@ You can use a webhook and the Events API together. Each receives every event, so
 
 ## See how your keys are used
 
-If you have a Journey Alerts login with access to API keys, open **Client API** and choose **Usage**. For an integration, or for one of its keys, it shows each day's requests by type, how many failed and why, how long they took, the journeys registered and the events produced. For an integration it also shows how many events each webhook took. Keys that have been revoked are included. Those that have been deleted are counted together, without their names.
+If you have a Journey Alerts login with access to API keys, open **Client API** and choose **Usage**. For an integration, or for one of its keys, it shows each day's requests by type, how many failed and why, how long they took, the journeys registered and the events produced. It also shows each webhook: how many events it took, by type, how many it did not take, and why. A webhook is counted for the key that it was last verified with. Keys that have been revoked are included. Those that have been deleted are counted together, without their names.
 
 Use it to see which system a key belongs to before you revoke it, to notice requests that have begun to fail, and to compare your busiest days with your budget. Requests refused because the key was not valid are not counted. Recording began on 31 December 2026.
 
