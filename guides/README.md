@@ -31,6 +31,7 @@ This guide takes you from having no access to a working integration. Each step i
 | [Journey planner](../journey-planner/README.md) | A section of its own, with more about step 3: every way to find stops, plan journeys, read departures and get live information |
 | [Build notifications from events](building-notifications.md) | Which events to forward to your users, which fields to use, and a tested example with sample events |
 | [Receive events by webhook](receiving-events-by-webhook.md) | Have events sent to an HTTPS address of yours, as an alternative to a WebSocket connection |
+| [Client Tools](../client-tools/README.md) | A section of its own: sign in to the Journey Alerts website, issue and manage your API keys, and see how they are used |
 | [Run in production](running-in-production.md) | API keys for a service, reliable event delivery, higher volumes, coverage, and a go-live checklist |
 | [Ticket desk demo](../examples/ticket-desk/README.md) | A web application for your own machine that performs every step of this guide with your API key, and shows each request, response and event |
 

@@ -15,6 +15,7 @@ There is no version number. A change is recorded by the date it was made, writte
 
 | Date | Change |
 |------|--------|
+| 2 January 2027 | A section on [Client Tools](client-tools/README.md), the Journey Alerts website for clients, with screenshots: how to get a login, [manage API keys](client-tools/api-keys.md) and [see your usage](client-tools/usage.md) |
 | 2 January 2027 | Clients with a Journey Alerts login can see what each webhook was sent, by type of event, with what was not delivered and why. See [See how your keys are used](guides/running-in-production.md#see-how-your-keys-are-used) |
 | 1 January 2027 | The stop lookup, `locations`, returns the weather at each stop, now or at a time you give: an observation, or a forecast up to about 15 days ahead. Asking for it does not change the cost of the lookup. See [Get the weather at a stop](journey-planner/find-stops.md#get-the-weather-at-a-stop) |
 | 1 January 2027 | A regular journey can carry values of your own in `customData`, under the same rules as a one-off journey. They are returned when you read the journey and in its two events, and changing its days and time keeps them. See [Your own data on a regular journey](guides/04-registering-a-journey.md#your-own-data-on-a-regular-journey) |

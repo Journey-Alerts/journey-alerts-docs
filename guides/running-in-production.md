@@ -20,14 +20,7 @@ This page describes what to plan for once your integration works: API keys for a
 
 Each API key belongs to an integration, and all of an integration's keys can do the same, see the same journeys and have the same events channel ([Your journeys](02-key-concepts.md#your-journeys)). What they can do is set on the integration, not on each key. Use one integration for each system that you connect, and give each part of the system that needs a key one of its own, with a name that says what uses it. You can then replace or revoke one without disturbing the others.
 
-If you have a Journey Alerts login with access to API keys, you manage your keys yourself, under **Client API**. Otherwise, ask Journey Alerts support (api-support@journey-alerts.com).
-
-| Action | Effect | When to use it |
-|--------|--------|----------------|
-| Extend | The key expires later, or never. The key itself does not change, so your systems do not have to either. A key that has expired works again | The key is about to expire, and nobody else can have seen it |
-| Replace | You receive a new key that can do the same. Both work until you revoke the old one | You change your keys regularly, or a key may have been exposed |
-| Revoke | The key stops working, for good | You have replaced the key, or no longer need it |
-| Delete | A revoked key is no longer shown. Its usage still counts in the integration's totals | You no longer want to see the key |
+If you have a login to [Client Tools](../client-tools/README.md), you issue, extend, replace, revoke and delete your keys yourself. [Manage API keys](../client-tools/api-keys.md) explains each action, and when to use it. Otherwise, ask Journey Alerts support (api-support@journey-alerts.com).
 
 A key that has an expiry date is refused from that moment, with the same response as a key that is not valid ([Authentication failures](../reference/errors-and-limits.md#authentication-failures)). Keep a note of the date, and extend or replace the key before it.
 
@@ -91,9 +84,7 @@ You can use a webhook and the Events API together. Each receives every event, so
 
 ## See how your keys are used
 
-If you have a Journey Alerts login with access to API keys, open **Client API** and choose **Usage**. For an integration, or for one of its keys, it shows each day's requests by type, how many failed and why, how long they took, the journeys registered and the events produced. It also shows each webhook: how many events it took, by type, how many it did not take, and why. A webhook is counted for the key that it was last verified with. Keys that have been revoked are included. Those that have been deleted are counted together, without their names.
-
-Use it to see which system a key belongs to before you revoke it, to notice requests that have begun to fail, and to compare your busiest days with your budget. Requests refused because the key was not valid are not counted. Recording began on 31 December 2026.
+[Client Tools](../client-tools/README.md) shows how each integration, key and webhook is used: how many requests each key makes, how many fail and why, how long they take, and how many events each webhook takes. Use it to see what uses a key before you revoke it, to notice requests that have begun to fail, and to check that you are within your budget. See [See your usage](../client-tools/usage.md).
 
 ## Higher volumes and event delivery options
 
